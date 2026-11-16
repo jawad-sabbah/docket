@@ -1,15 +1,8 @@
 from fastapi import FastAPI
 
-
-app = FastAPI(
-  title="Docket",
-  version="0.1.0"
-)
+app = FastAPI(title="Docket", version="0.1.0")
 
 
 @app.get("/health")
 def health_check():
-  return {
-    "status": "healthy"
-  }
-
+    return {"status": "healthy"}

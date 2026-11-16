@@ -11,3 +11,7 @@ pgvector
 
 #environment
 python-dotenv
+
+
+# code quality
+ruff
