@@ -2,3 +2,12 @@ fastapi
 uvicorn
 pytest
 httpx
+
+#database 
+sqlalchemy
+alembic
+psycopg[binary]
+pgvector
+
+#environment
+python-dotenv
