@@ -69,7 +69,10 @@ jobs:
         run: npm run lint
 
       - name: Check TypeScript
-        run: npx tsc --noEmit
+        run: |
+           npx next typegen
+           npx tsc --noEmit
+           
 
       - name: Build Next.js
         run: npm run build
