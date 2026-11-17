@@ -1,0 +1,63 @@
+from collections.abc import Callable
+from types import TracebackType
+from typing import Self
+
+from sqlalchemy.orm import Session
+
+from app.infrastructure.database.session import SessionLocal
+from app.modules.identity_organization.domain.repositories.user_repository import (
+    UserRepository,
+)
+from app.modules.identity_organization.infrastructure.persistence.repositories.sqlalchemy_user_repository import (
+    SQLAlchemyUserRepository,
+)
+
+
+class SQLAlchemyUnitOfWork:
+    def __init__(
+        self,
+        session_factory: Callable[[], Session] = SessionLocal,
+    ):
+        self._session_factory = session_factory
+        self._session: Session | None = None
+
+        self.users: UserRepository
+
+    def __enter__(self) -> Self:
+
+        self._session = self._session_factory()
+
+        self.users = SQLAlchemyUserRepository(self._session)
+
+        return self
+
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc_value: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None:
+
+        try:
+            if self._session is not None:
+                if self._session.in_transaction():
+                    self._session.rollback()
+
+        finally:
+            if self._session is not None:
+                self._session.close()
+                self._session = None
+
+    def commit(self) -> None:
+
+        if self._session is None:
+            raise RuntimeError("UnitOfWork has not been started.")
+
+        self._session.commit()
+
+    def rollback(self) -> None:
+
+        if self._session is None:
+            raise RuntimeError("UnitOfWork has not been started.")
+
+        self._session.rollback()

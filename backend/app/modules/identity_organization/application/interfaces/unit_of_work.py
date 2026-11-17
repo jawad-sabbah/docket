@@ -1,0 +1,26 @@
+from types import TracebackType
+from typing import Protocol, Self
+
+from app.modules.identity_organization.domain.repositories.user_repository import (
+    UserRepository,
+)
+
+
+class UnitOfWork(Protocol):
+    users: UserRepository  # give access to user repository
+
+    def __enter__(self) -> Self:  # Starts the Unit of Work context
+        ...
+
+    def __exit__(  # Handles cleanup when leaving the context
+        self,
+        exc_type: type[BaseException] | None,
+        exc_value: BaseException | None,
+        traceback: TracebackType | None,
+    ) -> None: ...
+
+    def commit(self) -> None:  # 	Saves the transaction permanently
+        ...
+
+    def rollback(self) -> None:  # Reverts uncommitted changes
+        ...
