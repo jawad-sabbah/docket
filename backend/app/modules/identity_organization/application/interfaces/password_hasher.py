@@ -1,6 +1,7 @@
 from typing import Protocol
 
 # The Application layer doesn't need to know which hashing library we use.
+# So in infrastrcutre we can use -aragon- bcrypt any algorithm we need
 
 
 class PasswordHasher(Protocol):
