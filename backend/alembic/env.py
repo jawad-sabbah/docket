@@ -1,18 +1,19 @@
-
 from logging.config import fileConfig
 
 from alembic import context
-from app.infrastructure.database.connection import engine
 
-# add base class import 
+from app.infrastructure.database.connection import engine
 from app.infrastructure.database.base import Base
+
+import app.modules.identity_organization.infrastructure.persistence.models as _models
+
 
 config = context.config
 
 if config.config_file_name:
     fileConfig(config.config_file_name)
 
-# connect our SQLAlchemy models here .
+
 target_metadata = Base.metadata
 
 
@@ -32,6 +33,7 @@ def run_migrations_online():
         context.configure(
             connection=connection,
             target_metadata=target_metadata,
+            compare_type=True,
         )
 
         with context.begin_transaction():
