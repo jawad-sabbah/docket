@@ -4,7 +4,6 @@ from argon2.low_level import Type
 
 
 class Argon2PasswordHasher:
-
     def __init__(self):
         self._hasher = Argon2Engine(
             time_cost=2,
