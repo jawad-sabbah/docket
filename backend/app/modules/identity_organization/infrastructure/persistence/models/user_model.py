@@ -1,13 +1,13 @@
-from uuid import UUID, uuid4
 from datetime import datetime
+from uuid import UUID, uuid4
 
 from sqlalchemy import (
-    String,
-    Text,
     Boolean,
     DateTime,
-    Uuid,
     Index,
+    String,
+    Text,
+    Uuid,
     func,
     text,
 )
