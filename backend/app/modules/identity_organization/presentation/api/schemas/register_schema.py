@@ -5,7 +5,6 @@ from pydantic import BaseModel, ConfigDict, Field
 
 
 class RegisterUserRequest(BaseModel):
-
     model_config = ConfigDict(extra="forbid")
 
     full_name: str = Field(
@@ -26,7 +25,6 @@ class RegisterUserRequest(BaseModel):
 
 
 class RegisterUserResponse(BaseModel):
-
     id: UUID
 
     full_name: str

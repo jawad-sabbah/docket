@@ -1,8 +1,6 @@
-import pytest
-
 from uuid import uuid4
-from datetime import datetime, timezone
 
+import pytest
 from pydantic import ValidationError
 
 from app.modules.identity_organization.presentation.api.schemas.register_schema import (
@@ -27,7 +25,6 @@ def test_valid_registration_request():
 def test_missing_full_name():
 
     with pytest.raises(ValidationError):
-
         RegisterUserRequest(
             email="jawad@example.com",
             password="MyVeryStrongPassword123!",
@@ -37,7 +34,6 @@ def test_missing_full_name():
 def test_password_too_short():
 
     with pytest.raises(ValidationError):
-
         RegisterUserRequest(
             full_name="Jawad Sabbah",
             email="jawad@example.com",
@@ -48,7 +44,6 @@ def test_password_too_short():
 def test_full_name_too_long():
 
     with pytest.raises(ValidationError):
-
         RegisterUserRequest(
             full_name="A" * 151,
             email="jawad@example.com",
@@ -59,7 +54,6 @@ def test_full_name_too_long():
 def test_unexpected_field_rejected():
 
     with pytest.raises(ValidationError):
-
         RegisterUserRequest(
             full_name="Jawad Sabbah",
             email="jawad@example.com",
