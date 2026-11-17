@@ -4,3 +4,7 @@ class PasswordPolicyError(ValueError):
 
 class InvalidEmailAddressError(ValueError):
     pass
+
+
+class InvalidFullNameError(ValueError):
+    pass
