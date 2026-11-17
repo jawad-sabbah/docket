@@ -16,7 +16,6 @@ from app.infrastructure.database.base import Base
 
 
 class EmailVerificationToken(Base):
-
     __tablename__ = "email_verification_tokens"
 
     __table_args__ = (

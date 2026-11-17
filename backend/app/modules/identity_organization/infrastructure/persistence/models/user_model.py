@@ -19,9 +19,7 @@ from app.infrastructure.database.base import Base
 class User(Base):
     __tablename__ = "users"
 
-    __table_args__ = (
-        Index("uq_users_email_lower", text("lower(email)"), unique=True),
-    )
+    __table_args__ = (Index("uq_users_email_lower", text("lower(email)"), unique=True),)
 
     id: Mapped[UUID] = mapped_column(
         Uuid(as_uuid=True),
@@ -34,10 +32,7 @@ class User(Base):
         nullable=False,
     )
 
-    email: Mapped[str] = mapped_column(
-        String(255),
-        nullable=False
-    )
+    email: Mapped[str] = mapped_column(String(255), nullable=False)
 
     password_hash: Mapped[str] = mapped_column(
         Text,

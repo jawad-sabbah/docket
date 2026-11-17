@@ -15,7 +15,6 @@ from app.infrastructure.database.base import Base
 
 
 class Membership(Base):
-
     __tablename__ = "membership"
 
     __table_args__ = (

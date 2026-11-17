@@ -15,7 +15,6 @@ from app.infrastructure.database.base import Base
 
 
 class PasswordResetToken(Base):
-
     __tablename__ = "password_reset_tokens"
 
     __table_args__ = (

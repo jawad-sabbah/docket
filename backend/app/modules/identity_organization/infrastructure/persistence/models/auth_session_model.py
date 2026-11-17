@@ -16,7 +16,6 @@ from app.infrastructure.database.base import Base
 
 
 class AuthSession(Base):
-
     __tablename__ = "auth_sessions"
 
     __table_args__ = (
