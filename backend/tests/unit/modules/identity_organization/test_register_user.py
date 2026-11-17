@@ -1,37 +1,31 @@
-import pytest
-
-from uuid import uuid4
 from datetime import datetime, timezone
+from uuid import uuid4
 
-from app.modules.identity_organization.application.use_cases.register_user import (
-    RegisterUser,
-)
+import pytest
 
 from app.modules.identity_organization.application.dto.auth_dto import (
     RegisterUserInput,
 )
-
+from app.modules.identity_organization.application.use_cases.register_user import (
+    RegisterUser,
+)
 from app.modules.identity_organization.domain.entities.user import User
-
-from app.modules.identity_organization.domain.value_objects.email_address import (
-    EmailAddress,
-)
-
-from app.modules.identity_organization.domain.services.password_policy import (
-    PasswordPolicy,
-)
-
 from app.modules.identity_organization.domain.exceptions import (
     EmailAlreadyRegisteredError,
     InvalidEmailAddressError,
     InvalidFullNameError,
     PasswordPolicyError,
 )
+from app.modules.identity_organization.domain.services.password_policy import (
+    PasswordPolicy,
+)
+from app.modules.identity_organization.domain.value_objects.email_address import (
+    EmailAddress,
+)
 
 
 # Fake User Repository
 class FakeUserRepository:
-
     def __init__(self, existing_users=None):
         self.users = existing_users or {}
         self.saved_users = []
@@ -48,7 +42,6 @@ class FakeUserRepository:
 
 # Fake Unit of Work
 class FakeUnitOfWork:
-
     def __init__(self, users):
         self.users = users
         self.committed = False
@@ -73,7 +66,6 @@ class FakeUnitOfWork:
 
 # Fake Password Hasher
 class FakePasswordHasher:
-
     def __init__(self):
         self.hashed_passwords = []
 
@@ -168,9 +160,7 @@ def test_register_user_duplicate_email():
     existing_user = create_existing_user()
 
     use_case, repository, uow, hasher, _ = create_test_setup(
-        existing_users={
-            "sarah@example.com": existing_user
-        }
+        existing_users={"sarah@example.com": existing_user}
     )
 
     data = RegisterUserInput(
@@ -180,7 +170,6 @@ def test_register_user_duplicate_email():
     )
 
     with pytest.raises(EmailAlreadyRegisteredError):
-
         use_case.execute(data)
 
     assert len(repository.saved_users) == 0
@@ -203,7 +192,6 @@ def test_register_user_invalid_email():
     )
 
     with pytest.raises(InvalidEmailAddressError):
-
         use_case.execute(data)
 
     assert len(factory_calls) == 0
@@ -221,7 +209,6 @@ def test_register_user_invalid_password():
     )
 
     with pytest.raises(PasswordPolicyError):
-
         use_case.execute(data)
 
     assert len(factory_calls) == 0
@@ -239,7 +226,6 @@ def test_register_user_invalid_full_name():
     )
 
     with pytest.raises(InvalidFullNameError):
-
         use_case.execute(data)
 
     assert len(repository.saved_users) == 0
