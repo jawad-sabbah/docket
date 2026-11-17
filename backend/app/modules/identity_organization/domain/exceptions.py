@@ -8,3 +8,7 @@ class InvalidEmailAddressError(ValueError):
 
 class InvalidFullNameError(ValueError):
     pass
+
+
+class EmailAlreadyRegisteredError(ValueError):
+    pass
