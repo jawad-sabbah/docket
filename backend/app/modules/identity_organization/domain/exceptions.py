@@ -1,0 +1,2 @@
+class PasswordPolicyError(ValueError):
+    pass
