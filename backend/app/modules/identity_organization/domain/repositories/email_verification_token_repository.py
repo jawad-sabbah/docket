@@ -15,6 +15,11 @@ class EmailVerificationTokenRepository(Protocol):
 
     def get_by_hash(self, token_hash: str) -> EmailVerificationToken | None: ...
 
+    def get_by_hash_for_update(
+        self,
+        token_hash: str,
+    ) -> EmailVerificationToken | None: ...
+
     def update(self, token: EmailVerificationToken) -> None: ...
 
     def revoke_unused_for_user(

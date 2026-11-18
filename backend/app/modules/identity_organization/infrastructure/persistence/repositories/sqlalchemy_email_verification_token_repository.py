@@ -35,6 +35,33 @@ class SQLAlchemyEmailVerificationTokenRepository:
         self._session.add(token_model)
         self._session.flush()
 
+    def get_by_hash_for_update(
+        self,
+        token_hash: str,
+    ) -> EmailVerificationToken | None:
+
+        statement = (
+            select(EmailVerificationTokenModel)
+            .where(EmailVerificationTokenModel.token_hash == token_hash)
+            .with_for_update()
+        )
+
+        token_model = self._session.scalar(statement)
+
+        if token_model is None:
+            return None
+
+        return EmailVerificationToken(
+            id=token_model.id,
+            user_id=token_model.user_id,
+            email=EmailAddress(token_model.email),
+            token_hash=token_model.token_hash,
+            expires_at=token_model.expires_at,
+            created_at=token_model.created_at,
+            used_at=token_model.used_at,
+            revoked_at=token_model.revoked_at,
+        )
+
     def get_by_hash(
         self,
         token_hash: str,

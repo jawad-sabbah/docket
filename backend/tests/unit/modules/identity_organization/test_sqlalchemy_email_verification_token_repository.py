@@ -1,8 +1,10 @@
 from datetime import datetime, timedelta, timezone
+from unittest.mock import MagicMock
 from uuid import uuid4
 
 import pytest
 from sqlalchemy import create_engine, event
+from sqlalchemy.dialects import postgresql
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
@@ -250,3 +252,45 @@ def test_update_nonexistent_token(db_session):
 
     with pytest.raises(LookupError):
         repository.update(token)
+
+
+def test_get_by_hash_for_update_returns_token(db_session):
+
+    repository = SQLAlchemyEmailVerificationTokenRepository(db_session)
+
+    user_id = create_database_user(db_session)
+    token = create_token(user_id)
+
+    repository.add(token)
+
+    result = repository.get_by_hash_for_update(token.token_hash)
+
+    assert result is not None
+    assert result.id == token.id
+    assert result.user_id == user_id
+    assert result.token_hash == token.token_hash
+
+
+def test_get_by_hash_for_update_returns_none(db_session):
+
+    repository = SQLAlchemyEmailVerificationTokenRepository(db_session)
+
+    result = repository.get_by_hash_for_update("nonexistent-hash")
+
+    assert result is None
+
+
+def test_get_by_hash_for_update_uses_row_lock():
+
+    session = MagicMock(spec=Session)
+    session.scalar.return_value = None
+
+    repository = SQLAlchemyEmailVerificationTokenRepository(session)
+
+    repository.get_by_hash_for_update("test-hash")
+
+    statement = session.scalar.call_args.args[0]
+
+    compiled_sql = str(statement.compile(dialect=postgresql.dialect()))
+
+    assert "FOR UPDATE" in compiled_sql
