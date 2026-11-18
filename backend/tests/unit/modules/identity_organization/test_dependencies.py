@@ -12,6 +12,14 @@ from app.modules.identity_organization.presentation.api.dependencies import (
     get_register_user,
 )
 
+from app.modules.identity_organization.presentation.api.dependencies import (
+    get_resend_verification_email,
+)
+
+from app.modules.identity_organization.application.use_cases.resend_verification_email import (
+    ResendVerificationEmail,
+)
+
 
 @pytest.fixture
 def configured_settings(monkeypatch):
@@ -75,3 +83,10 @@ def test_missing_verification_url(configured_settings, monkeypatch):
 
     with pytest.raises(RuntimeError):
         get_register_user()
+
+
+def test_get_resend_verification_email(configured_settings):
+
+    use_case = get_resend_verification_email()
+
+    assert isinstance(use_case, ResendVerificationEmail)

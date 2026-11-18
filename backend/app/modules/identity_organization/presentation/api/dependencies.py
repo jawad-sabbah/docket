@@ -30,6 +30,9 @@ from app.modules.identity_organization.infrastructure.security.opaque_token_serv
     OpaqueTokenService,
 )
 
+from app.modules.identity_organization.application.use_cases.resend_verification_email import (
+    ResendVerificationEmail,
+)
 
 def get_email_sender() -> EmailSender:
 
@@ -83,4 +86,29 @@ def get_verify_email() -> VerifyEmail:
     return VerifyEmail(
         unit_of_work_factory=unit_of_work_factory,
         token_service=token_service,
+    )
+
+
+def get_resend_verification_email() -> ResendVerificationEmail:
+
+    email_verification_url = settings.get(
+        "EMAIL_VERIFICATION_URL"
+    )
+
+    if not email_verification_url:
+        raise RuntimeError(
+            "Email verification URL is missing."
+        )
+
+    token_service: TokenService = OpaqueTokenService()
+
+    email_sender: EmailSender = get_email_sender()
+
+    unit_of_work_factory = SQLAlchemyUnitOfWork
+
+    return ResendVerificationEmail(
+        unit_of_work_factory=unit_of_work_factory,
+        token_service=token_service,
+        email_sender=email_sender,
+        email_verification_url=email_verification_url,
     )
