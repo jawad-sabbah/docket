@@ -12,3 +12,7 @@ class InvalidFullNameError(ValueError):
 
 class EmailAlreadyRegisteredError(ValueError):
     pass
+
+
+class InvalidVerificationTokenError(ValueError):
+    pass
