@@ -3,22 +3,32 @@ from fastapi.responses import JSONResponse
 
 from app.modules.identity_organization.application.dto.auth_dto import (
     RegisterUserInput,
+    VerifyEmailInput,
 )
 from app.modules.identity_organization.application.use_cases.register_user import (
     RegisterUser,
+)
+from app.modules.identity_organization.application.use_cases.verify_email import (
+    VerifyEmail,
 )
 from app.modules.identity_organization.domain.exceptions import (
     EmailAlreadyRegisteredError,
     InvalidEmailAddressError,
     InvalidFullNameError,
+    InvalidVerificationTokenError,
     PasswordPolicyError,
 )
 from app.modules.identity_organization.presentation.api.dependencies import (
     get_register_user,
+    get_verify_email,
 )
 from app.modules.identity_organization.presentation.api.schemas.register_schema import (
     RegisterUserRequest,
     RegisterUserResponse,
+)
+from app.modules.identity_organization.presentation.api.schemas.verify_email_schema import (
+    VerifyEmailRequest,
+    VerifyEmailResponse,
 )
 
 router = APIRouter(
@@ -97,4 +107,39 @@ def register_user(
         is_active=result.is_active,
         email_verified_at=result.email_verified_at,
         verification_email_sent=result.verification_email_sent,
+    )
+
+
+@router.post(
+    "/email-verification/confirm",
+    response_model=VerifyEmailResponse,
+    status_code=status.HTTP_200_OK,
+)
+def verify_email(
+    request: VerifyEmailRequest,
+    use_case: VerifyEmail = Depends(get_verify_email),
+):
+
+    data = VerifyEmailInput(
+        token=request.token,
+    )
+
+    try:
+        result = use_case.execute(data)
+
+    except InvalidVerificationTokenError:
+        return JSONResponse(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            content={
+                "error": {
+                    "code": "INVALID_VERIFICATION_TOKEN",
+                    "message": "Verification token is invalid or expired.",
+                }
+            },
+        )
+
+    return VerifyEmailResponse(
+        user_id=result.user_id,
+        email=result.email,
+        email_verified_at=result.email_verified_at,
     )

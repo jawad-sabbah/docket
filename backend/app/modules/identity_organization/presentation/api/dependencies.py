@@ -11,6 +11,9 @@ from app.modules.identity_organization.application.interfaces.token_service impo
 from app.modules.identity_organization.application.use_cases.register_user import (
     RegisterUser,
 )
+from app.modules.identity_organization.application.use_cases.verify_email import (
+    VerifyEmail,
+)
 from app.modules.identity_organization.domain.services.password_policy import (
     PasswordPolicy,
 )
@@ -68,4 +71,16 @@ def get_register_user() -> RegisterUser:
         token_service=token_service,
         email_sender=email_sender,
         email_verification_url=email_verification_url,
+    )
+
+
+def get_verify_email() -> VerifyEmail:
+
+    token_service: TokenService = OpaqueTokenService()
+
+    unit_of_work_factory = SQLAlchemyUnitOfWork
+
+    return VerifyEmail(
+        unit_of_work_factory=unit_of_work_factory,
+        token_service=token_service,
     )
