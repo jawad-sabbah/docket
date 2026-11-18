@@ -35,6 +35,15 @@ def db_session():
     engine.dispose()
 
 
+# Helper: return UTC dateTime
+def assert_utc_datetime(actual, expected):
+
+    if actual.tzinfo is None:
+        actual = actual.replace(tzinfo=timezone.utc)
+
+    assert actual == expected
+
+
 def create_user():
 
     now = datetime.now(timezone.utc)
@@ -89,3 +98,53 @@ def test_get_by_email_returns_none(db_session):
     result = repository.get_by_email(EmailAddress("unknown@example.com"))
 
     assert result is None
+
+
+def test_get_by_id_returns_user(db_session):
+
+    repository = SQLAlchemyUserRepository(db_session)
+
+    user = create_user()
+
+    repository.save(user)
+
+    result = repository.get_by_id(user.id)
+
+    assert result is not None
+    assert isinstance(result, DomainUser)
+    assert result.id == user.id
+    assert result.full_name == user.full_name
+    assert result.email.value == user.email.value
+
+
+def test_get_by_id_returns_none(db_session):
+
+    repository = SQLAlchemyUserRepository(db_session)
+
+    result = repository.get_by_id(uuid4())
+
+    assert result is None
+
+
+def test_update_user_email_verified_at(db_session):
+
+    repository = SQLAlchemyUserRepository(db_session)
+
+    user = create_user()
+
+    repository.save(user)
+
+    now = datetime.now(timezone.utc)
+
+    user.email_verified_at = now
+    user.updated_at = now
+
+    repository.update(user)
+
+    db_session.expire_all()
+
+    result = db_session.get(UserModel, user.id)
+
+    assert result is not None
+    assert_utc_datetime(result.email_verified_at, now)
+    assert_utc_datetime(result.updated_at, now)
