@@ -96,4 +96,5 @@ def register_user(
         email=result.email,
         is_active=result.is_active,
         email_verified_at=result.email_verified_at,
+        verification_email_sent=result.verification_email_sent,
     )

@@ -30,7 +30,9 @@ class RegisterUserResponse(BaseModel):
     full_name: str
 
     email: str
-
+  
     is_active: bool
-
+  
     email_verified_at: datetime | None
+
+    verification_email_sent: bool
