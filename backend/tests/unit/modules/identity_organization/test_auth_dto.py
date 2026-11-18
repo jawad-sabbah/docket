@@ -31,6 +31,7 @@ def test_register_user_output():
         email="jawad@example.com",
         is_active=True,
         email_verified_at=None,
+        verification_email_sent=True,
     )
 
     assert result.id == user_id
@@ -38,3 +39,4 @@ def test_register_user_output():
     assert result.email == "jawad@example.com"
     assert result.is_active is True
     assert result.email_verified_at is None
+    assert result.verification_email_sent is True

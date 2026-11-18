@@ -17,3 +17,4 @@ class RegisterUserOutput:
     email: str
     is_active: bool
     email_verified_at: datetime | None
+    verification_email_sent: bool
