@@ -1,4 +1,3 @@
-
 from collections.abc import Callable
 from datetime import datetime, timezone
 
@@ -6,22 +5,18 @@ from app.modules.identity_organization.application.dto.auth_dto import (
     VerifyEmailInput,
     VerifyEmailOutput,
 )
-
 from app.modules.identity_organization.application.interfaces.token_service import (
     TokenService,
 )
-
 from app.modules.identity_organization.application.interfaces.unit_of_work import (
     UnitOfWork,
 )
-
 from app.modules.identity_organization.domain.exceptions import (
     InvalidVerificationTokenError,
 )
 
 
 class VerifyEmail:
-
     def __init__(
         self,
         unit_of_work_factory: Callable[[], UnitOfWork],
@@ -48,11 +43,8 @@ class VerifyEmail:
 
         # 3. Start database transaction
         with self._unit_of_work_factory() as uow:
-
             # 4. Retrieve and lock the token
-            token = uow.email_verification_tokens.get_by_hash_for_update(
-                token_hash
-            )
+            token = uow.email_verification_tokens.get_by_hash_for_update(token_hash)
 
             if token is None:
                 raise InvalidVerificationTokenError(
@@ -77,9 +69,7 @@ class VerifyEmail:
             # SQLite may return naive datetimes in tests.
             # PostgreSQL TIMESTAMPTZ returns timezone-aware datetimes.
             if expires_at.tzinfo is None:
-                expires_at = expires_at.replace(
-                    tzinfo=timezone.utc
-                )
+                expires_at = expires_at.replace(tzinfo=timezone.utc)
 
             if expires_at <= now:
                 raise InvalidVerificationTokenError(

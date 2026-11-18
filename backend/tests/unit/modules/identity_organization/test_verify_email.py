@@ -1,4 +1,3 @@
-
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
@@ -7,39 +6,31 @@ import pytest
 from app.modules.identity_organization.application.dto.auth_dto import (
     VerifyEmailInput,
 )
-
 from app.modules.identity_organization.application.use_cases.verify_email import (
     VerifyEmail,
 )
-
-from app.modules.identity_organization.domain.entities.user import User
-
 from app.modules.identity_organization.domain.entities.email_verification_token import (
     EmailVerificationToken,
 )
-
+from app.modules.identity_organization.domain.entities.user import User
 from app.modules.identity_organization.domain.exceptions import (
     InvalidVerificationTokenError,
 )
-
 from app.modules.identity_organization.domain.value_objects.email_address import (
     EmailAddress,
 )
-
 
 RAW_TOKEN = "raw-verification-token"
 
 
 # Fake Token Service
 class FakeTokenService:
-
     def hash_token(self, token):
         return f"hashed::{token}"
 
 
 # Fake User Repository
 class FakeUserRepository:
-
     def __init__(self, users=None, fail_on_update=False):
         self.users = users or {}
         self.updated_users = []
@@ -58,7 +49,6 @@ class FakeUserRepository:
 
 # Fake Email Verification Token Repository
 class FakeEmailVerificationTokenRepository:
-
     def __init__(self, tokens=None):
         self.tokens = tokens or {}
         self.updated_tokens = []
@@ -76,7 +66,6 @@ class FakeEmailVerificationTokenRepository:
 
 # Fake Unit of Work
 class FakeUnitOfWork:
-
     def __init__(self, users, tokens):
 
         self.users = users
@@ -292,9 +281,7 @@ def test_verify_email_expired_token():
         user_repository,
         token_repository,
         _,
-    ) = create_test_setup(
-        expires_at=expired_time
-    )
+    ) = create_test_setup(expires_at=expired_time)
 
     data = VerifyEmailInput(token=RAW_TOKEN)
 
@@ -327,9 +314,7 @@ def test_verify_email_already_used_token():
         _,
         _,
         _,
-    ) = create_test_setup(
-        used_at=used_time
-    )
+    ) = create_test_setup(used_at=used_time)
 
     data = VerifyEmailInput(token=RAW_TOKEN)
 
@@ -358,9 +343,7 @@ def test_verify_email_revoked_token():
         _,
         _,
         _,
-    ) = create_test_setup(
-        revoked_at=revoked_time
-    )
+    ) = create_test_setup(revoked_at=revoked_time)
 
     data = VerifyEmailInput(token=RAW_TOKEN)
 
@@ -387,9 +370,7 @@ def test_verify_email_user_not_found():
         user_repository,
         token_repository,
         _,
-    ) = create_test_setup(
-        user_exists=False
-    )
+    ) = create_test_setup(user_exists=False)
 
     data = VerifyEmailInput(token=RAW_TOKEN)
 
@@ -452,9 +433,7 @@ def test_verify_email_user_already_verified():
         _,
         _,
         _,
-    ) = create_test_setup(
-        email_verified_at=verified_time
-    )
+    ) = create_test_setup(email_verified_at=verified_time)
 
     data = VerifyEmailInput(token=RAW_TOKEN)
 
@@ -502,9 +481,7 @@ def test_verify_email_rolls_back_on_database_failure():
         _,
         token_repository,
         _,
-    ) = create_test_setup(
-        fail_on_user_update=True
-    )
+    ) = create_test_setup(fail_on_user_update=True)
 
     data = VerifyEmailInput(token=RAW_TOKEN)
 
