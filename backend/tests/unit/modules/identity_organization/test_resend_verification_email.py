@@ -1,40 +1,30 @@
-
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
-
-import pytest
 
 from app.modules.identity_organization.application.dto.auth_dto import (
     ResendVerificationEmailInput,
 )
-from app.modules.identity_organization.application.use_cases.resend_verification_email import (
-    ResendVerificationEmail,
-)
 from app.modules.identity_organization.application.exceptions import (
     EmailDeliveryError,
 )
-from app.modules.identity_organization.domain.entities.user import User
+from app.modules.identity_organization.application.use_cases.resend_verification_email import (
+    ResendVerificationEmail,
+)
 from app.modules.identity_organization.domain.entities.email_verification_token import (
     EmailVerificationToken,
 )
-from app.modules.identity_organization.domain.services.password_policy import (
-    PasswordPolicy,
-)
+from app.modules.identity_organization.domain.entities.user import User
 from app.modules.identity_organization.domain.value_objects.email_address import (
     EmailAddress,
 )
 
-
 RAW_TOKEN = "raw-new-verification-token"
 
-GENERIC_MESSAGE = (
-    "If an eligible account exists, a verification email will be sent."
-)
+GENERIC_MESSAGE = "If an eligible account exists, a verification email will be sent."
 
 
 # Fake User Repository
 class FakeUserRepository:
-
     def __init__(self, user=None):
         self.user = user
 
@@ -51,7 +41,6 @@ class FakeUserRepository:
 
 # Fake Email Verification Token Repository
 class FakeEmailVerificationTokenRepository:
-
     def __init__(self, tokens=None):
         self.tokens = tokens or []
         self.added_tokens = []
@@ -68,14 +57,15 @@ class FakeEmailVerificationTokenRepository:
         revoked_at,
     ):
 
-        self.revocation_calls.append({
-            "user_id": user_id,
-            "email": email.value,
-            "revoked_at": revoked_at,
-        })
+        self.revocation_calls.append(
+            {
+                "user_id": user_id,
+                "email": email.value,
+                "revoked_at": revoked_at,
+            }
+        )
 
         for token in self.tokens:
-
             if (
                 token.user_id == user_id
                 and token.email.value == email.value
@@ -87,14 +77,11 @@ class FakeEmailVerificationTokenRepository:
 
 # Fake Unit of Work
 class FakeUnitOfWork:
-
     def __init__(self, user, tokens):
 
         self.users = FakeUserRepository(user)
 
-        self.email_verification_tokens = (
-            FakeEmailVerificationTokenRepository(tokens)
-        )
+        self.email_verification_tokens = FakeEmailVerificationTokenRepository(tokens)
 
         self.committed = False
         self.rolled_back = False
@@ -118,7 +105,6 @@ class FakeUnitOfWork:
 
 # Fake Token Service
 class FakeTokenService:
-
     def generate_token(self):
         return RAW_TOKEN
 
@@ -128,7 +114,6 @@ class FakeTokenService:
 
 # Fake Email Sender
 class FakeEmailSender:
-
     def __init__(self, should_fail=False):
 
         self.should_fail = should_fail
@@ -142,17 +127,17 @@ class FakeEmailSender:
         verification_url,
     ):
 
-        self.calls.append({
-            "recipient": recipient.value,
-            "verification_url": verification_url,
-        })
+        self.calls.append(
+            {
+                "recipient": recipient.value,
+                "verification_url": verification_url,
+            }
+        )
 
         self.committed_at_send = self.uow.committed
 
         if self.should_fail:
-            raise EmailDeliveryError(
-                "Email delivery failed."
-            )
+            raise EmailDeliveryError("Email delivery failed.")
 
 
 # Helper: Create User
@@ -228,9 +213,7 @@ def create_test_setup(
         unit_of_work_factory=unit_of_work_factory,
         token_service=token_service,
         email_sender=email_sender,
-        email_verification_url=(
-            "http://localhost:3000/verify-email"
-        ),
+        email_verification_url=("http://localhost:3000/verify-email"),
     )
 
     return (
@@ -264,32 +247,25 @@ def test_resend_verification_email_success():
     assert uow.committed is True
     assert uow.rolled_back is False
 
-    assert len(
-        uow.email_verification_tokens.added_tokens
-    ) == 1
+    assert len(uow.email_verification_tokens.added_tokens) == 1
 
-    saved_token = (
-        uow.email_verification_tokens.added_tokens[0]
-    )
+    saved_token = uow.email_verification_tokens.added_tokens[0]
 
     assert saved_token.user_id == user.id
     assert saved_token.email.value == "sarah@example.com"
 
-    assert saved_token.token_hash == (
-        "hashed::raw-new-verification-token"
-    )
+    assert saved_token.token_hash == ("hashed::raw-new-verification-token")
 
     assert saved_token.used_at is None
     assert saved_token.revoked_at is None
 
     assert len(email_sender.calls) == 1
 
-    assert email_sender.calls[0]["recipient"] == (
-        "sarah@example.com"
-    )
+    assert email_sender.calls[0]["recipient"] == ("sarah@example.com")
 
-    assert "token=raw-new-verification-token" in (
-        email_sender.calls[0]["verification_url"]
+    assert (
+        "token=raw-new-verification-token"
+        in (email_sender.calls[0]["verification_url"])
     )
 
 
@@ -312,9 +288,7 @@ def test_resend_verification_email_unknown_user():
 
     assert result.message == GENERIC_MESSAGE
 
-    assert len(
-        uow.email_verification_tokens.added_tokens
-    ) == 0
+    assert len(uow.email_verification_tokens.added_tokens) == 0
 
     assert len(email_sender.calls) == 0
 
@@ -346,9 +320,7 @@ def test_resend_verification_email_already_verified():
 
     assert result.message == GENERIC_MESSAGE
 
-    assert len(
-        uow.email_verification_tokens.added_tokens
-    ) == 0
+    assert len(uow.email_verification_tokens.added_tokens) == 0
 
     assert len(email_sender.calls) == 0
 
@@ -385,9 +357,7 @@ def test_resend_revokes_previous_unused_tokens():
 
     assert old_token.used_at is None
 
-    assert len(
-        uow.email_verification_tokens.revocation_calls
-    ) == 1
+    assert len(uow.email_verification_tokens.revocation_calls) == 1
 
     assert uow.committed is True
 
@@ -452,9 +422,7 @@ def test_resend_succeeds_when_email_delivery_fails():
     assert uow.committed is True
     assert uow.rolled_back is False
 
-    assert len(
-        uow.email_verification_tokens.added_tokens
-    ) == 1
+    assert len(uow.email_verification_tokens.added_tokens) == 1
 
     assert len(email_sender.calls) == 1
 
@@ -478,13 +446,9 @@ def test_resend_token_expires_after_24_hours():
 
     use_case.execute(data)
 
-    saved_token = (
-        uow.email_verification_tokens.added_tokens[0]
-    )
+    saved_token = uow.email_verification_tokens.added_tokens[0]
 
-    assert saved_token.expires_at == (
-        saved_token.created_at + timedelta(hours=24)
-    )
+    assert saved_token.expires_at == (saved_token.created_at + timedelta(hours=24))
 
 
 # TEST 8: Email is sent only after database commit
