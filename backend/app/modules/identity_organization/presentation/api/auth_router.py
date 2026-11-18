@@ -3,10 +3,14 @@ from fastapi.responses import JSONResponse
 
 from app.modules.identity_organization.application.dto.auth_dto import (
     RegisterUserInput,
+    ResendVerificationEmailInput,
     VerifyEmailInput,
 )
 from app.modules.identity_organization.application.use_cases.register_user import (
     RegisterUser,
+)
+from app.modules.identity_organization.application.use_cases.resend_verification_email import (
+    ResendVerificationEmail,
 )
 from app.modules.identity_organization.application.use_cases.verify_email import (
     VerifyEmail,
@@ -20,11 +24,16 @@ from app.modules.identity_organization.domain.exceptions import (
 )
 from app.modules.identity_organization.presentation.api.dependencies import (
     get_register_user,
+    get_resend_verification_email,
     get_verify_email,
 )
 from app.modules.identity_organization.presentation.api.schemas.register_schema import (
     RegisterUserRequest,
     RegisterUserResponse,
+)
+from app.modules.identity_organization.presentation.api.schemas.resend_verification_schema import (
+    ResendVerificationRequest,
+    ResendVerificationResponse,
 )
 from app.modules.identity_organization.presentation.api.schemas.verify_email_schema import (
     VerifyEmailRequest,
@@ -142,4 +151,40 @@ def verify_email(
         user_id=result.user_id,
         email=result.email,
         email_verified_at=result.email_verified_at,
+    )
+
+
+@router.post(
+    "/email-verification/resend",
+    response_model=ResendVerificationResponse,
+    status_code=status.HTTP_200_OK,
+)
+def resend_verification_email(
+    request: ResendVerificationRequest,
+    use_case: ResendVerificationEmail = Depends(get_resend_verification_email),
+):
+
+    # 1. Convert request schema into application DTO
+    data = ResendVerificationEmailInput(
+        email=request.email,
+    )
+
+    # 2. Execute resend use case
+    try:
+        result = use_case.execute(data)
+
+    except InvalidEmailAddressError as exc:
+        return JSONResponse(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            content={
+                "error": {
+                    "code": "INVALID_EMAIL",
+                    "message": str(exc),
+                }
+            },
+        )
+
+    # 3. Return generic response
+    return ResendVerificationResponse(
+        message=result.message,
     )
