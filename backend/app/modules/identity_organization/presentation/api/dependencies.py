@@ -5,6 +5,9 @@ from app.modules.identity_organization.application.interfaces.email_sender impor
 from app.modules.identity_organization.application.interfaces.password_hasher import (
     PasswordHasher,
 )
+from app.modules.identity_organization.application.interfaces.token_service import (
+    TokenService,
+)
 from app.modules.identity_organization.application.use_cases.register_user import (
     RegisterUser,
 )
@@ -20,23 +23,9 @@ from app.modules.identity_organization.infrastructure.persistence.sqlalchemy_uni
 from app.modules.identity_organization.infrastructure.security.argon2_hasher import (
     Argon2PasswordHasher,
 )
-
-
-def get_register_user() -> RegisterUser:
-
-    password_hasher: PasswordHasher = Argon2PasswordHasher()
-
-    password_policy = PasswordPolicy(
-        compromised_passwords=(),
-    )
-
-    unit_of_work_factory = SQLAlchemyUnitOfWork
-
-    return RegisterUser(
-        unit_of_work_factory=unit_of_work_factory,
-        password_hasher=password_hasher,
-        password_policy=password_policy,
-    )
+from app.modules.identity_organization.infrastructure.security.opaque_token_service import (
+    OpaqueTokenService,
+)
 
 
 def get_email_sender() -> EmailSender:
@@ -50,4 +39,33 @@ def get_email_sender() -> EmailSender:
     return ResendEmailSender(
         api_key=api_key,
         from_email=from_email,
+    )
+
+
+def get_register_user() -> RegisterUser:
+
+    email_verification_url = settings.get("EMAIL_VERIFICATION_URL")
+
+    if not email_verification_url:
+        raise RuntimeError("Email verification URL is missing.")
+
+    password_hasher: PasswordHasher = Argon2PasswordHasher()
+
+    token_service: TokenService = OpaqueTokenService()
+
+    password_policy = PasswordPolicy(
+        compromised_passwords=frozenset(),
+    )
+
+    unit_of_work_factory = SQLAlchemyUnitOfWork
+
+    email_sender = get_email_sender()
+
+    return RegisterUser(
+        unit_of_work_factory=unit_of_work_factory,
+        password_hasher=password_hasher,
+        password_policy=password_policy,
+        token_service=token_service,
+        email_sender=email_sender,
+        email_verification_url=email_verification_url,
     )
