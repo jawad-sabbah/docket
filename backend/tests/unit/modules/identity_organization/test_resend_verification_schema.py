@@ -1,5 +1,4 @@
 import pytest
-
 from pydantic import ValidationError
 
 from app.modules.identity_organization.presentation.api.schemas.resend_verification_schema import (
