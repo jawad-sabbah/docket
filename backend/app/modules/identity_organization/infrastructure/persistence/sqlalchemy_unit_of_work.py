@@ -5,8 +5,14 @@ from typing import Self
 from sqlalchemy.orm import Session
 
 from app.infrastructure.database.session import SessionLocal
+from app.modules.identity_organization.domain.repositories.email_verification_token_repository import (
+    EmailVerificationTokenRepository,
+)
 from app.modules.identity_organization.domain.repositories.user_repository import (
     UserRepository,
+)
+from app.modules.identity_organization.infrastructure.persistence.repositories.sqlalchemy_email_verification_token_repository import (
+    SQLAlchemyEmailVerificationTokenRepository,
 )
 from app.modules.identity_organization.infrastructure.persistence.repositories.sqlalchemy_user_repository import (
     SQLAlchemyUserRepository,
@@ -22,12 +28,17 @@ class SQLAlchemyUnitOfWork:
         self._session: Session | None = None
 
         self.users: UserRepository
+        self.email_verification_tokens: EmailVerificationTokenRepository
 
     def __enter__(self) -> Self:
 
-        self._session = self._session_factory()
+        session = self._session_factory()
+        self._session = session
 
         self.users = SQLAlchemyUserRepository(self._session)
+        self.email_verification_tokens = SQLAlchemyEmailVerificationTokenRepository(
+            self._session
+        )
 
         return self
 

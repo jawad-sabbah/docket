@@ -3,6 +3,9 @@ from unittest.mock import MagicMock
 import pytest
 from sqlalchemy.orm import Session
 
+from app.modules.identity_organization.infrastructure.persistence.repositories.sqlalchemy_email_verification_token_repository import (
+    SQLAlchemyEmailVerificationTokenRepository,
+)
 from app.modules.identity_organization.infrastructure.persistence.repositories.sqlalchemy_user_repository import (
     SQLAlchemyUserRepository,
 )
@@ -39,6 +42,13 @@ def test_enter_creates_session_and_repository(uow, session_factory, mock_session
         )
 
         assert work.users._session is mock_session
+
+        assert isinstance(
+            work.email_verification_tokens,
+            SQLAlchemyEmailVerificationTokenRepository,
+        )
+
+        assert work.email_verification_tokens._session is mock_session
 
 
 def test_commit_calls_session_commit(uow, mock_session):
