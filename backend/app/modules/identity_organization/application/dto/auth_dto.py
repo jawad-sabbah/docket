@@ -30,3 +30,13 @@ class VerifyEmailOutput:
     user_id: UUID
     email: str
     email_verified_at: datetime
+
+
+@dataclass(frozen=True)
+class ResendVerificationEmailInput:
+    email: str
+
+
+@dataclass(frozen=True)
+class ResendVerificationEmailOutput:
+    message: str
