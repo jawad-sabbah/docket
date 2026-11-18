@@ -11,6 +11,9 @@ from app.modules.identity_organization.application.interfaces.token_service impo
 from app.modules.identity_organization.application.use_cases.register_user import (
     RegisterUser,
 )
+from app.modules.identity_organization.application.use_cases.resend_verification_email import (
+    ResendVerificationEmail,
+)
 from app.modules.identity_organization.application.use_cases.verify_email import (
     VerifyEmail,
 )
@@ -30,9 +33,6 @@ from app.modules.identity_organization.infrastructure.security.opaque_token_serv
     OpaqueTokenService,
 )
 
-from app.modules.identity_organization.application.use_cases.resend_verification_email import (
-    ResendVerificationEmail,
-)
 
 def get_email_sender() -> EmailSender:
 
@@ -91,14 +91,10 @@ def get_verify_email() -> VerifyEmail:
 
 def get_resend_verification_email() -> ResendVerificationEmail:
 
-    email_verification_url = settings.get(
-        "EMAIL_VERIFICATION_URL"
-    )
+    email_verification_url = settings.get("EMAIL_VERIFICATION_URL")
 
     if not email_verification_url:
-        raise RuntimeError(
-            "Email verification URL is missing."
-        )
+        raise RuntimeError("Email verification URL is missing.")
 
     token_service: TokenService = OpaqueTokenService()
 
