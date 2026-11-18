@@ -72,12 +72,12 @@ def test_registration_response():
         email="jawad@example.com",
         is_active=True,
         email_verified_at=None,
-        verification_email_sent=True
+        verification_email_sent=True,
     )
 
     assert response.id == user_id
     assert response.is_active is True
     assert response.email_verified_at is None
-    assert response.verification_email_sent is True 
+    assert response.verification_email_sent is True
 
     assert "password_hash" not in response.model_dump()
