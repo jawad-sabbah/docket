@@ -18,3 +18,15 @@ class RegisterUserOutput:
     is_active: bool
     email_verified_at: datetime | None
     verification_email_sent: bool
+
+
+@dataclass(frozen=True)
+class VerifyEmailInput:
+    token: str = field(repr=False)  # False because token is secret
+
+
+@dataclass(frozen=True)
+class VerifyEmailOutput:
+    user_id: UUID
+    email: str
+    email_verified_at: datetime
