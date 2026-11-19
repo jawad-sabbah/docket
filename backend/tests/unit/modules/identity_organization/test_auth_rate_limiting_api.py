@@ -6,9 +6,25 @@ from app.infrastructure.rate_limiting.redis_rate_limiter import (
     RateLimiterUnavailableError,
 )
 from app.main import app
+from app.modules.identity_organization.application.dto.auth_dto import (
+    ResendVerificationEmailOutput,
+)
+from app.modules.identity_organization.presentation.api.dependencies import (
+    get_resend_verification_email,
+)
 from app.modules.identity_organization.presentation.api.rate_limit import (
     get_rate_limiter,
 )
+
+
+class FakeResendVerificationEmail:
+    def execute(self, data):
+
+        return ResendVerificationEmailOutput(
+            message=(
+                "If an eligible account exists, a verification email will be sent."
+            )
+        )
 
 
 # Fake Rate Limiter
@@ -54,6 +70,10 @@ class FakeRateLimiter:
 def client():
 
     app.dependency_overrides.clear()
+
+    app.dependency_overrides[get_resend_verification_email] = lambda: (
+        FakeResendVerificationEmail()
+    )
 
     with TestClient(app) as test_client:
         yield test_client

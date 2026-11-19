@@ -1,6 +1,9 @@
 import pytest
 from fastapi.testclient import TestClient
 
+from app.infrastructure.rate_limiting.redis_rate_limiter import (
+    RateLimitDecision,
+)
 from app.main import app
 from app.modules.identity_organization.application.dto.auth_dto import (
     ResendVerificationEmailOutput,
@@ -8,8 +11,14 @@ from app.modules.identity_organization.application.dto.auth_dto import (
 from app.modules.identity_organization.domain.exceptions import (
     InvalidEmailAddressError,
 )
+from app.modules.identity_organization.presentation.api.auth_router import (
+    resend_ip_rate_limit,
+)
 from app.modules.identity_organization.presentation.api.dependencies import (
     get_resend_verification_email,
+)
+from app.modules.identity_organization.presentation.api.rate_limit import (
+    get_rate_limiter,
 )
 
 GENERIC_MESSAGE = "If an eligible account exists, a verification email will be sent."
@@ -32,11 +41,39 @@ class FakeResendVerificationEmail:
         return ResendVerificationEmailOutput(message=GENERIC_MESSAGE)
 
 
+class AllowAllRateLimiter:
+    def consume(
+        self,
+        identifier,
+        *,
+        limit,
+        window_seconds,
+    ):
+
+        return RateLimitDecision(
+            allowed=True,
+            limit=limit,
+            remaining=limit - 1,
+            retry_after=0,
+        )
+
+
 # Test Client Fixture
 @pytest.fixture
 def client():
 
     app.dependency_overrides.clear()
+
+    # Override the resend use case
+    app.dependency_overrides[get_resend_verification_email] = lambda: (
+        FakeResendVerificationEmail()
+    )
+
+    # Disable the real IP-based rate limiter
+    app.dependency_overrides[resend_ip_rate_limit] = lambda: None
+
+    # Allow the email-based rate limiter
+    app.dependency_overrides[get_rate_limiter] = lambda: AllowAllRateLimiter()
 
     with TestClient(app) as test_client:
         yield test_client
