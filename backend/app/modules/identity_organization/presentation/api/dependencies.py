@@ -8,6 +8,9 @@ from app.modules.identity_organization.application.interfaces.password_hasher im
 from app.modules.identity_organization.application.interfaces.token_service import (
     TokenService,
 )
+from app.modules.identity_organization.application.use_cases.login_user import (
+    LoginUser,
+)
 from app.modules.identity_organization.application.use_cases.register_user import (
     RegisterUser,
 )
@@ -28,6 +31,9 @@ from app.modules.identity_organization.infrastructure.persistence.sqlalchemy_uni
 )
 from app.modules.identity_organization.infrastructure.security.argon2_hasher import (
     Argon2PasswordHasher,
+)
+from app.modules.identity_organization.infrastructure.security.jwt_access_token_service import (
+    JWTAccessTokenService,
 )
 from app.modules.identity_organization.infrastructure.security.opaque_token_service import (
     OpaqueTokenService,
@@ -74,6 +80,51 @@ def get_register_user() -> RegisterUser:
         token_service=token_service,
         email_sender=email_sender,
         email_verification_url=email_verification_url,
+    )
+
+
+def get_login_user() -> LoginUser:
+
+    # 1. Read JWT configuration
+    jwt_secret_key = settings.get("JWT_SECRET_KEY")
+    jwt_algorithm = settings.get("JWT_ALGORITHM")
+    access_token_expire_minutes = settings.get("ACCESS_TOKEN_EXPIRE_MINUTES")
+    jwt_issuer = settings.get("JWT_ISSUER")
+    jwt_audience = settings.get("JWT_AUDIENCE")
+
+    # 2. Validate configuration
+    if not all(
+        [
+            jwt_secret_key,
+            jwt_algorithm,
+            access_token_expire_minutes,
+            jwt_issuer,
+            jwt_audience,
+        ]
+    ):
+        raise RuntimeError("JWT configuration is incomplete.")
+
+    try:
+        access_token_expire_minutes = int(access_token_expire_minutes)
+    except (TypeError, ValueError) as exc:
+        raise RuntimeError("ACCESS_TOKEN_EXPIRE_MINUTES must be an integer.") from exc
+
+    # 3. Create JWT service
+    access_token_service = JWTAccessTokenService(
+        secret_key=jwt_secret_key,
+        algorithm=jwt_algorithm,
+        expires_minutes=access_token_expire_minutes,
+        issuer=jwt_issuer,
+        audience=jwt_audience,
+    )
+
+    # 4. Create Login use case
+    return LoginUser(
+        unit_of_work_factory=SQLAlchemyUnitOfWork,
+        password_hasher=Argon2PasswordHasher(),
+        access_token_service=access_token_service,
+        token_service=OpaqueTokenService(),
+        access_token_expires_in_seconds=(access_token_expire_minutes * 60),
     )
 
 
