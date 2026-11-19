@@ -20,6 +20,41 @@ jobs:
       run:
         working-directory: backend
 
+        # Start PostgreSQL and Redis for backend tests
+    services:
+        postgres:
+          image: pgvector/pgvector:pg17
+          env:
+            POSTGRES_USER: docket_test
+            POSTGRES_PASSWORD: docket_test_password
+            POSTGRES_DB: docket_test
+          ports:
+            - 5433:5432
+          options: >-
+            --health-cmd "pg_isready -U docket_test -d docket_test"
+            --health-interval 10s
+            --health-timeout 5s
+            --health-retries 5
+
+        redis:
+          image: redis:7-alpine
+          ports:
+            - 6380:6379
+          options: >-
+            --health-cmd "redis-cli ping"
+            --health-interval 10s
+            --health-timeout 5s
+            --health-retries 5
+
+      # Environment variables available to backend tests
+    env:
+        POSTGRES_USER: docket_test
+        POSTGRES_PASSWORD: docket_test_password
+        POSTGRES_DB: docket_test
+        DB_HOST: 127.0.0.1
+        DB_PORT: "5433"
+        REDIS_URL: redis://127.0.0.1:6380/0    
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7

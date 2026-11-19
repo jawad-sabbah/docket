@@ -1,0 +1,42 @@
+from dataclasses import dataclass, field
+from datetime import datetime
+from uuid import UUID
+
+
+@dataclass(frozen=True)
+class RegisterUserInput:
+    full_name: str
+    email: str
+    password: str = field(repr=False)
+
+
+@dataclass(frozen=True)
+class RegisterUserOutput:
+    id: UUID
+    full_name: str
+    email: str
+    is_active: bool
+    email_verified_at: datetime | None
+    verification_email_sent: bool
+
+
+@dataclass(frozen=True)
+class VerifyEmailInput:
+    token: str = field(repr=False)  # False because token is secret
+
+
+@dataclass(frozen=True)
+class VerifyEmailOutput:
+    user_id: UUID
+    email: str
+    email_verified_at: datetime
+
+
+@dataclass(frozen=True)
+class ResendVerificationEmailInput:
+    email: str
+
+
+@dataclass(frozen=True)
+class ResendVerificationEmailOutput:
+    message: str
