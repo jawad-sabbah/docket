@@ -1,7 +1,12 @@
 from datetime import datetime, timedelta, timezone
+from typing import Any
 from uuid import UUID, uuid4
 
 import jwt
+
+from app.modules.identity_organization.application.exceptions import (
+    InvalidAccessTokenError,
+)
 
 
 class JWTAccessTokenService:
@@ -64,3 +69,61 @@ class JWTAccessTokenService:
         )
 
         return access_token
+
+    def verify(
+        self,
+        token: str,
+    ) -> dict[str, Any]:
+
+        # 1. Validate input
+        if not isinstance(token, str) or not token:
+            raise InvalidAccessTokenError("Access token is invalid or expired.")
+
+        # 2. Decode and verify JWT
+        try:
+            payload = jwt.decode(
+                token,
+                self._secret_key,
+                algorithms=[self._algorithm],
+                issuer=self._issuer,
+                audience=self._audience,
+                options={
+                    "require": [
+                        "sub",
+                        "sid",
+                        "jti",
+                        "iss",
+                        "aud",
+                        "iat",
+                        "exp",
+                        "token_type",
+                    ],
+                },
+            )
+
+        except jwt.InvalidTokenError as exc:
+            raise InvalidAccessTokenError(
+                "Access token is invalid or expired."
+            ) from exc
+
+        # 3. Ensure this is an access token
+        if payload.get("token_type") != "access":
+            raise InvalidAccessTokenError("Invalid token type.")
+
+        # 4. Validate UUID claims
+        for claim in ("sub", "sid", "jti"):
+            value = payload.get(claim)
+
+            if not isinstance(value, str):
+                raise InvalidAccessTokenError("Access token contains invalid claims.")
+
+            try:
+                UUID(value)
+
+            except ValueError as exc:
+                raise InvalidAccessTokenError(
+                    "Access token contains invalid claims."
+                ) from exc
+
+        # 5. Return verified claims
+        return payload

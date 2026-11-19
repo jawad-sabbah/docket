@@ -1,8 +1,12 @@
+from datetime import datetime, timezone
 from uuid import uuid4
 
 import jwt
 import pytest
 
+from app.modules.identity_organization.application.exceptions import (
+    InvalidAccessTokenError,
+)
 from app.modules.identity_organization.infrastructure.security.jwt_access_token_service import (
     JWTAccessTokenService,
 )
@@ -12,6 +16,38 @@ ALGORITHM = "HS256"
 EXPIRES_MINUTES = 15
 ISSUER = "docket"
 AUDIENCE = "docket-api"
+
+
+# helper signed token
+def create_signed_token(
+    payload_overrides=None,
+    remove_claims=(),
+):
+
+    now = int(datetime.now(timezone.utc).timestamp())
+
+    payload = {
+        "sub": str(uuid4()),
+        "sid": str(uuid4()),
+        "jti": str(uuid4()),
+        "iss": ISSUER,
+        "aud": AUDIENCE,
+        "iat": now,
+        "exp": now + 900,
+        "token_type": "access",
+    }
+
+    if payload_overrides:
+        payload.update(payload_overrides)
+
+    for claim in remove_claims:
+        payload.pop(claim, None)
+
+    return jwt.encode(
+        payload,
+        SECRET_KEY,
+        algorithm=ALGORITHM,
+    )
 
 
 @pytest.fixture
@@ -256,3 +292,125 @@ def test_invalid_signature_rejected(
             issuer=ISSUER,
             audience=AUDIENCE,
         )
+
+
+# TEST 15: Successfully verify generated token
+def test_verify_generated_access_token(
+    jwt_service,
+    user_id,
+    session_id,
+):
+
+    token = jwt_service.generate(user_id, session_id)
+
+    payload = jwt_service.verify(token)
+
+    assert payload["sub"] == str(user_id)
+    assert payload["sid"] == str(session_id)
+    assert payload["token_type"] == "access"
+
+
+# TEST 16: Invalid signature
+def test_verify_invalid_signature(jwt_service):
+
+    jwt_service.generate(uuid4(), uuid4())
+
+    tampered_token = jwt.encode(
+        {"sub": "different-user"},
+        "another-secret-key-that-is-at-least-32-bytes",
+        algorithm=ALGORITHM,
+    )
+
+    with pytest.raises(InvalidAccessTokenError):
+        jwt_service.verify(tampered_token)
+
+
+# TEST 17: Expired token
+def test_verify_expired_token(jwt_service):
+
+    now = int(datetime.now(timezone.utc).timestamp())
+
+    token = create_signed_token(
+        {
+            "exp": now - 60,
+            "iat": now - 120,
+        }
+    )
+
+    with pytest.raises(InvalidAccessTokenError):
+        jwt_service.verify(token)
+
+
+# TEST 18: Wrong issuer
+def test_verify_wrong_issuer(jwt_service):
+
+    token = create_signed_token(
+        {
+            "iss": "another-application",
+        }
+    )
+
+    with pytest.raises(InvalidAccessTokenError):
+        jwt_service.verify(token)
+
+
+# TEST 19: Wrong audience
+def test_verify_wrong_audience(jwt_service):
+
+    token = create_signed_token(
+        {
+            "aud": "another-api",
+        }
+    )
+
+    with pytest.raises(InvalidAccessTokenError):
+        jwt_service.verify(token)
+
+
+# TEST 20: Missing required claim
+def test_verify_missing_required_claim(jwt_service):
+
+    token = create_signed_token(remove_claims=("sid",))
+
+    with pytest.raises(InvalidAccessTokenError):
+        jwt_service.verify(token)
+
+
+# TEST 21: Wrong token type
+def test_verify_wrong_token_type(jwt_service):
+
+    token = create_signed_token(
+        {
+            "token_type": "refresh",
+        }
+    )
+
+    with pytest.raises(InvalidAccessTokenError):
+        jwt_service.verify(token)
+
+
+# TEST 22: Malformed token
+def test_verify_malformed_token(jwt_service):
+
+    with pytest.raises(InvalidAccessTokenError):
+        jwt_service.verify("this-is-not-a-jwt")
+
+
+# TEST 23: Invalid user UUID
+def test_verify_invalid_user_uuid(jwt_service):
+
+    token = create_signed_token(
+        {
+            "sub": "not-a-valid-uuid",
+        }
+    )
+
+    with pytest.raises(InvalidAccessTokenError):
+        jwt_service.verify(token)
+
+
+# TEST 24: Empty token
+def test_verify_empty_token(jwt_service):
+
+    with pytest.raises(InvalidAccessTokenError):
+        jwt_service.verify("")
