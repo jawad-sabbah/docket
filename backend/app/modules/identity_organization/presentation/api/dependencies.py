@@ -11,6 +11,9 @@ from app.modules.identity_organization.application.interfaces.token_service impo
 from app.modules.identity_organization.application.use_cases.login_user import (
     LoginUser,
 )
+from app.modules.identity_organization.application.use_cases.logout_user import (
+    LogoutUser,
+)
 from app.modules.identity_organization.application.use_cases.refresh_access_token import (
     RefreshAccessToken,
 )
@@ -209,4 +212,12 @@ def get_refresh_access_token() -> RefreshAccessToken:
         token_service=OpaqueTokenService(),
         access_token_service=access_token_service,
         access_token_expires_in_seconds=(access_token_expire_minutes * 60),
+    )
+
+
+def get_logout_user() -> LogoutUser:
+
+    return LogoutUser(
+        unit_of_work_factory=SQLAlchemyUnitOfWork,
+        token_service=OpaqueTokenService(),
     )
