@@ -2,34 +2,20 @@ from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 import pytest
-import pytest
-
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
 from app.infrastructure.database.base import Base
-
-from app.modules.identity_organization.infrastructure.persistence.models.user_model import (
-    User as UserModel,
-)
-
-from app.modules.identity_organization.infrastructure.persistence.models.auth_session_model import (
-    AuthSession as AuthSessionModel,
-)
-
 from app.modules.identity_organization.domain.entities.auth_session import (
     AuthSession as DomainAuthSession,
 )
-
 from app.modules.identity_organization.infrastructure.persistence.models.auth_session_model import (
     AuthSession as AuthSessionModel,
 )
-
 from app.modules.identity_organization.infrastructure.persistence.models.user_model import (
     User as UserModel,
 )
-
 from app.modules.identity_organization.infrastructure.persistence.repositories.sqlalchemy_auth_session_repository import (
     SQLAlchemyAuthSessionRepository,
 )
@@ -55,6 +41,7 @@ def create_database_user(db_session):
     db_session.flush()
 
     return user.id
+
 
 def assert_same_datetime(actual, expected):
 
@@ -205,9 +192,7 @@ def test_get_auth_session_by_refresh_token_hash_for_update(
 
     repository.save(session)
 
-    result = repository.get_by_refresh_token_hash_for_update(
-        session.refresh_token_hash
-    )
+    result = repository.get_by_refresh_token_hash_for_update(session.refresh_token_hash)
 
     assert result is not None
     assert result.id == session.id
@@ -326,5 +311,4 @@ def test_update_nonexistent_auth_session(db_session):
     session = create_session(user_id)
 
     with pytest.raises(LookupError):
-
         repository.update(session)

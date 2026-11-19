@@ -6,14 +6,12 @@ from sqlalchemy.orm import Session
 from app.modules.identity_organization.domain.entities.auth_session import (
     AuthSession as DomainAuthSession,
 )
-
 from app.modules.identity_organization.infrastructure.persistence.models.auth_session_model import (
     AuthSession as AuthSessionModel,
 )
 
 
 class SQLAlchemyAuthSessionRepository:
-
     def __init__(self, session: Session):
         self._session = session
 
@@ -62,10 +60,7 @@ class SQLAlchemyAuthSessionRepository:
         session_id: UUID,
     ) -> DomainAuthSession | None:
 
-        statement = (
-            select(AuthSessionModel)
-            .where(AuthSessionModel.id == session_id)
-        )
+        statement = select(AuthSessionModel).where(AuthSessionModel.id == session_id)
 
         session_model = self._session.scalar(statement)
 
@@ -101,9 +96,7 @@ class SQLAlchemyAuthSessionRepository:
 
         statement = (
             select(AuthSessionModel)
-            .where(
-                AuthSessionModel.refresh_token_hash == token_hash
-            )
+            .where(AuthSessionModel.refresh_token_hash == token_hash)
             .with_for_update()
         )
 
@@ -126,9 +119,7 @@ class SQLAlchemyAuthSessionRepository:
         )
 
         if session_model is None:
-            raise LookupError(
-                "Authentication session not found."
-            )
+            raise LookupError("Authentication session not found.")
 
         session_model.refresh_token_hash = session.refresh_token_hash
         session_model.expires_at = session.expires_at
