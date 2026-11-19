@@ -1,14 +1,17 @@
 from fastapi import APIRouter, Depends, Response, status
 from fastapi.responses import JSONResponse
 
+from app.core.config import settings
 from app.infrastructure.rate_limiting.redis_rate_limiter import (
     RedisRateLimiter,
 )
 from app.modules.identity_organization.application.dto.auth_dto import (
+    LoginUserInput,
     RegisterUserInput,
     ResendVerificationEmailInput,
     VerifyEmailInput,
 )
+from app.modules.identity_organization.application.use_cases.login_user import LoginUser
 from app.modules.identity_organization.application.use_cases.register_user import (
     RegisterUser,
 )
@@ -20,12 +23,16 @@ from app.modules.identity_organization.application.use_cases.verify_email import
 )
 from app.modules.identity_organization.domain.exceptions import (
     EmailAlreadyRegisteredError,
+    EmailNotVerifiedError,
+    InactiveUserError,
+    InvalidCredentialsError,
     InvalidEmailAddressError,
     InvalidFullNameError,
     InvalidVerificationTokenError,
     PasswordPolicyError,
 )
 from app.modules.identity_organization.presentation.api.dependencies import (
+    get_login_user,
     get_register_user,
     get_resend_verification_email,
     get_verify_email,
@@ -34,6 +41,11 @@ from app.modules.identity_organization.presentation.api.rate_limit import (
     enforce_rate_limit,
     get_rate_limiter,
     rate_limit_by_ip,
+)
+from app.modules.identity_organization.presentation.api.schemas.login_schema import (
+    LoginUserInfo,
+    LoginUserRequest,
+    LoginUserResponse,
 )
 from app.modules.identity_organization.presentation.api.schemas.register_schema import (
     RegisterUserRequest,
@@ -62,6 +74,12 @@ register_rate_limit = rate_limit_by_ip(
     window_seconds=900,
 )
 
+login_rate_limit = rate_limit_by_ip(
+    scope="login",
+    limit=5,
+    window_seconds=900,
+)
+
 verify_email_rate_limit = rate_limit_by_ip(
     scope="verify-email",
     limit=10,
@@ -75,7 +93,17 @@ resend_ip_rate_limit = rate_limit_by_ip(
 )
 
 
-# REGISTER USER
+REFRESH_TOKEN_COOKIE_NAME = "docket_refresh_token"
+
+REFRESH_TOKEN_COOKIE_PATH = "/api/v1/auth"
+
+REFRESH_TOKEN_COOKIE_SECURE = (
+    settings.get("REFRESH_TOKEN_COOKIE_SECURE", "true").lower() == "true"
+)
+
+REFRESH_TOKEN_COOKIE_SAMESITE = settings.get(
+    "REFRESH_TOKEN_COOKIE_SAMESITE", "lax"
+).lower()
 
 
 @router.post(
@@ -149,6 +177,97 @@ def register_user(
         is_active=result.is_active,
         email_verified_at=result.email_verified_at,
         verification_email_sent=result.verification_email_sent,
+    )
+
+
+# login
+@router.post(
+    "/login",
+    response_model=LoginUserResponse,
+    status_code=status.HTTP_200_OK,
+    dependencies=[Depends(login_rate_limit)],
+)
+def login_user(
+    request: LoginUserRequest,
+    response: Response,
+    use_case: LoginUser = Depends(get_login_user),
+):
+
+    # 1. Convert request schema into application DTO
+    data = LoginUserInput(
+        email=request.email,
+        password=request.password,
+    )
+
+    # 2. Execute Login use case
+    try:
+        result = use_case.execute(data)
+
+    except InvalidCredentialsError:
+        return JSONResponse(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            content={
+                "error": {
+                    "code": "INVALID_CREDENTIALS",
+                    "message": "Invalid email or password.",
+                }
+            },
+        )
+
+    except InactiveUserError:
+        return JSONResponse(
+            status_code=status.HTTP_403_FORBIDDEN,
+            content={
+                "error": {
+                    "code": "INACTIVE_USER",
+                    "message": ("Your account is inactive. Please contact support."),
+                }
+            },
+        )
+
+    except EmailNotVerifiedError:
+        return JSONResponse(
+            status_code=status.HTTP_403_FORBIDDEN,
+            content={
+                "error": {
+                    "code": "EMAIL_NOT_VERIFIED",
+                    "message": ("Please verify your email address before signing in."),
+                }
+            },
+        )
+
+    except InvalidEmailAddressError as exc:
+        return JSONResponse(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            content={
+                "error": {
+                    "code": "INVALID_EMAIL",
+                    "message": str(exc),
+                }
+            },
+        )
+
+    # 3. Set refresh token as HTTP-only cookie
+    response.set_cookie(
+        key=REFRESH_TOKEN_COOKIE_NAME,
+        value=result.refresh_token,
+        httponly=True,
+        secure=REFRESH_TOKEN_COOKIE_SECURE,
+        samesite=REFRESH_TOKEN_COOKIE_SAMESITE,
+        path=REFRESH_TOKEN_COOKIE_PATH,
+        max_age=int(LoginUser.REFRESH_TOKEN_EXPIRY.total_seconds()),
+    )
+
+    # 4. Return access token and user information
+    return LoginUserResponse(
+        access_token=result.access_token,
+        token_type="Bearer",
+        expires_in=result.expires_in,
+        user=LoginUserInfo(
+            id=result.user_id,
+            full_name=result.full_name,
+            email=result.email,
+        ),
     )
 
 
