@@ -1,4 +1,14 @@
+from fastapi import Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+
 from app.core.config import settings
+from app.modules.identity_organization.application.dto.auth_dto import (
+    AuthenticateUserInput,
+    AuthenticateUserOutput,
+)
+from app.modules.identity_organization.application.exceptions import (
+    InvalidAccessTokenError,
+)
 from app.modules.identity_organization.application.interfaces.email_sender import (
     EmailSender,
 )
@@ -8,6 +18,18 @@ from app.modules.identity_organization.application.interfaces.password_hasher im
 from app.modules.identity_organization.application.interfaces.token_service import (
     TokenService,
 )
+from app.modules.identity_organization.application.use_cases.authenticate_user import (
+    AuthenticateUser,
+)
+from app.modules.identity_organization.application.use_cases.login_user import (
+    LoginUser,
+)
+from app.modules.identity_organization.application.use_cases.logout_user import (
+    LogoutUser,
+)
+from app.modules.identity_organization.application.use_cases.refresh_access_token import (
+    RefreshAccessToken,
+)
 from app.modules.identity_organization.application.use_cases.register_user import (
     RegisterUser,
 )
@@ -16,6 +38,10 @@ from app.modules.identity_organization.application.use_cases.resend_verification
 )
 from app.modules.identity_organization.application.use_cases.verify_email import (
     VerifyEmail,
+)
+from app.modules.identity_organization.domain.exceptions import (
+    EmailNotVerifiedError,
+    InactiveUserError,
 )
 from app.modules.identity_organization.domain.services.password_policy import (
     PasswordPolicy,
@@ -29,8 +55,16 @@ from app.modules.identity_organization.infrastructure.persistence.sqlalchemy_uni
 from app.modules.identity_organization.infrastructure.security.argon2_hasher import (
     Argon2PasswordHasher,
 )
+from app.modules.identity_organization.infrastructure.security.jwt_access_token_service import (
+    JWTAccessTokenService,
+)
 from app.modules.identity_organization.infrastructure.security.opaque_token_service import (
     OpaqueTokenService,
+)
+
+# Configure HTTP Bearer authentication
+bearer_scheme = HTTPBearer(
+    auto_error=False,
 )
 
 
@@ -77,6 +111,51 @@ def get_register_user() -> RegisterUser:
     )
 
 
+def get_login_user() -> LoginUser:
+
+    # 1. Read JWT configuration
+    jwt_secret_key = settings.get("JWT_SECRET_KEY")
+    jwt_algorithm = settings.get("JWT_ALGORITHM")
+    access_token_expire_minutes = settings.get("ACCESS_TOKEN_EXPIRE_MINUTES")
+    jwt_issuer = settings.get("JWT_ISSUER")
+    jwt_audience = settings.get("JWT_AUDIENCE")
+
+    # 2. Validate configuration
+    if not all(
+        [
+            jwt_secret_key,
+            jwt_algorithm,
+            access_token_expire_minutes,
+            jwt_issuer,
+            jwt_audience,
+        ]
+    ):
+        raise RuntimeError("JWT configuration is incomplete.")
+
+    try:
+        access_token_expire_minutes = int(access_token_expire_minutes)
+    except (TypeError, ValueError) as exc:
+        raise RuntimeError("ACCESS_TOKEN_EXPIRE_MINUTES must be an integer.") from exc
+
+    # 3. Create JWT service
+    access_token_service = JWTAccessTokenService(
+        secret_key=jwt_secret_key,
+        algorithm=jwt_algorithm,
+        expires_minutes=access_token_expire_minutes,
+        issuer=jwt_issuer,
+        audience=jwt_audience,
+    )
+
+    # 4. Create Login use case
+    return LoginUser(
+        unit_of_work_factory=SQLAlchemyUnitOfWork,
+        password_hasher=Argon2PasswordHasher(),
+        access_token_service=access_token_service,
+        token_service=OpaqueTokenService(),
+        access_token_expires_in_seconds=(access_token_expire_minutes * 60),
+    )
+
+
 def get_verify_email() -> VerifyEmail:
 
     token_service: TokenService = OpaqueTokenService()
@@ -108,3 +187,146 @@ def get_resend_verification_email() -> ResendVerificationEmail:
         email_sender=email_sender,
         email_verification_url=email_verification_url,
     )
+
+
+def get_refresh_access_token() -> RefreshAccessToken:
+
+    # 1. Read JWT configuration
+    jwt_secret_key = settings.get("JWT_SECRET_KEY")
+    jwt_algorithm = settings.get("JWT_ALGORITHM")
+    access_token_expire_minutes = settings.get("ACCESS_TOKEN_EXPIRE_MINUTES")
+    jwt_issuer = settings.get("JWT_ISSUER")
+    jwt_audience = settings.get("JWT_AUDIENCE")
+
+    # 2. Validate configuration
+    if not all(
+        [
+            jwt_secret_key,
+            jwt_algorithm,
+            access_token_expire_minutes,
+            jwt_issuer,
+            jwt_audience,
+        ]
+    ):
+        raise RuntimeError("JWT configuration is incomplete.")
+
+    # 3. Convert expiration to integer
+    try:
+        access_token_expire_minutes = int(access_token_expire_minutes)
+    except (TypeError, ValueError) as exc:
+        raise RuntimeError("ACCESS_TOKEN_EXPIRE_MINUTES must be an integer.") from exc
+
+    if access_token_expire_minutes <= 0:
+        raise RuntimeError("ACCESS_TOKEN_EXPIRE_MINUTES must be positive.")
+
+    # 4. Create JWT service
+    access_token_service = JWTAccessTokenService(
+        secret_key=jwt_secret_key,
+        algorithm=jwt_algorithm,
+        expires_minutes=access_token_expire_minutes,
+        issuer=jwt_issuer,
+        audience=jwt_audience,
+    )
+
+    # 5. Create RefreshAccessToken use case
+    return RefreshAccessToken(
+        unit_of_work_factory=SQLAlchemyUnitOfWork,
+        token_service=OpaqueTokenService(),
+        access_token_service=access_token_service,
+        access_token_expires_in_seconds=(access_token_expire_minutes * 60),
+    )
+
+
+def get_logout_user() -> LogoutUser:
+
+    return LogoutUser(
+        unit_of_work_factory=SQLAlchemyUnitOfWork,
+        token_service=OpaqueTokenService(),
+    )
+
+
+def get_authenticate_user() -> AuthenticateUser:
+
+    # 1. Read JWT configuration
+    jwt_secret_key = settings.get("JWT_SECRET_KEY")
+    jwt_algorithm = settings.get("JWT_ALGORITHM")
+    access_token_expire_minutes = settings.get("ACCESS_TOKEN_EXPIRE_MINUTES")
+    jwt_issuer = settings.get("JWT_ISSUER")
+    jwt_audience = settings.get("JWT_AUDIENCE")
+
+    # 2. Validate configuration
+    if not all(
+        [
+            jwt_secret_key,
+            jwt_algorithm,
+            access_token_expire_minutes,
+            jwt_issuer,
+            jwt_audience,
+        ]
+    ):
+        raise RuntimeError("JWT configuration is incomplete.")
+
+    # 3. Convert expiration
+    try:
+        access_token_expire_minutes = int(access_token_expire_minutes)
+    except (TypeError, ValueError) as exc:
+        raise RuntimeError("ACCESS_TOKEN_EXPIRE_MINUTES must be an integer.") from exc
+
+    if access_token_expire_minutes <= 0:
+        raise RuntimeError("ACCESS_TOKEN_EXPIRE_MINUTES must be positive.")
+
+    # 4. Create JWT service
+    access_token_service = JWTAccessTokenService(
+        secret_key=jwt_secret_key,
+        algorithm=jwt_algorithm,
+        expires_minutes=access_token_expire_minutes,
+        issuer=jwt_issuer,
+        audience=jwt_audience,
+    )
+
+    # 5. Create authentication use case
+    return AuthenticateUser(
+        unit_of_work_factory=SQLAlchemyUnitOfWork,
+        access_token_service=access_token_service,
+    )
+
+
+def get_current_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    use_case: AuthenticateUser = Depends(get_authenticate_user),
+) -> AuthenticateUserOutput:
+
+    # 1. Check whether Bearer credentials exist
+    if credentials is None or credentials.scheme.lower() != "bearer":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    # 2. Convert JWT into application input
+    data = AuthenticateUserInput(
+        access_token=credentials.credentials,
+    )
+
+    # 3. Execute authentication
+    try:
+        return use_case.execute(data)
+
+    # 4. Invalid or expired JWT/session
+    except InvalidAccessTokenError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Could not validate credentials.",
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from exc
+
+    # 5. Account is inactive or email is unverified
+    except (
+        InactiveUserError,
+        EmailNotVerifiedError,
+    ) as exc:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=str(exc),
+        ) from exc

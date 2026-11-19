@@ -1,6 +1,9 @@
 from types import TracebackType
 from typing import Protocol, Self
 
+from app.modules.identity_organization.domain.repositories.auth_session_repository import (
+    AuthSessionRepository,
+)
 from app.modules.identity_organization.domain.repositories.email_verification_token_repository import (
     EmailVerificationTokenRepository,
 )
@@ -12,6 +15,7 @@ from app.modules.identity_organization.domain.repositories.user_repository impor
 class UnitOfWork(Protocol):
     users: UserRepository  # give access to user repository
     email_verification_tokens: EmailVerificationTokenRepository
+    auth_session: AuthSessionRepository
 
     def __enter__(self) -> Self:  # Starts the Unit of Work context
         ...

@@ -1,13 +1,28 @@
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, Request, Response, status
 from fastapi.responses import JSONResponse
 
+from app.core.config import settings
 from app.infrastructure.rate_limiting.redis_rate_limiter import (
     RedisRateLimiter,
 )
 from app.modules.identity_organization.application.dto.auth_dto import (
+    AuthenticateUserOutput,
+    LoginUserInput,
+    LogoutUserInput,
+    RefreshAccessTokenInput,
     RegisterUserInput,
     ResendVerificationEmailInput,
     VerifyEmailInput,
+)
+from app.modules.identity_organization.application.exceptions import (
+    InvalidRefreshTokenError,
+)
+from app.modules.identity_organization.application.use_cases.login_user import LoginUser
+from app.modules.identity_organization.application.use_cases.logout_user import (
+    LogoutUser,
+)
+from app.modules.identity_organization.application.use_cases.refresh_access_token import (
+    RefreshAccessToken,
 )
 from app.modules.identity_organization.application.use_cases.register_user import (
     RegisterUser,
@@ -20,12 +35,19 @@ from app.modules.identity_organization.application.use_cases.verify_email import
 )
 from app.modules.identity_organization.domain.exceptions import (
     EmailAlreadyRegisteredError,
+    EmailNotVerifiedError,
+    InactiveUserError,
+    InvalidCredentialsError,
     InvalidEmailAddressError,
     InvalidFullNameError,
     InvalidVerificationTokenError,
     PasswordPolicyError,
 )
 from app.modules.identity_organization.presentation.api.dependencies import (
+    get_current_user,
+    get_login_user,
+    get_logout_user,
+    get_refresh_access_token,
     get_register_user,
     get_resend_verification_email,
     get_verify_email,
@@ -34,6 +56,17 @@ from app.modules.identity_organization.presentation.api.rate_limit import (
     enforce_rate_limit,
     get_rate_limiter,
     rate_limit_by_ip,
+)
+from app.modules.identity_organization.presentation.api.schemas.current_user_schema import (
+    CurrentUserResponse,
+)
+from app.modules.identity_organization.presentation.api.schemas.login_schema import (
+    LoginUserInfo,
+    LoginUserRequest,
+    LoginUserResponse,
+)
+from app.modules.identity_organization.presentation.api.schemas.refresh_schema import (
+    RefreshAccessTokenResponse,
 )
 from app.modules.identity_organization.presentation.api.schemas.register_schema import (
     RegisterUserRequest,
@@ -62,6 +95,12 @@ register_rate_limit = rate_limit_by_ip(
     window_seconds=900,
 )
 
+login_rate_limit = rate_limit_by_ip(
+    scope="login",
+    limit=5,
+    window_seconds=900,
+)
+
 verify_email_rate_limit = rate_limit_by_ip(
     scope="verify-email",
     limit=10,
@@ -74,8 +113,23 @@ resend_ip_rate_limit = rate_limit_by_ip(
     window_seconds=3600,
 )
 
+refresh_rate_limit = rate_limit_by_ip(
+    scope="refresh",
+    limit=10,
+    window_seconds=3600,
+)
 
-# REGISTER USER
+REFRESH_TOKEN_COOKIE_NAME = "docket_refresh_token"
+
+REFRESH_TOKEN_COOKIE_PATH = "/api/v1/auth"
+
+REFRESH_TOKEN_COOKIE_SECURE = (
+    settings.get("REFRESH_TOKEN_COOKIE_SECURE", "true").lower() == "true"
+)
+
+REFRESH_TOKEN_COOKIE_SAMESITE = settings.get(
+    "REFRESH_TOKEN_COOKIE_SAMESITE", "lax"
+).lower()
 
 
 @router.post(
@@ -149,6 +203,97 @@ def register_user(
         is_active=result.is_active,
         email_verified_at=result.email_verified_at,
         verification_email_sent=result.verification_email_sent,
+    )
+
+
+# login
+@router.post(
+    "/login",
+    response_model=LoginUserResponse,
+    status_code=status.HTTP_200_OK,
+    dependencies=[Depends(login_rate_limit)],
+)
+def login_user(
+    request: LoginUserRequest,
+    response: Response,
+    use_case: LoginUser = Depends(get_login_user),
+):
+
+    # 1. Convert request schema into application DTO
+    data = LoginUserInput(
+        email=request.email,
+        password=request.password,
+    )
+
+    # 2. Execute Login use case
+    try:
+        result = use_case.execute(data)
+
+    except InvalidCredentialsError:
+        return JSONResponse(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            content={
+                "error": {
+                    "code": "INVALID_CREDENTIALS",
+                    "message": "Invalid email or password.",
+                }
+            },
+        )
+
+    except InactiveUserError:
+        return JSONResponse(
+            status_code=status.HTTP_403_FORBIDDEN,
+            content={
+                "error": {
+                    "code": "INACTIVE_USER",
+                    "message": ("Your account is inactive. Please contact support."),
+                }
+            },
+        )
+
+    except EmailNotVerifiedError:
+        return JSONResponse(
+            status_code=status.HTTP_403_FORBIDDEN,
+            content={
+                "error": {
+                    "code": "EMAIL_NOT_VERIFIED",
+                    "message": ("Please verify your email address before signing in."),
+                }
+            },
+        )
+
+    except InvalidEmailAddressError as exc:
+        return JSONResponse(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            content={
+                "error": {
+                    "code": "INVALID_EMAIL",
+                    "message": str(exc),
+                }
+            },
+        )
+
+    # 3. Set refresh token as HTTP-only cookie
+    response.set_cookie(
+        key=REFRESH_TOKEN_COOKIE_NAME,
+        value=result.refresh_token,
+        httponly=True,
+        secure=REFRESH_TOKEN_COOKIE_SECURE,
+        samesite=REFRESH_TOKEN_COOKIE_SAMESITE,
+        path=REFRESH_TOKEN_COOKIE_PATH,
+        max_age=int(LoginUser.REFRESH_TOKEN_EXPIRY.total_seconds()),
+    )
+
+    # 4. Return access token and user information
+    return LoginUserResponse(
+        access_token=result.access_token,
+        token_type="Bearer",
+        expires_in=result.expires_in,
+        user=LoginUserInfo(
+            id=result.user_id,
+            full_name=result.full_name,
+            email=result.email,
+        ),
     )
 
 
@@ -244,3 +389,135 @@ def resend_verification_email(
     return ResendVerificationResponse(
         message=result.message,
     )
+
+
+@router.post(
+    "/refresh",
+    response_model=RefreshAccessTokenResponse,
+    status_code=status.HTTP_200_OK,
+    dependencies=[Depends(refresh_rate_limit)],
+)
+def refresh_access_token(
+    request: Request,
+    response: Response,
+    use_case: RefreshAccessToken = Depends(get_refresh_access_token),
+):
+
+    # 1. Read refresh token from HTTP-only cookie
+    raw_refresh_token = request.cookies.get(REFRESH_TOKEN_COOKIE_NAME)
+
+    if not raw_refresh_token:
+        return invalid_refresh_response()
+
+    # 2. Convert cookie into application DTO
+    data = RefreshAccessTokenInput(
+        refresh_token=raw_refresh_token,
+    )
+
+    # 3. Execute refresh use case
+    try:
+        result = use_case.execute(data)
+
+    except (
+        InvalidRefreshTokenError,
+        InactiveUserError,
+        EmailNotVerifiedError,
+    ):
+        return invalid_refresh_response()
+
+    # 4. Replace the old cookie with the new refresh token
+    response.set_cookie(
+        key=REFRESH_TOKEN_COOKIE_NAME,
+        value=result.refresh_token,
+        httponly=True,
+        secure=REFRESH_TOKEN_COOKIE_SECURE,
+        samesite=REFRESH_TOKEN_COOKIE_SAMESITE,
+        path=REFRESH_TOKEN_COOKIE_PATH,
+        max_age=result.refresh_token_expires_in,
+    )
+
+    # 5. Return the new access token
+    return RefreshAccessTokenResponse(
+        access_token=result.access_token,
+        token_type="Bearer",
+        expires_in=result.expires_in,
+    )
+
+
+@router.post(
+    "/logout",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def logout_user(
+    request: Request,
+    use_case: LogoutUser = Depends(get_logout_user),
+):
+
+    # 1. Read refresh token from HTTP-only cookie
+    raw_refresh_token = request.cookies.get(REFRESH_TOKEN_COOKIE_NAME)
+
+    # 2. Revoke session if a token exists
+    if raw_refresh_token:
+        data = LogoutUserInput(
+            refresh_token=raw_refresh_token,
+        )
+
+        use_case.execute(data)
+
+    # 3. Create response and clear refresh cookie
+    logout_response = Response(
+        status_code=status.HTTP_204_NO_CONTENT,
+    )
+
+    logout_response.delete_cookie(
+        key=REFRESH_TOKEN_COOKIE_NAME,
+        path=REFRESH_TOKEN_COOKIE_PATH,
+        secure=REFRESH_TOKEN_COOKIE_SECURE,
+        httponly=True,
+        samesite=REFRESH_TOKEN_COOKIE_SAMESITE,
+    )
+
+    # 4. Return HTTP 204
+    return logout_response
+
+
+@router.get(
+    "/me",
+    response_model=CurrentUserResponse,
+    status_code=status.HTTP_200_OK,
+)
+def get_current_user_info(
+    current_user: AuthenticateUserOutput = Depends(get_current_user),
+):
+
+    return CurrentUserResponse(
+        id=current_user.user_id,
+        full_name=current_user.full_name,
+        email=current_user.email,
+    )
+
+
+# helper clear refresh cookie
+def invalid_refresh_response():
+
+    error_response = JSONResponse(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        content={
+            "error": {
+                "code": "INVALID_REFRESH_TOKEN",
+                "message": (
+                    "Refresh token is invalid or expired. Please sign in again."
+                ),
+            }
+        },
+    )
+
+    error_response.delete_cookie(
+        key=REFRESH_TOKEN_COOKIE_NAME,
+        path=REFRESH_TOKEN_COOKIE_PATH,
+        secure=REFRESH_TOKEN_COOKIE_SECURE,
+        httponly=True,
+        samesite=REFRESH_TOKEN_COOKIE_SAMESITE,
+    )
+
+    return error_response

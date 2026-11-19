@@ -16,3 +16,15 @@ class EmailAlreadyRegisteredError(ValueError):
 
 class InvalidVerificationTokenError(ValueError):
     pass
+
+
+class InvalidCredentialsError(Exception):
+    pass
+
+
+class InactiveUserError(Exception):
+    pass
+
+
+class EmailNotVerifiedError(Exception):
+    pass

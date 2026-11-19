@@ -21,6 +21,24 @@ class RegisterUserOutput:
 
 
 @dataclass(frozen=True)
+class LoginUserInput:
+    email: str
+    password: str = field(repr=False)
+
+
+@dataclass(frozen=True)
+class LoginUserOutput:
+    access_token: str = field(repr=False)
+    refresh_token: str = field(repr=False)
+
+    expires_in: int
+
+    user_id: UUID
+    full_name: str
+    email: str
+
+
+@dataclass(frozen=True)
 class VerifyEmailInput:
     token: str = field(repr=False)  # False because token is secret
 
@@ -40,3 +58,35 @@ class ResendVerificationEmailInput:
 @dataclass(frozen=True)
 class ResendVerificationEmailOutput:
     message: str
+
+
+@dataclass(frozen=True)
+class RefreshAccessTokenInput:
+    refresh_token: str = field(repr=False)
+
+
+@dataclass(frozen=True)
+class RefreshAccessTokenOutput:
+    access_token: str = field(repr=False)
+    refresh_token: str = field(repr=False)
+
+    expires_in: int
+    refresh_token_expires_in: int
+
+
+@dataclass(frozen=True)
+class LogoutUserInput:
+    refresh_token: str = field(repr=False)
+
+
+@dataclass(frozen=True)
+class AuthenticateUserInput:
+    access_token: str = field(repr=False)
+
+
+@dataclass(frozen=True)
+class AuthenticateUserOutput:
+    user_id: UUID
+    session_id: UUID
+    full_name: str
+    email: str
