@@ -72,3 +72,8 @@ class RefreshAccessTokenOutput:
 
     expires_in: int
     refresh_token_expires_in: int
+
+
+@dataclass(frozen=True)
+class LogoutUserInput:
+    refresh_token: str = field(repr=False)

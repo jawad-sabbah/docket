@@ -6,6 +6,7 @@ import pytest
 from app.modules.identity_organization.application.dto.auth_dto import (
     LoginUserInput,
     LoginUserOutput,
+    LogoutUserInput,
     RefreshAccessTokenInput,
     RefreshAccessTokenOutput,
     RegisterUserInput,
@@ -211,3 +212,34 @@ def test_refresh_access_token_output_is_immutable():
 
     with pytest.raises(FrozenInstanceError):
         result.refresh_token = "another-token"
+
+
+# TEST: Valid LogoutUserInput
+def test_logout_user_input():
+
+    data = LogoutUserInput(
+        refresh_token="raw-refresh-token",
+    )
+
+    assert data.refresh_token == "raw-refresh-token"
+
+
+# TEST: Refresh token hidden from representation
+def test_logout_user_input_token_not_in_repr():
+
+    data = LogoutUserInput(
+        refresh_token="secret-refresh-token",
+    )
+
+    assert "secret-refresh-token" not in repr(data)
+
+
+# TEST: LogoutUserInput is immutable
+def test_logout_user_input_is_immutable():
+
+    data = LogoutUserInput(
+        refresh_token="raw-refresh-token",
+    )
+
+    with pytest.raises(FrozenInstanceError):
+        data.refresh_token = "another-token"
