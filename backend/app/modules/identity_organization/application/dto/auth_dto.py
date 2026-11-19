@@ -81,14 +81,11 @@ class LogoutUserInput:
 
 @dataclass(frozen=True)
 class AuthenticateUserInput:
-
     access_token: str = field(repr=False)
-
 
 
 @dataclass(frozen=True)
 class AuthenticateUserOutput:
-
     user_id: UUID
     session_id: UUID
     full_name: str

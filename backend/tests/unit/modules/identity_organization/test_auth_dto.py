@@ -4,6 +4,8 @@ from uuid import uuid4
 import pytest
 
 from app.modules.identity_organization.application.dto.auth_dto import (
+    AuthenticateUserInput,
+    AuthenticateUserOutput,
     LoginUserInput,
     LoginUserOutput,
     LogoutUserInput,
@@ -243,3 +245,81 @@ def test_logout_user_input_is_immutable():
 
     with pytest.raises(FrozenInstanceError):
         data.refresh_token = "another-token"
+
+
+# TEST 1: Valid AuthenticateUserInput
+def test_authenticate_user_input():
+
+    data = AuthenticateUserInput(
+        access_token="valid-access-jwt",
+    )
+
+    assert data.access_token == "valid-access-jwt"
+
+
+# TEST 2: Access token hidden from representation
+def test_authenticate_user_input_token_not_in_repr():
+
+    data = AuthenticateUserInput(
+        access_token="secret-access-token",
+    )
+
+    assert "secret-access-token" not in repr(data)
+
+
+# TEST 3: AuthenticateUserInput is immutable
+def test_authenticate_user_input_is_immutable():
+
+    data = AuthenticateUserInput(
+        access_token="valid-access-jwt",
+    )
+
+    with pytest.raises(FrozenInstanceError):
+        data.access_token = "another-token"
+
+
+# TEST 4: Valid AuthenticateUserOutput
+def test_authenticate_user_output():
+
+    user_id = uuid4()
+    session_id = uuid4()
+
+    result = AuthenticateUserOutput(
+        user_id=user_id,
+        session_id=session_id,
+        full_name="Jawad Sabbah",
+        email="jawad@example.com",
+    )
+
+    assert result.user_id == user_id
+    assert result.session_id == session_id
+    assert result.full_name == "Jawad Sabbah"
+    assert result.email == "jawad@example.com"
+
+
+# TEST 5: AuthenticateUserOutput is immutable
+def test_authenticate_user_output_is_immutable():
+
+    result = AuthenticateUserOutput(
+        user_id=uuid4(),
+        session_id=uuid4(),
+        full_name="Jawad Sabbah",
+        email="jawad@example.com",
+    )
+
+    with pytest.raises(FrozenInstanceError):
+        result.user_id = uuid4()
+
+
+# TEST 6: Output does not expose authentication tokens
+def test_authenticate_user_output_contains_no_tokens():
+
+    result = AuthenticateUserOutput(
+        user_id=uuid4(),
+        session_id=uuid4(),
+        full_name="Jawad Sabbah",
+        email="jawad@example.com",
+    )
+
+    assert not hasattr(result, "access_token")
+    assert not hasattr(result, "refresh_token")
