@@ -30,5 +30,3 @@ class EmailNotVerifiedError(Exception):
     pass
 
 
-class InvalidRefreshTokenError(Exception):
-    pass

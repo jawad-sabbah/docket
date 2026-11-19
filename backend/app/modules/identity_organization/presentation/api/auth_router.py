@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, Response, status, Request
 from fastapi.responses import JSONResponse
 
 from app.core.config import settings
@@ -60,6 +60,26 @@ from app.modules.identity_organization.presentation.api.schemas.verify_email_sch
     VerifyEmailResponse,
 )
 
+from app.modules.identity_organization.application.dto.auth_dto import (
+    RefreshAccessTokenInput,
+)
+
+from app.modules.identity_organization.application.use_cases.refresh_access_token import (
+    RefreshAccessToken,
+)
+
+from app.modules.identity_organization.application.exceptions import (
+    InvalidRefreshTokenError,
+)
+
+from app.modules.identity_organization.presentation.api.dependencies import (
+    get_refresh_access_token,
+)
+
+from app.modules.identity_organization.presentation.api.schemas.refresh_schema import (
+    RefreshAccessTokenResponse,
+)
+
 router = APIRouter(
     prefix="/auth",
     tags=["Authentication"],
@@ -92,6 +112,11 @@ resend_ip_rate_limit = rate_limit_by_ip(
     window_seconds=3600,
 )
 
+refresh_rate_limit = rate_limit_by_ip(
+    scope="refresh",
+    limit=10,
+    window_seconds=3600,
+)
 
 REFRESH_TOKEN_COOKIE_NAME = "docket_refresh_token"
 
@@ -363,3 +388,91 @@ def resend_verification_email(
     return ResendVerificationResponse(
         message=result.message,
     )
+
+
+
+
+@router.post(
+    "/refresh",
+    response_model=RefreshAccessTokenResponse,
+    status_code=status.HTTP_200_OK,
+    dependencies=[Depends(refresh_rate_limit)],
+)
+def refresh_access_token(
+    request: Request,
+    response: Response,
+    use_case: RefreshAccessToken = Depends(
+        get_refresh_access_token
+    ),
+):
+
+    # 1. Read refresh token from HTTP-only cookie
+    raw_refresh_token = request.cookies.get(
+        REFRESH_TOKEN_COOKIE_NAME
+    )
+
+    if not raw_refresh_token:
+        return invalid_refresh_response()
+
+    # 2. Convert cookie into application DTO
+    data = RefreshAccessTokenInput(
+        refresh_token=raw_refresh_token,
+    )
+
+    # 3. Execute refresh use case
+    try:
+        result = use_case.execute(data)
+
+    except (
+        InvalidRefreshTokenError,
+        InactiveUserError,
+        EmailNotVerifiedError,
+    ):
+        return invalid_refresh_response()
+
+    # 4. Replace the old cookie with the new refresh token
+    response.set_cookie(
+        key=REFRESH_TOKEN_COOKIE_NAME,
+        value=result.refresh_token,
+        httponly=True,
+        secure=REFRESH_TOKEN_COOKIE_SECURE,
+        samesite=REFRESH_TOKEN_COOKIE_SAMESITE,
+        path=REFRESH_TOKEN_COOKIE_PATH,
+        max_age=result.refresh_token_expires_in,
+    )
+
+    # 5. Return the new access token
+    return RefreshAccessTokenResponse(
+        access_token=result.access_token,
+        token_type="Bearer",
+        expires_in=result.expires_in,
+    )
+
+
+
+
+# helper clear refresh cookie
+def invalid_refresh_response():
+
+    error_response = JSONResponse(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        content={
+            "error": {
+                "code": "INVALID_REFRESH_TOKEN",
+                "message": (
+                    "Refresh token is invalid or expired. "
+                    "Please sign in again."
+                ),
+            }
+        },
+    )
+
+    error_response.delete_cookie(
+        key=REFRESH_TOKEN_COOKIE_NAME,
+        path=REFRESH_TOKEN_COOKIE_PATH,
+        secure=REFRESH_TOKEN_COOKIE_SECURE,
+        httponly=True,
+        samesite=REFRESH_TOKEN_COOKIE_SAMESITE,
+    )
+
+    return error_response

@@ -4,3 +4,7 @@ class EmailDeliveryError(RuntimeError):
 
 class InvalidAccessTokenError(Exception):
     pass
+
+
+class InvalidRefreshTokenError(Exception):
+    pass

@@ -18,7 +18,10 @@ from app.modules.identity_organization.domain.entities.user import (
 from app.modules.identity_organization.domain.exceptions import (
     EmailNotVerifiedError,
     InactiveUserError,
-    InvalidRefreshTokenError,
+)
+
+from app.modules.identity_organization.application.exceptions import (
+        InvalidRefreshTokenError,
 )
 from app.modules.identity_organization.domain.value_objects.email_address import (
     EmailAddress,

@@ -18,7 +18,10 @@ from app.modules.identity_organization.application.interfaces.unit_of_work impor
 from app.modules.identity_organization.domain.exceptions import (
     EmailNotVerifiedError,
     InactiveUserError,
-    InvalidRefreshTokenError,
+)
+
+from app.modules.identity_organization.application.exceptions import (
+    InvalidRefreshTokenError
 )
 
 
