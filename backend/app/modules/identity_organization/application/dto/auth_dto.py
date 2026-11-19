@@ -58,3 +58,17 @@ class ResendVerificationEmailInput:
 @dataclass(frozen=True)
 class ResendVerificationEmailOutput:
     message: str
+
+
+@dataclass(frozen=True)
+class RefreshAccessTokenInput:
+    refresh_token: str = field(repr=False)
+
+
+@dataclass(frozen=True)
+class RefreshAccessTokenOutput:
+    access_token: str = field(repr=False)
+    refresh_token: str = field(repr=False)
+
+    expires_in: int
+    refresh_token_expires_in: int

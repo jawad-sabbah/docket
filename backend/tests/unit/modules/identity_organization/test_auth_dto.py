@@ -6,6 +6,8 @@ import pytest
 from app.modules.identity_organization.application.dto.auth_dto import (
     LoginUserInput,
     LoginUserOutput,
+    RefreshAccessTokenInput,
+    RefreshAccessTokenOutput,
     RegisterUserInput,
     RegisterUserOutput,
 )
@@ -134,3 +136,78 @@ def test_login_output_is_immutable():
 
     with pytest.raises(FrozenInstanceError):
         result.access_token = "another-token"
+
+
+# TEST 7: Valid RefreshAccessTokenInput
+def test_refresh_access_token_input():
+
+    data = RefreshAccessTokenInput(
+        refresh_token="raw-refresh-token",
+    )
+
+    assert data.refresh_token == "raw-refresh-token"
+
+
+# TEST 8: Refresh token hidden from representation
+def test_refresh_access_token_input_token_not_in_repr():
+
+    data = RefreshAccessTokenInput(
+        refresh_token="secret-refresh-token",
+    )
+
+    assert "secret-refresh-token" not in repr(data)
+
+
+# TEST 9: RefreshAccessTokenInput is immutable
+def test_refresh_access_token_input_is_immutable():
+
+    data = RefreshAccessTokenInput(
+        refresh_token="raw-refresh-token",
+    )
+
+    with pytest.raises(FrozenInstanceError):
+        data.refresh_token = "another-token"
+
+
+# TEST 10: Valid RefreshAccessTokenOutput
+def test_refresh_access_token_output():
+
+    result = RefreshAccessTokenOutput(
+        access_token="new-access-jwt",
+        refresh_token="new-refresh-token",
+        expires_in=900,
+        refresh_token_expires_in=1728000,
+    )
+
+    assert result.access_token == "new-access-jwt"
+    assert result.refresh_token == "new-refresh-token"
+    assert result.expires_in == 900
+    assert result.refresh_token_expires_in == 1728000
+
+
+# TEST 11: Both tokens hidden from representation
+def test_refresh_access_token_output_tokens_not_in_repr():
+
+    result = RefreshAccessTokenOutput(
+        access_token="secret-access-token",
+        refresh_token="secret-refresh-token",
+        expires_in=900,
+        refresh_token_expires_in=1728000,
+    )
+
+    assert "secret-access-token" not in repr(result)
+    assert "secret-refresh-token" not in repr(result)
+
+
+# TEST 12: RefreshAccessTokenOutput is immutable
+def test_refresh_access_token_output_is_immutable():
+
+    result = RefreshAccessTokenOutput(
+        access_token="access-token",
+        refresh_token="refresh-token",
+        expires_in=900,
+        refresh_token_expires_in=1728000,
+    )
+
+    with pytest.raises(FrozenInstanceError):
+        result.refresh_token = "another-token"
