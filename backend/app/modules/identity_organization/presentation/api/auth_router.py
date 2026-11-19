@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Response, status, Request
+from fastapi import APIRouter, Depends, Request, Response, status
 from fastapi.responses import JSONResponse
 
 from app.core.config import settings
@@ -7,11 +7,22 @@ from app.infrastructure.rate_limiting.redis_rate_limiter import (
 )
 from app.modules.identity_organization.application.dto.auth_dto import (
     LoginUserInput,
+    LogoutUserInput,
+    RefreshAccessTokenInput,
     RegisterUserInput,
     ResendVerificationEmailInput,
     VerifyEmailInput,
 )
+from app.modules.identity_organization.application.exceptions import (
+    InvalidRefreshTokenError,
+)
 from app.modules.identity_organization.application.use_cases.login_user import LoginUser
+from app.modules.identity_organization.application.use_cases.logout_user import (
+    LogoutUser,
+)
+from app.modules.identity_organization.application.use_cases.refresh_access_token import (
+    RefreshAccessToken,
+)
 from app.modules.identity_organization.application.use_cases.register_user import (
     RegisterUser,
 )
@@ -33,6 +44,8 @@ from app.modules.identity_organization.domain.exceptions import (
 )
 from app.modules.identity_organization.presentation.api.dependencies import (
     get_login_user,
+    get_logout_user,
+    get_refresh_access_token,
     get_register_user,
     get_resend_verification_email,
     get_verify_email,
@@ -47,6 +60,9 @@ from app.modules.identity_organization.presentation.api.schemas.login_schema imp
     LoginUserRequest,
     LoginUserResponse,
 )
+from app.modules.identity_organization.presentation.api.schemas.refresh_schema import (
+    RefreshAccessTokenResponse,
+)
 from app.modules.identity_organization.presentation.api.schemas.register_schema import (
     RegisterUserRequest,
     RegisterUserResponse,
@@ -58,26 +74,6 @@ from app.modules.identity_organization.presentation.api.schemas.resend_verificat
 from app.modules.identity_organization.presentation.api.schemas.verify_email_schema import (
     VerifyEmailRequest,
     VerifyEmailResponse,
-)
-
-from app.modules.identity_organization.application.dto.auth_dto import (
-    RefreshAccessTokenInput,
-)
-
-from app.modules.identity_organization.application.use_cases.refresh_access_token import (
-    RefreshAccessToken,
-)
-
-from app.modules.identity_organization.application.exceptions import (
-    InvalidRefreshTokenError,
-)
-
-from app.modules.identity_organization.presentation.api.dependencies import (
-    get_refresh_access_token,
-)
-
-from app.modules.identity_organization.presentation.api.schemas.refresh_schema import (
-    RefreshAccessTokenResponse,
 )
 
 router = APIRouter(
@@ -390,8 +386,6 @@ def resend_verification_email(
     )
 
 
-
-
 @router.post(
     "/refresh",
     response_model=RefreshAccessTokenResponse,
@@ -401,15 +395,11 @@ def resend_verification_email(
 def refresh_access_token(
     request: Request,
     response: Response,
-    use_case: RefreshAccessToken = Depends(
-        get_refresh_access_token
-    ),
+    use_case: RefreshAccessToken = Depends(get_refresh_access_token),
 ):
 
     # 1. Read refresh token from HTTP-only cookie
-    raw_refresh_token = request.cookies.get(
-        REFRESH_TOKEN_COOKIE_NAME
-    )
+    raw_refresh_token = request.cookies.get(REFRESH_TOKEN_COOKIE_NAME)
 
     if not raw_refresh_token:
         return invalid_refresh_response()
@@ -449,6 +439,41 @@ def refresh_access_token(
     )
 
 
+@router.post(
+    "/logout",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def logout_user(
+    request: Request,
+    use_case: LogoutUser = Depends(get_logout_user),
+):
+
+    # 1. Read refresh token from HTTP-only cookie
+    raw_refresh_token = request.cookies.get(REFRESH_TOKEN_COOKIE_NAME)
+
+    # 2. Revoke session if a token exists
+    if raw_refresh_token:
+        data = LogoutUserInput(
+            refresh_token=raw_refresh_token,
+        )
+
+        use_case.execute(data)
+
+    # 3. Create response and clear refresh cookie
+    logout_response = Response(
+        status_code=status.HTTP_204_NO_CONTENT,
+    )
+
+    logout_response.delete_cookie(
+        key=REFRESH_TOKEN_COOKIE_NAME,
+        path=REFRESH_TOKEN_COOKIE_PATH,
+        secure=REFRESH_TOKEN_COOKIE_SECURE,
+        httponly=True,
+        samesite=REFRESH_TOKEN_COOKIE_SAMESITE,
+    )
+
+    # 4. Return HTTP 204
+    return logout_response
 
 
 # helper clear refresh cookie
@@ -460,8 +485,7 @@ def invalid_refresh_response():
             "error": {
                 "code": "INVALID_REFRESH_TOKEN",
                 "message": (
-                    "Refresh token is invalid or expired. "
-                    "Please sign in again."
+                    "Refresh token is invalid or expired. Please sign in again."
                 ),
             }
         },
