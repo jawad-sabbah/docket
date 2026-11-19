@@ -77,3 +77,19 @@ class RefreshAccessTokenOutput:
 @dataclass(frozen=True)
 class LogoutUserInput:
     refresh_token: str = field(repr=False)
+
+
+@dataclass(frozen=True)
+class AuthenticateUserInput:
+
+    access_token: str = field(repr=False)
+
+
+
+@dataclass(frozen=True)
+class AuthenticateUserOutput:
+
+    user_id: UUID
+    session_id: UUID
+    full_name: str
+    email: str
