@@ -6,6 +6,7 @@ from app.infrastructure.rate_limiting.redis_rate_limiter import (
     RedisRateLimiter,
 )
 from app.modules.identity_organization.application.dto.auth_dto import (
+    AuthenticateUserOutput,
     LoginUserInput,
     LogoutUserInput,
     RefreshAccessTokenInput,
@@ -43,6 +44,7 @@ from app.modules.identity_organization.domain.exceptions import (
     PasswordPolicyError,
 )
 from app.modules.identity_organization.presentation.api.dependencies import (
+    get_current_user,
     get_login_user,
     get_logout_user,
     get_refresh_access_token,
@@ -54,6 +56,9 @@ from app.modules.identity_organization.presentation.api.rate_limit import (
     enforce_rate_limit,
     get_rate_limiter,
     rate_limit_by_ip,
+)
+from app.modules.identity_organization.presentation.api.schemas.current_user_schema import (
+    CurrentUserResponse,
 )
 from app.modules.identity_organization.presentation.api.schemas.login_schema import (
     LoginUserInfo,
@@ -474,6 +479,22 @@ def logout_user(
 
     # 4. Return HTTP 204
     return logout_response
+
+
+@router.get(
+    "/me",
+    response_model=CurrentUserResponse,
+    status_code=status.HTTP_200_OK,
+)
+def get_current_user_info(
+    current_user: AuthenticateUserOutput = Depends(get_current_user),
+):
+
+    return CurrentUserResponse(
+        id=current_user.user_id,
+        full_name=current_user.full_name,
+        email=current_user.email,
+    )
 
 
 # helper clear refresh cookie
