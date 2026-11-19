@@ -75,3 +75,44 @@ def rate_limit_by_ip(
             )
 
     return dependency
+
+
+def enforce_rate_limit(
+    limiter: RedisRateLimiter,
+    identifier: str,
+    *,
+    limit: int,
+    window_seconds: int,
+    response: Response,
+    header_prefix: str = "",
+) -> None:
+
+    try:
+        decision = limiter.consume(
+            identifier,
+            limit=limit,
+            window_seconds=window_seconds,
+        )
+
+    except RateLimiterUnavailableError:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Rate limiting service is temporarily unavailable.",
+        )
+
+    limit_header = f"X-RateLimit-{header_prefix}Limit"
+    remaining_header = f"X-RateLimit-{header_prefix}Remaining"
+
+    response.headers[limit_header] = str(decision.limit)
+    response.headers[remaining_header] = str(decision.remaining)
+
+    if not decision.allowed:
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many requests. Please try again later.",
+            headers={
+                "Retry-After": str(max(decision.retry_after, 1)),
+                limit_header: str(decision.limit),
+                remaining_header: "0",
+            },
+        )
