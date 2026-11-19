@@ -28,5 +28,3 @@ class InactiveUserError(Exception):
 
 class EmailNotVerifiedError(Exception):
     pass
-
-

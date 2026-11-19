@@ -6,6 +6,9 @@ import pytest
 from app.modules.identity_organization.application.dto.auth_dto import (
     RefreshAccessTokenInput,
 )
+from app.modules.identity_organization.application.exceptions import (
+    InvalidRefreshTokenError,
+)
 from app.modules.identity_organization.application.use_cases.refresh_access_token import (
     RefreshAccessToken,
 )
@@ -18,10 +21,6 @@ from app.modules.identity_organization.domain.entities.user import (
 from app.modules.identity_organization.domain.exceptions import (
     EmailNotVerifiedError,
     InactiveUserError,
-)
-
-from app.modules.identity_organization.application.exceptions import (
-        InvalidRefreshTokenError,
 )
 from app.modules.identity_organization.domain.value_objects.email_address import (
     EmailAddress,

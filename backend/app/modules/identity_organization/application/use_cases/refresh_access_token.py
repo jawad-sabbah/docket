@@ -6,6 +6,9 @@ from app.modules.identity_organization.application.dto.auth_dto import (
     RefreshAccessTokenInput,
     RefreshAccessTokenOutput,
 )
+from app.modules.identity_organization.application.exceptions import (
+    InvalidRefreshTokenError,
+)
 from app.modules.identity_organization.application.interfaces.access_token_service import (
     AccessTokenService,
 )
@@ -18,10 +21,6 @@ from app.modules.identity_organization.application.interfaces.unit_of_work impor
 from app.modules.identity_organization.domain.exceptions import (
     EmailNotVerifiedError,
     InactiveUserError,
-)
-
-from app.modules.identity_organization.application.exceptions import (
-    InvalidRefreshTokenError
 )
 
 
