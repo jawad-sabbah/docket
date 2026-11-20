@@ -8,3 +8,7 @@ class InvalidAccessTokenError(Exception):
 
 class InvalidRefreshTokenError(Exception):
     pass
+
+
+class InvalidPasswordResetTokenError(Exception):
+    pass
