@@ -13,9 +13,11 @@ from app.modules.identity_organization.application.dto.auth_dto import (
     RefreshAccessTokenInput,
     RegisterUserInput,
     ResendVerificationEmailInput,
+    ResetPasswordInput,
     VerifyEmailInput,
 )
 from app.modules.identity_organization.application.exceptions import (
+    InvalidPasswordResetTokenError,
     InvalidRefreshTokenError,
 )
 from app.modules.identity_organization.application.use_cases.forgot_password import (
@@ -33,6 +35,9 @@ from app.modules.identity_organization.application.use_cases.register_user impor
 )
 from app.modules.identity_organization.application.use_cases.resend_verification_email import (
     ResendVerificationEmail,
+)
+from app.modules.identity_organization.application.use_cases.reset_password import (
+    ResetPassword,
 )
 from app.modules.identity_organization.application.use_cases.verify_email import (
     VerifyEmail,
@@ -55,6 +60,7 @@ from app.modules.identity_organization.presentation.api.dependencies import (
     get_refresh_access_token,
     get_register_user,
     get_resend_verification_email,
+    get_reset_password,
     get_verify_email,
 )
 from app.modules.identity_organization.presentation.api.rate_limit import (
@@ -84,6 +90,10 @@ from app.modules.identity_organization.presentation.api.schemas.register_schema 
 from app.modules.identity_organization.presentation.api.schemas.resend_verification_schema import (
     ResendVerificationRequest,
     ResendVerificationResponse,
+)
+from app.modules.identity_organization.presentation.api.schemas.reset_password_schema import (
+    ResetPasswordRequest,
+    ResetPasswordResponse,
 )
 from app.modules.identity_organization.presentation.api.schemas.verify_email_schema import (
     VerifyEmailRequest,
@@ -131,6 +141,12 @@ refresh_rate_limit = rate_limit_by_ip(
 forgot_password_rate_limit = rate_limit_by_ip(
     scope="forgot-password",
     limit=5,
+    window_seconds=3600,
+)
+
+reset_password_rate_limit = rate_limit_by_ip(
+    scope="reset-password",
+    limit=10,
     window_seconds=3600,
 )
 
@@ -571,5 +587,43 @@ def forgot_password(
 
     # 3. Return generic response
     return ForgotPasswordResponse(
+        message=result.message,
+    )
+
+
+@router.post(
+    "/reset-password",
+    response_model=ResetPasswordResponse,
+    status_code=status.HTTP_200_OK,
+    dependencies=[Depends(reset_password_rate_limit)],
+)
+def reset_password(
+    request: ResetPasswordRequest,
+    use_case: ResetPassword = Depends(get_reset_password),
+):
+
+    # 1. Convert request schema into application DTO
+    data = ResetPasswordInput(
+        token=request.token,
+        new_password=request.new_password,
+    )
+
+    # 2. Execute ResetPassword use case
+    try:
+        result = use_case.execute(data)
+
+    except InvalidPasswordResetTokenError:
+        return JSONResponse(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            content={
+                "error": {
+                    "code": "INVALID_PASSWORD_RESET_TOKEN",
+                    "message": ("Password reset token is invalid or expired."),
+                }
+            },
+        )
+
+    # 3. Return success response
+    return ResetPasswordResponse(
         message=result.message,
     )
