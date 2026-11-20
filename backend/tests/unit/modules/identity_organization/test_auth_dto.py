@@ -6,6 +6,8 @@ import pytest
 from app.modules.identity_organization.application.dto.auth_dto import (
     AuthenticateUserInput,
     AuthenticateUserOutput,
+    ForgotPasswordInput,
+    ForgotPasswordOutput,
     LoginUserInput,
     LoginUserOutput,
     LogoutUserInput,
@@ -323,3 +325,50 @@ def test_authenticate_user_output_contains_no_tokens():
 
     assert not hasattr(result, "access_token")
     assert not hasattr(result, "refresh_token")
+
+
+# TEST 1: Valid ForgotPasswordInput
+def test_forgot_password_input():
+
+    data = ForgotPasswordInput(
+        email="jawad@example.com",
+    )
+
+    assert data.email == "jawad@example.com"
+
+
+# TEST 2: ForgotPasswordInput is immutable
+def test_forgot_password_input_is_immutable():
+
+    data = ForgotPasswordInput(
+        email="jawad@example.com",
+    )
+
+    with pytest.raises(FrozenInstanceError):
+        data.email = "other@example.com"
+
+
+# TEST 3: Valid ForgotPasswordOutput
+def test_forgot_password_output():
+
+    message = (
+        "If an account with this email exists, "
+        "password reset instructions will be sent."
+    )
+
+    result = ForgotPasswordOutput(
+        message=message,
+    )
+
+    assert result.message == message
+
+
+# TEST 4: ForgotPasswordOutput is immutable
+def test_forgot_password_output_is_immutable():
+
+    result = ForgotPasswordOutput(
+        message="Password reset instructions will be sent.",
+    )
+
+    with pytest.raises(FrozenInstanceError):
+        result.message = "Another message."
