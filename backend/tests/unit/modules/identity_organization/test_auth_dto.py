@@ -15,6 +15,8 @@ from app.modules.identity_organization.application.dto.auth_dto import (
     RefreshAccessTokenOutput,
     RegisterUserInput,
     RegisterUserOutput,
+    ResetPasswordInput,
+    ResetPasswordOutput,
 )
 
 
@@ -368,6 +370,65 @@ def test_forgot_password_output_is_immutable():
 
     result = ForgotPasswordOutput(
         message="Password reset instructions will be sent.",
+    )
+
+    with pytest.raises(FrozenInstanceError):
+        result.message = "Another message."
+
+
+# TEST 1: Valid ResetPasswordInput
+def test_reset_password_input():
+
+    data = ResetPasswordInput(
+        token="raw-reset-token",
+        new_password="MyNewStrongPassword123!",
+    )
+
+    assert data.token == "raw-reset-token"
+    assert data.new_password == "MyNewStrongPassword123!"
+
+
+# TEST 2: Sensitive values hidden from representation
+def test_reset_password_input_secrets_not_in_repr():
+
+    data = ResetPasswordInput(
+        token="secret-reset-token",
+        new_password="SecretPassword123!",
+    )
+
+    assert "secret-reset-token" not in repr(data)
+    assert "SecretPassword123!" not in repr(data)
+
+
+# TEST 3: ResetPasswordInput is immutable
+def test_reset_password_input_is_immutable():
+
+    data = ResetPasswordInput(
+        token="raw-reset-token",
+        new_password="MyNewStrongPassword123!",
+    )
+
+    with pytest.raises(FrozenInstanceError):
+        data.token = "another-token"
+
+
+# TEST 4: Valid ResetPasswordOutput
+def test_reset_password_output():
+
+    message = "Your password has been reset successfully. You can now sign in."
+
+    result = ResetPasswordOutput(
+        message=message,
+    )
+
+    assert result.message == message
+
+
+# TEST 5: ResetPasswordOutput is immutable
+def test_reset_password_output_is_immutable():
+
+    result = ResetPasswordOutput(
+        message="Password reset successful.",
     )
 
     with pytest.raises(FrozenInstanceError):

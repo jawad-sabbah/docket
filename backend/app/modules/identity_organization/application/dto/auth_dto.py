@@ -104,3 +104,14 @@ class ForgotPasswordInput:
 @dataclass(frozen=True)
 class ForgotPasswordOutput:
     message: str
+
+
+@dataclass(frozen=True)
+class ResetPasswordInput:
+    token: str = field(repr=False)
+    new_password: str = field(repr=False)
+
+
+@dataclass(frozen=True)
+class ResetPasswordOutput:
+    message: str
