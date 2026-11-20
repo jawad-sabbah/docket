@@ -7,6 +7,9 @@ from app.modules.identity_organization.domain.repositories.auth_session_reposito
 from app.modules.identity_organization.domain.repositories.email_verification_token_repository import (
     EmailVerificationTokenRepository,
 )
+from app.modules.identity_organization.domain.repositories.password_reset_token_repository import (
+    PasswordResetToken,
+)
 from app.modules.identity_organization.domain.repositories.user_repository import (
     UserRepository,
 )
@@ -16,6 +19,7 @@ class UnitOfWork(Protocol):
     users: UserRepository  # give access to user repository
     email_verification_tokens: EmailVerificationTokenRepository
     auth_session: AuthSessionRepository
+    password_reset_tokens: PasswordResetToken
 
     def __enter__(self) -> Self:  # Starts the Unit of Work context
         ...

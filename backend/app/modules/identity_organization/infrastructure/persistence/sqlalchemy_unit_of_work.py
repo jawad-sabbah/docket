@@ -11,6 +11,9 @@ from app.modules.identity_organization.domain.repositories.auth_session_reposito
 from app.modules.identity_organization.domain.repositories.email_verification_token_repository import (
     EmailVerificationTokenRepository,
 )
+from app.modules.identity_organization.domain.repositories.password_reset_token_repository import (
+    PasswordResetTokenRepository,
+)
 from app.modules.identity_organization.domain.repositories.user_repository import (
     UserRepository,
 )
@@ -19,6 +22,9 @@ from app.modules.identity_organization.infrastructure.persistence.repositories.s
 )
 from app.modules.identity_organization.infrastructure.persistence.repositories.sqlalchemy_email_verification_token_repository import (
     SQLAlchemyEmailVerificationTokenRepository,
+)
+from app.modules.identity_organization.infrastructure.persistence.repositories.sqlalchemy_password_reset_token_repository import (
+    SQLAlchemyPasswordResetTokenRepository,
 )
 from app.modules.identity_organization.infrastructure.persistence.repositories.sqlalchemy_user_repository import (
     SQLAlchemyUserRepository,
@@ -36,6 +42,7 @@ class SQLAlchemyUnitOfWork:
         self.users: UserRepository
         self.email_verification_tokens: EmailVerificationTokenRepository
         self.auth_session: AuthSessionRepository
+        self.password_reset_tokens: PasswordResetTokenRepository
 
     def __enter__(self) -> Self:
 
@@ -47,6 +54,9 @@ class SQLAlchemyUnitOfWork:
             self._session
         )
         self.auth_session = SQLAlchemyAuthSessionRepository(self._session)
+        self.password_reset_tokens = SQLAlchemyPasswordResetTokenRepository(
+            self._session
+        )
 
         return self
 

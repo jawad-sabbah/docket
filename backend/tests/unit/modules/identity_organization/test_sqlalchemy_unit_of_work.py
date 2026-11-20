@@ -6,6 +6,9 @@ from sqlalchemy.orm import Session
 from app.modules.identity_organization.infrastructure.persistence.repositories.sqlalchemy_email_verification_token_repository import (
     SQLAlchemyEmailVerificationTokenRepository,
 )
+from app.modules.identity_organization.infrastructure.persistence.repositories.sqlalchemy_password_reset_token_repository import (
+    SQLAlchemyPasswordResetTokenRepository,
+)
 from app.modules.identity_organization.infrastructure.persistence.repositories.sqlalchemy_user_repository import (
     SQLAlchemyUserRepository,
 )
@@ -82,3 +85,34 @@ def test_commit_without_enter_raises_error(uow):
 
     with pytest.raises(RuntimeError):
         uow.commit()
+
+
+# TEST: Unit of Work initializes PasswordResetTokenRepository
+def test_unit_of_work_initializes_password_reset_tokens_repository():
+
+    fake_session = MagicMock(spec=Session)
+
+    uow = SQLAlchemyUnitOfWork(
+        session_factory=lambda: fake_session,
+    )
+
+    with uow:
+        assert isinstance(
+            uow.password_reset_tokens,
+            SQLAlchemyPasswordResetTokenRepository,
+        )
+
+
+# TEST: PasswordResetTokenRepository uses the same session
+def test_password_reset_tokens_repository_uses_same_session():
+
+    fake_session = MagicMock(spec=Session)
+
+    uow = SQLAlchemyUnitOfWork(
+        session_factory=lambda: fake_session,
+    )
+
+    with uow:
+        assert uow.password_reset_tokens._session is (uow._session)
+
+        assert uow.password_reset_tokens._session is (fake_session)

@@ -87,3 +87,85 @@ class ResendEmailSender(EmailSender):
 
         except ResendError as exc:
             raise EmailDeliveryError("Failed to send verification email.") from exc
+
+    def send_password_reset_email(
+        self,
+        recipient: EmailAddress,
+        reset_url: str,
+    ) -> None:
+
+        resend.api_key = self._api_key
+
+        # 1. Escape URL for HTML
+        safe_reset_url = html.escape(reset_url, quote=True)
+
+        # 2. Create HTML email
+        html_body = f"""
+        <!DOCTYPE html>
+        <html>
+            <body>
+                <h2>Reset your Docket password</h2>
+
+                <p>
+                    We received a request to reset your Docket password.
+                </p>
+
+                <p>
+                    Click the button below to create a new password:
+                </p>
+
+                <p>
+                    <a href="{safe_reset_url}">
+                        Reset Password
+                    </a>
+                </p>
+
+                <p>
+                    This link expires in 1 hour.
+                </p>
+
+                <p>
+                    If you did not request a password reset,
+                    you can safely ignore this email.
+                </p>
+
+                <p>
+                    The Docket Team
+                </p>
+            </body>
+        </html>
+        """
+
+        # 3. Create plain text email
+        text_body = f"""
+        Reset your Docket password
+
+        We received a request to reset your Docket password.
+
+        Open this link to create a new password:
+
+        {reset_url}
+
+        This link expires in 1 hour.
+
+        If you did not request a password reset,
+        you can safely ignore this email.
+
+        The Docket Team
+        """
+
+        # 4. Prepare Resend parameters
+        params: resend.Emails.SendParams = {
+            "from": self._from_email,
+            "to": [recipient.value],
+            "subject": "Reset your Docket password",
+            "html": html_body,
+            "text": text_body,
+        }
+
+        # 5. Send email
+        try:
+            resend.Emails.send(params)
+
+        except resend.exceptions.ResendError as exc:
+            raise EmailDeliveryError("Failed to send password reset email.") from exc

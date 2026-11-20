@@ -2,6 +2,10 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from uuid import UUID
 
+# 1. Responsibilities
+# Input DTO carry the data from Presentation layer to Application layer
+# Output DTO return the data from Application layer to  Presentation layer
+
 
 @dataclass(frozen=True)
 class RegisterUserInput:
@@ -90,3 +94,24 @@ class AuthenticateUserOutput:
     session_id: UUID
     full_name: str
     email: str
+
+
+@dataclass(frozen=True)
+class ForgotPasswordInput:
+    email: str
+
+
+@dataclass(frozen=True)
+class ForgotPasswordOutput:
+    message: str
+
+
+@dataclass(frozen=True)
+class ResetPasswordInput:
+    token: str = field(repr=False)
+    new_password: str = field(repr=False)
+
+
+@dataclass(frozen=True)
+class ResetPasswordOutput:
+    message: str

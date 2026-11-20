@@ -1,3 +1,4 @@
+import datetime
 from typing import Protocol
 from uuid import UUID
 
@@ -30,4 +31,10 @@ class AuthSessionRepository(Protocol):
     def update(
         self,
         session: AuthSession,
+    ) -> None: ...
+
+    def revoke_all_for_user(
+        self,
+        user_id: UUID,
+        revoked_at: datetime,
     ) -> None: ...
