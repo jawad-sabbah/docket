@@ -312,3 +312,79 @@ def test_update_nonexistent_auth_session(db_session):
 
     with pytest.raises(LookupError):
         repository.update(session)
+
+
+# TEST: Revoke all sessions belonging to a user
+def test_revoke_all_sessions_for_user(db_session):
+
+    repository = SQLAlchemyAuthSessionRepository(db_session)
+
+    user_id = uuid4()
+
+    session_one = create_session(user_id=user_id)
+    session_two = create_session(user_id=user_id)
+
+    repository.save(session_one)
+    repository.save(session_two)
+
+    revoked_at = datetime.now(timezone.utc)
+
+    repository.revoke_all_for_user(
+        user_id=user_id,
+        revoked_at=revoked_at,
+    )
+
+    db_session.expire_all()
+
+    result_one = db_session.get(
+        AuthSessionModel,
+        session_one.id,
+    )
+
+    result_two = db_session.get(
+        AuthSessionModel,
+        session_two.id,
+    )
+
+    assert_same_datetime(
+        result_one.revoked_at,
+        revoked_at,
+    )
+
+    assert_same_datetime(
+        result_two.revoked_at,
+        revoked_at,
+    )
+
+
+# TEST: Do not modify sessions belonging to another user
+def test_revoke_all_sessions_does_not_affect_other_users(
+    db_session,
+):
+
+    repository = SQLAlchemyAuthSessionRepository(db_session)
+
+    user_id = uuid4()
+    another_user_id = uuid4()
+
+    session_one = create_session(user_id=user_id)
+    session_two = create_session(user_id=another_user_id)
+
+    repository.save(session_one)
+    repository.save(session_two)
+
+    revoked_at = datetime.now(timezone.utc)
+
+    repository.revoke_all_for_user(
+        user_id=user_id,
+        revoked_at=revoked_at,
+    )
+
+    db_session.expire_all()
+
+    other_session = db_session.get(
+        AuthSessionModel,
+        session_two.id,
+    )
+
+    assert other_session.revoked_at is None

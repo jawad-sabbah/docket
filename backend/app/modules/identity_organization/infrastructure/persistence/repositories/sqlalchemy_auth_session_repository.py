@@ -1,6 +1,7 @@
+import datetime
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.modules.identity_organization.domain.entities.auth_session import (
@@ -129,3 +130,24 @@ class SQLAlchemyAuthSessionRepository:
         session_model.revoked_at = session.revoked_at
 
         self._session.flush()
+
+     # 6. Revoke all the user session
+    def revoke_all_for_user(
+            self,
+            user_id: UUID,
+            revoked_at: datetime,
+        ) -> None:
+
+            statement = (
+                update(AuthSessionModel)
+                .where(
+                    AuthSessionModel.user_id == user_id,
+                    AuthSessionModel.revoked_at.is_(None),
+                )
+                .values(
+                    revoked_at=revoked_at,
+                )
+            )
+
+            self._session.execute(statement)
+            self._session.flush()    
