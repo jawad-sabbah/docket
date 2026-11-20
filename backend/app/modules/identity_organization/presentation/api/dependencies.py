@@ -21,6 +21,9 @@ from app.modules.identity_organization.application.interfaces.token_service impo
 from app.modules.identity_organization.application.use_cases.authenticate_user import (
     AuthenticateUser,
 )
+from app.modules.identity_organization.application.use_cases.forgot_password import (
+    ForgotPassword,
+)
 from app.modules.identity_organization.application.use_cases.login_user import (
     LoginUser,
 )
@@ -330,3 +333,24 @@ def get_current_user(
             status_code=status.HTTP_403_FORBIDDEN,
             detail=str(exc),
         ) from exc
+
+
+def get_forgot_password() -> ForgotPassword:
+
+    # 1. Read password reset URL configuration
+    try:
+        password_reset_url = settings["PASSWORD_RESET_URL"]
+
+    except KeyError as exc:
+        raise RuntimeError("PASSWORD_RESET_URL is not configured.") from exc
+
+    if not password_reset_url:
+        raise RuntimeError("PASSWORD_RESET_URL cannot be empty.")
+
+    # 2. Create ForgotPassword use case
+    return ForgotPassword(
+        unit_of_work_factory=SQLAlchemyUnitOfWork,
+        token_service=OpaqueTokenService(),
+        email_sender=get_email_sender(),
+        password_reset_url=password_reset_url,
+    )
