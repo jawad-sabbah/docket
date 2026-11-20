@@ -7,6 +7,7 @@ from app.infrastructure.rate_limiting.redis_rate_limiter import (
 )
 from app.modules.identity_organization.application.dto.auth_dto import (
     AuthenticateUserOutput,
+    ForgotPasswordInput,
     LoginUserInput,
     LogoutUserInput,
     RefreshAccessTokenInput,
@@ -16,6 +17,9 @@ from app.modules.identity_organization.application.dto.auth_dto import (
 )
 from app.modules.identity_organization.application.exceptions import (
     InvalidRefreshTokenError,
+)
+from app.modules.identity_organization.application.use_cases.forgot_password import (
+    ForgotPassword,
 )
 from app.modules.identity_organization.application.use_cases.login_user import LoginUser
 from app.modules.identity_organization.application.use_cases.logout_user import (
@@ -45,6 +49,7 @@ from app.modules.identity_organization.domain.exceptions import (
 )
 from app.modules.identity_organization.presentation.api.dependencies import (
     get_current_user,
+    get_forgot_password,
     get_login_user,
     get_logout_user,
     get_refresh_access_token,
@@ -59,6 +64,10 @@ from app.modules.identity_organization.presentation.api.rate_limit import (
 )
 from app.modules.identity_organization.presentation.api.schemas.current_user_schema import (
     CurrentUserResponse,
+)
+from app.modules.identity_organization.presentation.api.schemas.forgot_password_schema import (
+    ForgotPasswordRequest,
+    ForgotPasswordResponse,
 )
 from app.modules.identity_organization.presentation.api.schemas.login_schema import (
     LoginUserInfo,
@@ -116,6 +125,12 @@ resend_ip_rate_limit = rate_limit_by_ip(
 refresh_rate_limit = rate_limit_by_ip(
     scope="refresh",
     limit=10,
+    window_seconds=3600,
+)
+
+forgot_password_rate_limit = rate_limit_by_ip(
+    scope="forgot-password",
+    limit=5,
     window_seconds=3600,
 )
 
@@ -521,3 +536,40 @@ def invalid_refresh_response():
     )
 
     return error_response
+
+
+@router.post(
+    "/forgot-password",
+    response_model=ForgotPasswordResponse,
+    status_code=status.HTTP_200_OK,
+    dependencies=[Depends(forgot_password_rate_limit)],
+)
+def forgot_password(
+    request: ForgotPasswordRequest,
+    use_case: ForgotPassword = Depends(get_forgot_password),
+):
+
+    # 1. Convert request schema into application DTO
+    data = ForgotPasswordInput(
+        email=request.email,
+    )
+
+    # 2. Execute ForgotPassword use case
+    try:
+        result = use_case.execute(data)
+
+    except InvalidEmailAddressError as exc:
+        return JSONResponse(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            content={
+                "error": {
+                    "code": "INVALID_EMAIL",
+                    "message": str(exc),
+                }
+            },
+        )
+
+    # 3. Return generic response
+    return ForgotPasswordResponse(
+        message=result.message,
+    )
