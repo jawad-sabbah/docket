@@ -94,6 +94,8 @@ class ResendEmailSender(EmailSender):
         reset_url: str,
     ) -> None:
 
+        resend.api_key = self._api_key
+
         # 1. Escape URL for HTML
         safe_reset_url = html.escape(reset_url, quote=True)
 

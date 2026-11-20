@@ -251,3 +251,29 @@ def test_send_password_reset_email_failure(
     )
 
     assert exc_info.value.__cause__ is resend_error
+
+
+def test_password_reset_email_configures_api_key(
+    email_sender,
+    recipient,
+    monkeypatch,
+):
+
+    monkeypatch.setattr(
+        resend,
+        "api_key",
+        None,
+        raising=False,
+    )
+
+    reset_url = "https://docket.com/reset-password?token=abc123"
+
+    with patch.object(resend.Emails, "send") as mock_send:
+        email_sender.send_password_reset_email(
+            recipient=recipient,
+            reset_url=reset_url,
+        )
+
+    assert resend.api_key == "re_test_key"
+
+    mock_send.assert_called_once()
