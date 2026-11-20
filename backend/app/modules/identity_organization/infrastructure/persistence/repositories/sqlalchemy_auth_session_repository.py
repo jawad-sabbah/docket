@@ -131,23 +131,23 @@ class SQLAlchemyAuthSessionRepository:
 
         self._session.flush()
 
-     # 6. Revoke all the user session
+    # 6. Revoke all the user session
     def revoke_all_for_user(
-            self,
-            user_id: UUID,
-            revoked_at: datetime,
-        ) -> None:
+        self,
+        user_id: UUID,
+        revoked_at: datetime,
+    ) -> None:
 
-            statement = (
-                update(AuthSessionModel)
-                .where(
-                    AuthSessionModel.user_id == user_id,
-                    AuthSessionModel.revoked_at.is_(None),
-                )
-                .values(
-                    revoked_at=revoked_at,
-                )
+        statement = (
+            update(AuthSessionModel)
+            .where(
+                AuthSessionModel.user_id == user_id,
+                AuthSessionModel.revoked_at.is_(None),
             )
+            .values(
+                revoked_at=revoked_at,
+            )
+        )
 
-            self._session.execute(statement)
-            self._session.flush()    
+        self._session.execute(statement)
+        self._session.flush()

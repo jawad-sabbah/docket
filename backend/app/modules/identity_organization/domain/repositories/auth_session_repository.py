@@ -37,5 +37,4 @@ class AuthSessionRepository(Protocol):
         self,
         user_id: UUID,
         revoked_at: datetime,
-    ) -> None:
-        ...
+    ) -> None: ...
