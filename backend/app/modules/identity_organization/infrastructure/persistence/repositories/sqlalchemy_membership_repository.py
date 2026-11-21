@@ -1,0 +1,109 @@
+from uuid import UUID
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.modules.identity_organization.domain.entities.membership import (
+    Membership as DomainMembership,
+)
+from app.modules.identity_organization.domain.value_objects.membership_role import (
+    MembershipRole,
+)
+from app.modules.identity_organization.infrastructure.persistence.models.membership_model import (
+    Membership as MembershipModel,
+)
+
+
+class SQLAlchemyMembershipRepository:
+    def __init__(self, session: Session):
+        self._session = session
+
+    # Convert SQLAlchemy model into Domain entity
+    @staticmethod
+    def _to_domain(
+        membership_model: MembershipModel,
+    ) -> DomainMembership:
+
+        return DomainMembership(
+            id=membership_model.id,
+            user_id=membership_model.user_id,
+            organization_id=membership_model.organization_id,
+            role=MembershipRole(membership_model.role),
+            status=membership_model.status,
+            created_at=membership_model.created_at,
+            updated_at=membership_model.updated_at,
+        )
+
+    # 1. Save membership
+    def save(
+        self,
+        membership: DomainMembership,
+    ) -> None:
+
+        membership_model = MembershipModel(
+            id=membership.id,
+            user_id=membership.user_id,
+            organization_id=membership.organization_id,
+            role=membership.role.value,
+            status=membership.status,
+            created_at=membership.created_at,
+            updated_at=membership.updated_at,
+        )
+
+        self._session.add(membership_model)
+        self._session.flush()
+
+    # 2. Get membership by ID
+    def get_by_id(
+        self,
+        membership_id: UUID,
+    ) -> DomainMembership | None:
+
+        statement = select(MembershipModel).where(MembershipModel.id == membership_id)
+
+        membership_model = self._session.scalar(statement)
+
+        if membership_model is None:
+            return None
+
+        return self._to_domain(membership_model)
+
+    # 3. Get membership by user and organization
+    def get_by_user_and_organization(
+        self,
+        user_id: UUID,
+        organization_id: UUID,
+    ) -> DomainMembership | None:
+
+        statement = select(MembershipModel).where(
+            MembershipModel.user_id == user_id,
+            MembershipModel.organization_id == organization_id,
+        )
+
+        membership_model = self._session.scalar(statement)
+
+        if membership_model is None:
+            return None
+
+        return self._to_domain(membership_model)
+
+    # 4. Get all memberships belonging to a user
+    def get_all_by_user(
+        self,
+        user_id: UUID,
+    ) -> list[DomainMembership]:
+
+        statement = (
+            select(MembershipModel)
+            .where(MembershipModel.user_id == user_id)
+            .order_by(
+                MembershipModel.created_at,
+                MembershipModel.id,
+            )
+        )
+
+        membership_models = self._session.scalars(statement).all()
+
+        return [
+            self._to_domain(membership_model) for membership_model in membership_models
+        ]
