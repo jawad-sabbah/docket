@@ -6,6 +6,12 @@ from sqlalchemy.orm import Session
 from app.modules.identity_organization.infrastructure.persistence.repositories.sqlalchemy_email_verification_token_repository import (
     SQLAlchemyEmailVerificationTokenRepository,
 )
+from app.modules.identity_organization.infrastructure.persistence.repositories.sqlalchemy_membership_repository import (
+    SQLAlchemyMembershipRepository,
+)
+from app.modules.identity_organization.infrastructure.persistence.repositories.sqlalchemy_organization_repository import (
+    SQLAlchemyOrganizationRepository,
+)
 from app.modules.identity_organization.infrastructure.persistence.repositories.sqlalchemy_password_reset_token_repository import (
     SQLAlchemyPasswordResetTokenRepository,
 )
@@ -116,3 +122,65 @@ def test_password_reset_tokens_repository_uses_same_session():
         assert uow.password_reset_tokens._session is (uow._session)
 
         assert uow.password_reset_tokens._session is (fake_session)
+
+
+# TEST 1: Unit of Work initializes OrganizationRepository
+def test_unit_of_work_initializes_organization_repository():
+
+    fake_session = MagicMock(spec=Session)
+
+    uow = SQLAlchemyUnitOfWork(
+        session_factory=lambda: fake_session,
+    )
+
+    with uow:
+        assert isinstance(
+            uow.organizations,
+            SQLAlchemyOrganizationRepository,
+        )
+
+
+# TEST 2: OrganizationRepository uses the same session
+def test_organization_repository_uses_same_session():
+
+    fake_session = MagicMock(spec=Session)
+
+    uow = SQLAlchemyUnitOfWork(
+        session_factory=lambda: fake_session,
+    )
+
+    with uow:
+        assert uow.organizations._session is uow._session
+
+        assert uow.organizations._session is fake_session
+
+
+# TEST  Unit of Work initializes MembershipRepository
+def test_unit_of_work_initializes_membership_repository():
+
+    fake_session = MagicMock(spec=Session)
+
+    uow = SQLAlchemyUnitOfWork(
+        session_factory=lambda: fake_session,
+    )
+
+    with uow:
+        assert isinstance(
+            uow.memberships,
+            SQLAlchemyMembershipRepository,
+        )
+
+
+# TEST  MembershipRepository uses the same session
+def test_membership_repository_uses_same_session():
+
+    fake_session = MagicMock(spec=Session)
+
+    uow = SQLAlchemyUnitOfWork(
+        session_factory=lambda: fake_session,
+    )
+
+    with uow:
+        assert uow.memberships._session is uow._session
+
+        assert uow.memberships._session is fake_session
