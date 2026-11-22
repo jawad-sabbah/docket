@@ -1,0 +1,69 @@
+from fastapi import APIRouter, Depends, status
+from fastapi.responses import JSONResponse
+
+from app.modules.identity_organization.application.dto.organization_dto import (
+    CreateOrganizationInput,
+)
+from app.modules.identity_organization.application.exceptions import (
+    OrganizationSlugUnavailableError,
+)
+from app.modules.identity_organization.application.use_cases.create_organization import (
+    CreateOrganization,
+)
+from app.modules.identity_organization.domain.entities.user import (
+    User,
+)
+from app.modules.identity_organization.presentation.api.dependencies import (
+    get_create_organization,
+    get_current_user,
+)
+from app.modules.identity_organization.presentation.api.schemas.create_organization_schema import (
+    CreateOrganizationRequest,
+    CreateOrganizationResponse,
+)
+
+router = APIRouter(
+    prefix="/organizations",
+    tags=["Organizations"],
+)
+
+
+@router.post(
+    "",
+    response_model=CreateOrganizationResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_organization(
+    request: CreateOrganizationRequest,
+    current_user: User = Depends(get_current_user),
+    use_case: CreateOrganization = Depends(get_create_organization),
+):
+
+    data = CreateOrganizationInput(
+        name=request.name,
+    )
+
+    try:
+        result = use_case.execute(
+            data,
+            owner_user_id=current_user.id,
+        )
+
+    except OrganizationSlugUnavailableError:
+        return JSONResponse(
+            status_code=status.HTTP_409_CONFLICT,
+            content={
+                "error": {
+                    "code": "ORGANIZATION_SLUG_UNAVAILABLE",
+                    "message": ("Unable to generate a unique organization slug."),
+                }
+            },
+        )
+
+    return CreateOrganizationResponse(
+        id=result.id,
+        name=result.name,
+        slug=result.slug,
+        status=result.status,
+        role=result.role,
+    )
