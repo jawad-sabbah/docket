@@ -1,11 +1,14 @@
-
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 
 import DocketLogo from "./DocketLogo";
 import PasswordInput from "./PasswordInput";
+
+import { registerUser } from "../services/registration.service";
+import type { RegisterUserResponse } from "../types/registration.types";
+import { ApiError } from "@/lib/api/api-client";
 
 type FormValues = {
   firstName: string;
@@ -54,6 +57,7 @@ function TextField({
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
         autoComplete={autoComplete}
+        maxLength={type === "email" ? 255 : undefined}
         required
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${id}-error` : undefined}
@@ -105,7 +109,14 @@ const initialValues: FormValues = {
 export default function RegisterForm() {
   const [values, setValues] = useState<FormValues>(initialValues);
   const [errors, setErrors] = useState<FormErrors>({});
-  const [notice, setNotice] = useState("");
+  const [formError, setFormError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const [registrationResult, setRegistrationResult] =
+    useState<RegisterUserResponse | null>(null);
+
+  // Prevent duplicate submissions before React re-renders.
+  const submissionLock = useRef(false);
 
   function updateField(field: keyof FormValues, value: string) {
     setValues((previous) => ({
@@ -118,24 +129,35 @@ export default function RegisterForm() {
       [field]: undefined,
     }));
 
-    setNotice("");
+    setFormError("");
   }
 
   function validate(): FormErrors {
     const nextErrors: FormErrors = {};
 
-    if (!values.firstName.trim()) {
+    const firstName = values.firstName.trim();
+    const lastName = values.lastName.trim();
+    const email = values.email.trim();
+    const fullName = `${firstName} ${lastName}`.trim();
+
+    if (!firstName) {
       nextErrors.firstName = "First name is required.";
     }
 
-    if (!values.lastName.trim()) {
+    if (!lastName) {
       nextErrors.lastName = "Last name is required.";
     }
 
-    const email = values.email.trim();
+    if (fullName.length > 150) {
+      nextErrors.lastName =
+        "Your full name must not exceed 150 characters.";
+    }
 
     if (!email) {
       nextErrors.email = "Email address is required.";
+    } else if (email.length > 255) {
+      nextErrors.email =
+        "Email must not exceed 255 characters.";
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       nextErrors.email = "Please enter a valid email address.";
     }
@@ -159,27 +181,158 @@ export default function RegisterForm() {
     return nextErrors;
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    const validationErrors = validate();
-
-    setErrors(validationErrors);
-    setNotice("");
-
-    if (Object.keys(validationErrors).length > 0) {
+  
+function handleApiError(error: unknown) {
+  if (error instanceof ApiError) {
+    // Registration rate limit
+    if (error.status === 429) {
+      setFormError(
+        "You've reached the registration limit. Please wait 15 minutes before trying again."
+      );
       return;
     }
 
-    setNotice(
-      "Your information is valid. Registration API integration is next."
+    // Server errors
+    if (error.status >= 500) {
+      setFormError(
+        "Our server is temporarily unavailable. Please try again later."
+      );
+      return;
+    }
+
+    switch (error.code) {
+      case "EMAIL_ALREADY_REGISTERED":
+        setErrors({
+          email: "An account with this email already exists. Please sign in.",
+        });
+        return;
+
+      case "INVALID_EMAIL":
+        setErrors({ email: error.message });
+        return;
+
+      case "INVALID_PASSWORD":
+        setErrors({ password: error.message });
+        return;
+
+      case "INVALID_FULL_NAME":
+        setFormError(error.message);
+        return;
+    }
+
+    setFormError(error.message);
+    return;
+  }
+
+  setFormError(
+    error instanceof Error
+      ? error.message
+      : "Something went wrong. Please try again."
+  );
+}
+
+
+  
+async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  event.preventDefault();
+
+  if (submissionLock.current) {
+    return;
+  }
+
+  const validationErrors = validate();
+
+  setErrors(validationErrors);
+  setFormError("");
+
+  if (Object.keys(validationErrors).length > 0) {
+    return;
+  }
+
+  submissionLock.current = true;
+
+  const startTime = Date.now();
+
+  setIsSubmitting(true);
+
+  try {
+    const fullName =
+      `${values.firstName.trim()} ${values.lastName.trim()}`.trim();
+
+    const result = await registerUser({
+      full_name: fullName,
+      email: values.email.trim(),
+      password: values.password,
+    });
+
+    setRegistrationResult(result);
+
+    setValues(initialValues);
+
+  } catch (error) {
+    handleApiError(error);
+
+  } finally {
+    // Keep loader visible for at least 600ms.
+    const elapsed = Date.now() - startTime;
+    const remaining = Math.max(0, 1500 - elapsed);
+
+    if (remaining > 0) {
+      await new Promise((resolve) =>
+        setTimeout(resolve, remaining)
+      );
+    }
+
+    setIsSubmitting(false);
+    submissionLock.current = false;
+  }
+}
+
+  // Registration success screen (temporary inline version).
+  if (registrationResult) {
+    return (
+      <div className="mx-auto w-full max-w-none lg:max-w-[440px]">
+        <div className="mb-7 flex justify-center lg:hidden">
+          <DocketLogo variant="dark" size="lg" />
+        </div>
+
+        <div className="text-center lg:text-left">
+          <h1 className="font-serif text-[32px] font-bold text-[#263e31]">
+            {registrationResult.verification_email_sent
+              ? "Check your email"
+              : "Account created"}
+          </h1>
+
+          {registrationResult.verification_email_sent ? (
+            <>
+              <p className="mt-4 text-[16px] leading-relaxed text-[#827d73]">
+                We&apos;ve sent a verification link to:
+              </p>
+
+              <p className="mt-2 break-all font-semibold text-[#304633]">
+                {registrationResult.email}
+              </p>
+
+              <p className="mt-4 text-sm leading-relaxed text-[#827d73]">
+                Please open your inbox and follow the verification
+                link to activate your Docket account.
+              </p>
+            </>
+          ) : (
+            <p className="mt-4 text-sm leading-relaxed text-[#827d73]">
+              Your account was created, but the verification
+              email could not be sent. Please try again later.
+            </p>
+          )}
+        </div>
+      </div>
     );
   }
 
   return (
     <div className="mx-auto w-full max-w-none lg:max-w-[440px]">
 
-      {/* Mobile Docket logo */}
+      {/* Mobile logo */}
       <div className="mb-7 flex justify-center lg:hidden">
         <DocketLogo variant="dark" size="lg" />
       </div>
@@ -193,19 +346,29 @@ export default function RegisterForm() {
 
         <p className="mt-2 font-sans text-[16px] text-[#827d73]">
           Start your{" "}
-          <span className="font-semibold text-[#304633]">Docket</span>{" "}
+          <span className="font-semibold text-[#304633]">
+            Docket
+          </span>{" "}
           journey.
         </p>
 
         <div className="mx-auto mt-4 h-[2px] w-12 rounded-full bg-[#c49a55] lg:mx-0" />
       </header>
 
-      {/* Registration form */}
       <form
         onSubmit={handleSubmit}
         noValidate
         className="flex flex-col gap-[19px]"
       >
+        {formError && (
+          <div
+            role="alert"
+            className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+          >
+            {formError}
+          </div>
+        )}
+
         {/* First and last name */}
         <div className="grid grid-cols-1 gap-[19px] sm:grid-cols-2">
           <TextField
@@ -265,24 +428,54 @@ export default function RegisterForm() {
           error={errors.confirmPassword}
         />
 
-        {/* Create account */}
+        {/* Submit */}
+                
         <button
           type="submit"
-          className="mt-1 flex h-[48px] w-full items-center justify-center gap-2 rounded-[11px] bg-[#304633] px-6 font-sans text-[15px] font-semibold text-white transition-all duration-200 hover:bg-[#24392a] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#304633]"
+          disabled={isSubmitting}
+          aria-busy={isSubmitting}
+          className="mt-1 flex h-[48px] w-full items-center justify-center gap-2 rounded-[11px] bg-[#304633] px-6 font-sans text-[15px] font-semibold text-white transition-all duration-200 hover:bg-[#24392a] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#304633] disabled:cursor-not-allowed disabled:opacity-90 sm:w-fit"
         >
-          Create account
-          <ArrowRightIcon />
+          {isSubmitting ? (
+            "Creating account..."
+          ) : (
+            <>
+              Create account
+              <ArrowRightIcon />
+            </>
+          )}
         </button>
 
-        {notice && (
-          <p
-            role="status"
-            aria-live="polite"
-            className="text-center text-sm text-[#304633]"
-          >
-            {notice}
+
+              
+      {isSubmitting && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="mt-3 space-y-3"
+        >
+          <p className="flex items-center justify-center gap-1 font-sans text-[13px] font-semibold text-[#88857e]">
+            Creating your Docket account
+
+            <span className="docket-loading-dots" aria-hidden="true">
+              <span>.</span>
+              <span>.</span>
+              <span>.</span>
+            </span>
           </p>
-        )}
+
+          <div className="relative h-[5px] w-full overflow-hidden rounded-full bg-[#eee8df]">
+            <div className="docket-loading-bar absolute left-0 top-0 h-full w-[35%] rounded-full bg-gradient-to-r from-[#c49a55] to-[#304633]" />
+          </div>
+
+          <p className="text-center font-sans text-[12px] text-[#aaa49a]">
+            Please wait while we process your registration.
+          </p>
+        </div>
+      )}
+
+
+
       </form>
 
       {/* Sign in */}

@@ -112,3 +112,58 @@ input:autofill {
     font-size: 16px !important;
   }
 }
+
+
+/* Docket registration loading animation */
+
+.docket-loading-bar {
+  animation: docket-progress 1.5s ease-in-out infinite;
+}
+
+@keyframes docket-progress {
+  0% {
+    transform: translateX(-110%);
+  }
+
+  100% {
+    transform: translateX(310%);
+  }
+}
+
+.docket-loading-dots {
+  display: inline-flex;
+  gap: 2px;
+  color: #c49a55;
+}
+
+.docket-loading-dots span {
+  animation: docket-dot 1.2s infinite ease-in-out;
+  opacity: 0.25;
+}
+
+.docket-loading-dots span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.docket-loading-dots span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes docket-dot {
+  0%, 80%, 100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+
+  40% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .docket-loading-bar,
+  .docket-loading-dots span {
+    animation: none;
+  }
+}
