@@ -12,3 +12,7 @@ class InvalidRefreshTokenError(Exception):
 
 class InvalidPasswordResetTokenError(Exception):
     pass
+
+
+class OrganizationSlugUnavailableError(Exception):
+    pass

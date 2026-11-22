@@ -1,0 +1,371 @@
+from datetime import datetime, timezone
+from uuid import uuid4
+
+import pytest
+from sqlalchemy import create_engine
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session
+from sqlalchemy.pool import StaticPool
+
+from app.infrastructure.database.base import Base
+from app.modules.identity_organization.domain.entities.membership import (
+    Membership as DomainMembership,
+)
+from app.modules.identity_organization.domain.value_objects.membership_role import (
+    MembershipRole,
+)
+from app.modules.identity_organization.infrastructure.persistence.models.membership_model import (
+    Membership as MembershipModel,
+)
+from app.modules.identity_organization.infrastructure.persistence.models.organization_model import (
+    Organization as OrganizationModel,
+)
+from app.modules.identity_organization.infrastructure.persistence.models.user_model import (
+    User as UserModel,
+)
+from app.modules.identity_organization.infrastructure.persistence.repositories.sqlalchemy_membership_repository import (
+    SQLAlchemyMembershipRepository,
+)
+
+
+# Database Fixture
+@pytest.fixture
+def db_session():
+
+    engine = create_engine(
+        "sqlite://",
+        connect_args={
+            "check_same_thread": False,
+        },
+        poolclass=StaticPool,
+    )
+
+    Base.metadata.create_all(
+        engine,
+        tables=[
+            UserModel.__table__,
+            OrganizationModel.__table__,
+            MembershipModel.__table__,
+        ],
+    )
+
+    with Session(engine) as session:
+        yield session
+
+    engine.dispose()
+
+
+# Helper: Create database user
+def create_database_user(db_session):
+
+    now = datetime.now(timezone.utc)
+
+    user = UserModel(
+        id=uuid4(),
+        full_name="Sarah Haddad",
+        email=f"sarah-{uuid4().hex[:8]}@example.com",
+        password_hash="hashed-password",
+        is_active=True,
+        created_at=now,
+        updated_at=now,
+        email_verified_at=now,
+    )
+
+    db_session.add(user)
+    db_session.flush()
+
+    return user.id
+
+
+# Helper: Create database organization
+def create_database_organization(db_session):
+
+    now = datetime.now(timezone.utc)
+
+    organization = OrganizationModel(
+        id=uuid4(),
+        name="Acme Corporation",
+        slug=f"acme-{uuid4().hex[:8]}",
+        status="active",
+        created_at=now,
+        updated_at=now,
+    )
+
+    db_session.add(organization)
+    db_session.flush()
+
+    return organization.id
+
+
+# Helper: Create Domain Membership
+def create_membership(
+    user_id,
+    organization_id,
+    role=MembershipRole.OWNER,
+):
+
+    now = datetime.now(timezone.utc)
+
+    return DomainMembership(
+        id=uuid4(),
+        user_id=user_id,
+        organization_id=organization_id,
+        role=role,
+        status="active",
+        created_at=now,
+        updated_at=now,
+    )
+
+
+# Helper: Compare timezone-aware datetimes
+def assert_same_datetime(actual, expected):
+
+    if actual.tzinfo is None:
+        actual = actual.replace(tzinfo=timezone.utc)
+
+    if expected.tzinfo is None:
+        expected = expected.replace(tzinfo=timezone.utc)
+
+    assert actual == expected
+
+
+# TEST 1: Save membership
+def test_save_membership(db_session):
+
+    repository = SQLAlchemyMembershipRepository(db_session)
+
+    user_id = create_database_user(db_session)
+
+    organization_id = create_database_organization(db_session)
+
+    membership = create_membership(
+        user_id,
+        organization_id,
+    )
+
+    repository.save(membership)
+
+    db_session.expire_all()
+
+    result = db_session.get(
+        MembershipModel,
+        membership.id,
+    )
+
+    assert result is not None
+
+    assert result.id == membership.id
+    assert result.user_id == user_id
+    assert result.organization_id == organization_id
+    assert result.role == "owner"
+    assert result.status == "active"
+
+    assert_same_datetime(
+        result.created_at,
+        membership.created_at,
+    )
+
+
+# TEST 2: Get membership by ID
+def test_get_membership_by_id(db_session):
+
+    repository = SQLAlchemyMembershipRepository(db_session)
+
+    user_id = create_database_user(db_session)
+
+    organization_id = create_database_organization(db_session)
+
+    membership = create_membership(
+        user_id,
+        organization_id,
+        MembershipRole.EDITOR,
+    )
+
+    repository.save(membership)
+
+    result = repository.get_by_id(membership.id)
+
+    assert result is not None
+
+    assert isinstance(result, DomainMembership)
+
+    assert result.id == membership.id
+    assert result.user_id == user_id
+    assert result.organization_id == organization_id
+    assert result.role == MembershipRole.EDITOR
+    assert result.status == "active"
+
+
+# TEST 3: Membership not found by ID
+def test_get_membership_by_id_not_found(db_session):
+
+    repository = SQLAlchemyMembershipRepository(db_session)
+
+    result = repository.get_by_id(uuid4())
+
+    assert result is None
+
+
+# TEST 4: Get membership by user and organization
+def test_get_by_user_and_organization(db_session):
+
+    repository = SQLAlchemyMembershipRepository(db_session)
+
+    user_id = create_database_user(db_session)
+
+    organization_id = create_database_organization(db_session)
+
+    membership = create_membership(
+        user_id,
+        organization_id,
+        MembershipRole.ADMINISTRATOR,
+    )
+
+    repository.save(membership)
+
+    result = repository.get_by_user_and_organization(
+        user_id=user_id,
+        organization_id=organization_id,
+    )
+
+    assert result is not None
+
+    assert result.id == membership.id
+    assert result.user_id == user_id
+    assert result.organization_id == organization_id
+
+    assert result.role == MembershipRole.ADMINISTRATOR
+
+
+# TEST 5: Membership not found by user and organization
+def test_get_by_user_and_organization_not_found(db_session):
+
+    repository = SQLAlchemyMembershipRepository(db_session)
+
+    result = repository.get_by_user_and_organization(
+        user_id=uuid4(),
+        organization_id=uuid4(),
+    )
+
+    assert result is None
+
+
+# TEST 6: Get all memberships belonging to a user
+def test_get_all_by_user(db_session):
+
+    repository = SQLAlchemyMembershipRepository(db_session)
+
+    user_id = create_database_user(db_session)
+
+    organization_one = create_database_organization(db_session)
+
+    organization_two = create_database_organization(db_session)
+
+    membership_one = create_membership(
+        user_id,
+        organization_one,
+        MembershipRole.OWNER,
+    )
+
+    membership_two = create_membership(
+        user_id,
+        organization_two,
+        MembershipRole.EDITOR,
+    )
+
+    repository.save(membership_one)
+    repository.save(membership_two)
+
+    result = repository.get_all_by_user(user_id)
+
+    assert len(result) == 2
+
+    assert all(isinstance(item, DomainMembership) for item in result)
+
+    assert {item.organization_id for item in result} == {
+        organization_one,
+        organization_two,
+    }
+
+    assert {item.role for item in result} == {
+        MembershipRole.OWNER,
+        MembershipRole.EDITOR,
+    }
+
+
+# TEST 7: User with no memberships returns empty list
+def test_get_all_by_user_empty(db_session):
+
+    repository = SQLAlchemyMembershipRepository(db_session)
+
+    user_id = create_database_user(db_session)
+
+    result = repository.get_all_by_user(user_id)
+
+    assert result == []
+
+
+# TEST 8: Memberships are isolated by user
+def test_get_all_by_user_does_not_return_other_users_memberships(
+    db_session,
+):
+
+    repository = SQLAlchemyMembershipRepository(db_session)
+
+    user_one = create_database_user(db_session)
+
+    user_two = create_database_user(db_session)
+
+    organization_one = create_database_organization(db_session)
+
+    organization_two = create_database_organization(db_session)
+
+    membership_one = create_membership(
+        user_one,
+        organization_one,
+    )
+
+    membership_two = create_membership(
+        user_two,
+        organization_two,
+    )
+
+    repository.save(membership_one)
+    repository.save(membership_two)
+
+    result = repository.get_all_by_user(user_one)
+
+    assert len(result) == 1
+
+    assert result[0].user_id == user_one
+
+    assert result[0].organization_id == organization_one
+
+
+# TEST 9: Duplicate user and organization membership rejected
+def test_duplicate_user_organization_membership_rejected(
+    db_session,
+):
+
+    repository = SQLAlchemyMembershipRepository(db_session)
+
+    user_id = create_database_user(db_session)
+
+    organization_id = create_database_organization(db_session)
+
+    membership_one = create_membership(
+        user_id,
+        organization_id,
+        MembershipRole.OWNER,
+    )
+
+    membership_two = create_membership(
+        user_id,
+        organization_id,
+        MembershipRole.EDITOR,
+    )
+
+    repository.save(membership_one)
+
+    with pytest.raises(IntegrityError):
+        repository.save(membership_two)

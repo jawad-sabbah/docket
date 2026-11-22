@@ -21,6 +21,9 @@ from app.modules.identity_organization.application.interfaces.token_service impo
 from app.modules.identity_organization.application.use_cases.authenticate_user import (
     AuthenticateUser,
 )
+from app.modules.identity_organization.application.use_cases.create_organization import (
+    CreateOrganization,
+)
 from app.modules.identity_organization.application.use_cases.forgot_password import (
     ForgotPassword,
 )
@@ -365,4 +368,11 @@ def get_reset_password() -> ResetPassword:
         unit_of_work_factory=SQLAlchemyUnitOfWork,
         token_service=OpaqueTokenService(),
         password_hasher=Argon2PasswordHasher(),
+    )
+
+
+def get_create_organization() -> CreateOrganization:
+
+    return CreateOrganization(
+        unit_of_work_factory=SQLAlchemyUnitOfWork,
     )
