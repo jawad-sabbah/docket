@@ -1,5 +1,7 @@
+
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 
@@ -107,13 +109,14 @@ const initialValues: FormValues = {
 };
 
 export default function RegisterForm() {
+  const router = useRouter();
+
   const [values, setValues] = useState<FormValues>(initialValues);
   const [errors, setErrors] = useState<FormErrors>({});
   const [formError, setFormError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const [registrationResult, setRegistrationResult] =
-    useState<RegisterUserResponse | null>(null);
+  const [isRedirectingToVerification, setIsRedirectingToVerification] =
+    useState(false);
 
   // Prevent duplicate submissions before React re-renders.
   const submissionLock = useRef(false);
@@ -138,6 +141,7 @@ export default function RegisterForm() {
     const firstName = values.firstName.trim();
     const lastName = values.lastName.trim();
     const email = values.email.trim();
+
     const fullName = `${firstName} ${lastName}`.trim();
 
     if (!firstName) {
@@ -156,8 +160,7 @@ export default function RegisterForm() {
     if (!email) {
       nextErrors.email = "Email address is required.";
     } else if (email.length > 255) {
-      nextErrors.email =
-        "Email must not exceed 255 characters.";
+      nextErrors.email = "Email must not exceed 255 characters.";
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       nextErrors.email = "Please enter a valid email address.";
     }
@@ -174,159 +177,149 @@ export default function RegisterForm() {
       nextErrors.confirmPassword =
         "Please confirm your password.";
     } else if (values.password !== values.confirmPassword) {
-      nextErrors.confirmPassword =
-        "Passwords do not match.";
+      nextErrors.confirmPassword = "Passwords do not match.";
     }
 
     return nextErrors;
   }
 
-  
-function handleApiError(error: unknown) {
-  if (error instanceof ApiError) {
-    // Registration rate limit
-    if (error.status === 429) {
-      setFormError(
-        "You've reached the registration limit. Please wait 15 minutes before trying again."
-      );
-      return;
-    }
-
-    // Server errors
-    if (error.status >= 500) {
-      setFormError(
-        "Our server is temporarily unavailable. Please try again later."
-      );
-      return;
-    }
-
-    switch (error.code) {
-      case "EMAIL_ALREADY_REGISTERED":
-        setErrors({
-          email: "An account with this email already exists. Please sign in.",
-        });
+  function handleApiError(error: unknown) {
+    if (error instanceof ApiError) {
+      // Registration rate limit
+      if (error.status === 429) {
+        setFormError(
+          "You've reached the registration limit. Please wait 15 minutes before trying again."
+        );
         return;
+      }
 
-      case "INVALID_EMAIL":
+      // Server errors
+      if (error.status >= 500) {
+        setFormError(
+          "Our server is temporarily unavailable. Please try again later."
+        );
+        return;
+      }
+
+      switch (error.code) {
+        case "INVALID_EMAIL":
+          setErrors({ email: error.message });
+          return;
+
+        case "INVALID_PASSWORD":
+          setErrors({ password: error.message });
+          return;
+
+        case "INVALID_FULL_NAME":
+          setFormError(error.message);
+          return;
+      }
+
+      // Standard FastAPI validation errors
+      const firstIssue = error.details?.[0];
+      const field = firstIssue?.loc?.[firstIssue.loc.length - 1];
+
+      if (field === "email") {
         setErrors({ email: error.message });
         return;
+      }
 
-      case "INVALID_PASSWORD":
+      if (field === "password") {
         setErrors({ password: error.message });
         return;
+      }
 
-      case "INVALID_FULL_NAME":
-        setFormError(error.message);
-        return;
+      setFormError(error.message);
+      return;
     }
 
-    setFormError(error.message);
-    return;
-  }
-
-  setFormError(
-    error instanceof Error
-      ? error.message
-      : "Something went wrong. Please try again."
-  );
-}
-
-
-  
-async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-  event.preventDefault();
-
-  if (submissionLock.current) {
-    return;
-  }
-
-  const validationErrors = validate();
-
-  setErrors(validationErrors);
-  setFormError("");
-
-  if (Object.keys(validationErrors).length > 0) {
-    return;
-  }
-
-  submissionLock.current = true;
-
-  const startTime = Date.now();
-
-  setIsSubmitting(true);
-
-  try {
-    const fullName =
-      `${values.firstName.trim()} ${values.lastName.trim()}`.trim();
-
-    const result = await registerUser({
-      full_name: fullName,
-      email: values.email.trim(),
-      password: values.password,
-    });
-
-    setRegistrationResult(result);
-
-    setValues(initialValues);
-
-  } catch (error) {
-    handleApiError(error);
-
-  } finally {
-    // Keep loader visible for at least 600ms.
-    const elapsed = Date.now() - startTime;
-    const remaining = Math.max(0, 1500 - elapsed);
-
-    if (remaining > 0) {
-      await new Promise((resolve) =>
-        setTimeout(resolve, remaining)
-      );
-    }
-
-    setIsSubmitting(false);
-    submissionLock.current = false;
-  }
-}
-
-  // Registration success screen (temporary inline version).
-  if (registrationResult) {
-    return (
-      <div className="mx-auto w-full max-w-none lg:max-w-[440px]">
-        <div className="mb-7 flex justify-center lg:hidden">
-          <DocketLogo variant="dark" size="lg" />
-        </div>
-
-        <div className="text-center lg:text-left">
-          <h1 className="font-serif text-[32px] font-bold text-[#263e31]">
-            {registrationResult.verification_email_sent
-              ? "Check your email"
-              : "Account created"}
-          </h1>
-
-          {registrationResult.verification_email_sent ? (
-            <>
-              <p className="mt-4 text-[16px] leading-relaxed text-[#827d73]">
-                We&apos;ve sent a verification link to:
-              </p>
-
-              <p className="mt-2 break-all font-semibold text-[#304633]">
-                {registrationResult.email}
-              </p>
-
-              <p className="mt-4 text-sm leading-relaxed text-[#827d73]">
-                Please open your inbox and follow the verification
-                link to activate your Docket account.
-              </p>
-            </>
-          ) : (
-            <p className="mt-4 text-sm leading-relaxed text-[#827d73]">
-              Your account was created, but the verification
-              email could not be sent. Please try again later.
-            </p>
-          )}
-        </div>
-      </div>
+    setFormError(
+      error instanceof Error
+        ? error.message
+        : "Something went wrong. Please try again."
     );
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
+    if (submissionLock.current) {
+      return;
+    }
+
+    const validationErrors = validate();
+
+    setErrors(validationErrors);
+    setFormError("");
+
+    if (Object.keys(validationErrors).length > 0) {
+      return;
+    }
+
+    submissionLock.current = true;
+
+    const startTime = Date.now();
+
+    setIsSubmitting(true);
+    setIsRedirectingToVerification(false);
+
+    let verificationPath: string | null = null;
+
+    try {
+      const fullName =
+        `${values.firstName.trim()} ${values.lastName.trim()}`.trim();
+
+      const result: RegisterUserResponse = await registerUser({
+        full_name: fullName,
+        email: values.email.trim(),
+        password: values.password,
+      });
+
+      // Successful new registration.
+      const params = new URLSearchParams({
+        email: result.email,
+        sent: result.verification_email_sent ? "1" : "0",
+      });
+
+      verificationPath = `/verify-email?${params.toString()}`;
+
+    } catch (error) {
+      // Existing account: redirect to verification page.
+      if (
+        error instanceof ApiError &&
+        error.code === "EMAIL_ALREADY_REGISTERED"
+      ) {
+        const params = new URLSearchParams({
+          email: values.email.trim(),
+          reason: "existing",
+        });
+
+        verificationPath = `/verify-email?${params.toString()}`;
+
+        setIsRedirectingToVerification(true);
+      } else {
+        handleApiError(error);
+      }
+
+    } finally {
+      // Keep loader visible for at least 1.5 seconds.
+      const elapsed = Date.now() - startTime;
+      const remaining = Math.max(0, 1500 - elapsed);
+
+      if (remaining > 0) {
+        await new Promise<void>((resolve) =>
+          window.setTimeout(resolve, remaining)
+        );
+      }
+
+      setIsSubmitting(false);
+      submissionLock.current = false;
+
+      // Navigate after loading finishes.
+      if (verificationPath) {
+        router.push(verificationPath);
+      }
+    }
   }
 
   return (
@@ -355,11 +348,14 @@ async function handleSubmit(event: FormEvent<HTMLFormElement>) {
         <div className="mx-auto mt-4 h-[2px] w-12 rounded-full bg-[#c49a55] lg:mx-0" />
       </header>
 
+      {/* Registration form */}
       <form
         onSubmit={handleSubmit}
         noValidate
         className="flex flex-col gap-[19px]"
       >
+
+        {/* General error */}
         {formError && (
           <div
             role="alert"
@@ -429,7 +425,6 @@ async function handleSubmit(event: FormEvent<HTMLFormElement>) {
         />
 
         {/* Submit */}
-                
         <button
           type="submit"
           disabled={isSubmitting}
@@ -437,7 +432,9 @@ async function handleSubmit(event: FormEvent<HTMLFormElement>) {
           className="mt-1 flex h-[48px] w-full items-center justify-center gap-2 rounded-[11px] bg-[#304633] px-6 font-sans text-[15px] font-semibold text-white transition-all duration-200 hover:bg-[#24392a] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#304633] disabled:cursor-not-allowed disabled:opacity-90 sm:w-fit"
         >
           {isSubmitting ? (
-            "Creating account..."
+            isRedirectingToVerification
+              ? "Opening verification..."
+              : "Creating account..."
           ) : (
             <>
               Create account
@@ -446,36 +443,37 @@ async function handleSubmit(event: FormEvent<HTMLFormElement>) {
           )}
         </button>
 
+        {/* Loading animation */}
+        {isSubmitting && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="mt-3 space-y-3"
+          >
+            <p className="flex items-center justify-center gap-1 font-sans text-[13px] font-semibold text-[#88857e]">
+              {isRedirectingToVerification
+                ? "Preparing your verification options..."
+                : "Creating your Docket account"}
 
-              
-      {isSubmitting && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="mt-3 space-y-3"
-        >
-          <p className="flex items-center justify-center gap-1 font-sans text-[13px] font-semibold text-[#88857e]">
-            Creating your Docket account
+              <span
+                className="docket-loading-dots"
+                aria-hidden="true"
+              >
+                <span>.</span>
+                <span>.</span>
+                <span>.</span>
+              </span>
+            </p>
 
-            <span className="docket-loading-dots" aria-hidden="true">
-              <span>.</span>
-              <span>.</span>
-              <span>.</span>
-            </span>
-          </p>
+            <div className="relative h-[5px] w-full overflow-hidden rounded-full bg-[#eee8df]">
+              <div className="docket-loading-bar absolute left-0 top-0 h-full w-[35%] rounded-full bg-gradient-to-r from-[#c49a55] to-[#304633]" />
+            </div>
 
-          <div className="relative h-[5px] w-full overflow-hidden rounded-full bg-[#eee8df]">
-            <div className="docket-loading-bar absolute left-0 top-0 h-full w-[35%] rounded-full bg-gradient-to-r from-[#c49a55] to-[#304633]" />
+            <p className="text-center font-sans text-[12px] text-[#aaa49a]">
+              Please wait while we process your request.
+            </p>
           </div>
-
-          <p className="text-center font-sans text-[12px] text-[#aaa49a]">
-            Please wait while we process your registration.
-          </p>
-        </div>
-      )}
-
-
-
+        )}
       </form>
 
       {/* Sign in */}
