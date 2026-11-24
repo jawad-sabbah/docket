@@ -9,7 +9,7 @@ import DocketLogo from "./DocketLogo";
 
 import { loginUser } from "../services/login.service";
 import { ApiError } from "@/lib/api/api-client";
-import { setAccessToken } from "@/lib/auth/access-token";
+import { useAuth } from "../providers/AuthProvider";
 
 function EyeIcon({ visible }: { visible: boolean }) {
   return visible ? (
@@ -68,6 +68,7 @@ function ArrowRightIcon() {
 
 export default function LoginForm() {
   const router = useRouter();
+  const { establishSession } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -191,7 +192,10 @@ async function handleSubmit(event: FormEvent<HTMLFormElement>) {
       password,
     });
 
-    setAccessToken(result.access_token);
+    establishSession(
+      result.access_token,
+      result.user,
+    );
 
     nextPath = "/onboarding/create-organization";
 
