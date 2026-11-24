@@ -45,6 +45,7 @@ from app.modules.identity_organization.application.use_cases.verify_email import
 from app.modules.identity_organization.domain.exceptions import (
     EmailAlreadyRegisteredError,
     EmailNotVerifiedError,
+    EmailVerificationRequiredError,
     InactiveUserError,
     InvalidCredentialsError,
     InvalidEmailAddressError,
@@ -183,13 +184,27 @@ def register_user(
     try:
         result = use_case.execute(registration_data)
 
+    except EmailVerificationRequiredError:
+        return JSONResponse(
+            status_code=status.HTTP_409_CONFLICT,
+            content={
+                "error": {
+                    "code": "EMAIL_VERIFICATION_REQUIRED",
+                    "message": (
+                        "This account already exists but requires email verification."
+                    ),
+                }
+            },
+        )
     except EmailAlreadyRegisteredError:
         return JSONResponse(
             status_code=status.HTTP_409_CONFLICT,
             content={
                 "error": {
                     "code": "EMAIL_ALREADY_REGISTERED",
-                    "message": "An account with this email already exists.",
+                    "message": (
+                        "An account with this email already exists. Please sign in."
+                    ),
                 }
             },
         )
