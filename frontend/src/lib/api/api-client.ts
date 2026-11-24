@@ -144,26 +144,12 @@ export function refreshSession(): Promise<string | null> {
 /**
  * Redirect to login when the refresh session is invalid.
  */
-function redirectToLogin(): void {
+function notifySessionExpired(): void {
   if (typeof window === "undefined") return;
 
-  const publicRoutes = [
-    "/login",
-    "/register",
-    "/verify-email",
-    "/forgot-password",
-    "/reset-password",
-  ];
-
-  const isPublicRoute = publicRoutes.some(
-    (route) =>
-      window.location.pathname === route ||
-      window.location.pathname.startsWith(`${route}/`),
+  window.dispatchEvent(
+    new Event("docket:session-expired")
   );
-
-  if (!isPublicRoute) {
-    window.location.assign("/login");
-  }
 }
 
 /**
@@ -305,7 +291,7 @@ export async function apiRequest<T>(
 
     if (!newToken) {
       clearAccessToken();
-      redirectToLogin();
+      notifySessionExpired();
 
       throw new ApiError(
         401,
@@ -332,7 +318,7 @@ export async function apiRequest<T>(
     // the session is no longer valid.
     if (response.status === 401) {
       clearAccessToken();
-      redirectToLogin();
+      notifySessionExpired();
 
       throw new ApiError(
         401,

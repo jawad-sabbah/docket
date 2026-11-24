@@ -11,6 +11,8 @@ import {
   type ReactNode,
 } from "react";
 
+import { useRouter } from "next/navigation";
+
 import {
   clearAccessToken,
   setAccessToken,
@@ -59,6 +61,8 @@ interface AuthProviderProps {
 }
 
 export function AuthProvider({ children }: AuthProviderProps) {
+  const router = useRouter();
+
   const [user, setUser] = useState<AuthUser | null>(null);
 
   const [status, setStatus] = useState<AuthStatus>("loading");
@@ -86,7 +90,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
         return;
       }
 
-      // Retrieve the authenticated user's information.
+      // Retrieve authenticated user information.
       const currentUser = await apiRequest<AuthUser>(
         "/auth/me",
         {
@@ -131,6 +135,31 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, [restoreSession]);
 
   /**
+   * Listen for session expiration events
+   * dispatched by the API client.
+   */
+  useEffect(() => {
+    function handleSessionExpired() {
+      clearAccessToken();
+      setUser(null);
+      setError(null);
+      setStatus("unauthenticated");
+    }
+
+    window.addEventListener(
+      "docket:session-expired",
+      handleSessionExpired,
+    );
+
+    return () => {
+      window.removeEventListener(
+        "docket:session-expired",
+        handleSessionExpired,
+      );
+    };
+  }, []);
+
+  /**
    * Establish a session after successful login.
    */
   const establishSession = useCallback(
@@ -145,7 +174,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   );
 
   /**
-   * Logout and revoke the refresh-token session.
+   * Logout and revoke the server-side session.
    */
   const logout = useCallback(async () => {
     // Clear local authentication immediately.
@@ -160,15 +189,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
       });
     } catch {
       // Local logout still completes if the server is unavailable.
-      // The backend session will expire according to its policy.
     } finally {
       clearAccessToken();
 
-      if (typeof window !== "undefined") {
-        window.location.replace("/login");
-      }
+      router.replace("/login");
     }
-  }, []);
+  }, [router]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -180,7 +206,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
       restoreSession,
       logout,
     }),
-    [user, status, error, establishSession, restoreSession, logout],
+    [
+      user,
+      status,
+      error,
+      establishSession,
+      restoreSession,
+      logout,
+    ],
   );
 
   return (
