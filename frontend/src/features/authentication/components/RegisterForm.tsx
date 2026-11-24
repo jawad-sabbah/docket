@@ -185,7 +185,7 @@ export default function RegisterForm() {
 
   function handleApiError(error: unknown) {
     if (error instanceof ApiError) {
-      // Registration rate limit
+      // Registration rate limit.
       if (error.status === 429) {
         setFormError(
           "You've reached the registration limit. Please wait 15 minutes before trying again."
@@ -193,7 +193,7 @@ export default function RegisterForm() {
         return;
       }
 
-      // Server errors
+      // Server errors.
       if (error.status >= 500) {
         setFormError(
           "Our server is temporarily unavailable. Please try again later."
@@ -202,12 +202,27 @@ export default function RegisterForm() {
       }
 
       switch (error.code) {
+        // Existing account with verified email.
+        case "EMAIL_ALREADY_REGISTERED":
+          setErrors((previous) => ({
+            ...previous,
+            email:
+              "An account with this email already exists. Please sign in.",
+          }));
+          return;
+
         case "INVALID_EMAIL":
-          setErrors({ email: error.message });
+          setErrors((previous) => ({
+            ...previous,
+            email: error.message,
+          }));
           return;
 
         case "INVALID_PASSWORD":
-          setErrors({ password: error.message });
+          setErrors((previous) => ({
+            ...previous,
+            password: error.message,
+          }));
           return;
 
         case "INVALID_FULL_NAME":
@@ -215,17 +230,23 @@ export default function RegisterForm() {
           return;
       }
 
-      // Standard FastAPI validation errors
+      // Standard FastAPI validation errors.
       const firstIssue = error.details?.[0];
       const field = firstIssue?.loc?.[firstIssue.loc.length - 1];
 
       if (field === "email") {
-        setErrors({ email: error.message });
+        setErrors((previous) => ({
+          ...previous,
+          email: error.message,
+        }));
         return;
       }
 
       if (field === "password") {
-        setErrors({ password: error.message });
+        setErrors((previous) => ({
+          ...previous,
+          password: error.message,
+        }));
         return;
       }
 
@@ -284,10 +305,10 @@ export default function RegisterForm() {
       verificationPath = `/verify-email?${params.toString()}`;
 
     } catch (error) {
-      // Existing account: redirect to verification page.
+      // Existing account with an unverified email.
       if (
         error instanceof ApiError &&
-        error.code === "EMAIL_ALREADY_REGISTERED"
+        error.code === "EMAIL_VERIFICATION_REQUIRED"
       ) {
         const params = new URLSearchParams({
           email: values.email.trim(),
@@ -298,6 +319,7 @@ export default function RegisterForm() {
 
         setIsRedirectingToVerification(true);
       } else {
+        // Verified duplicate account and other errors.
         handleApiError(error);
       }
 
@@ -315,7 +337,7 @@ export default function RegisterForm() {
       setIsSubmitting(false);
       submissionLock.current = false;
 
-      // Navigate after loading finishes.
+      // Navigate only when a verification redirect is required.
       if (verificationPath) {
         router.push(verificationPath);
       }
