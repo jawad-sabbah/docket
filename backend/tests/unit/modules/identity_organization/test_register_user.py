@@ -15,6 +15,7 @@ from app.modules.identity_organization.application.use_cases.register_user impor
 from app.modules.identity_organization.domain.entities.user import User
 from app.modules.identity_organization.domain.exceptions import (
     EmailAlreadyRegisteredError,
+    EmailVerificationRequiredError,
     InvalidEmailAddressError,
     InvalidFullNameError,
     PasswordPolicyError,
@@ -253,10 +254,13 @@ def test_register_user_success():
     assert email_sender.was_committed is True
 
 
-# TEST 2: Duplicate email
+# TEST 2: Duplicate email - existing verified account
 def test_register_user_duplicate_email():
 
     existing_user = create_existing_user()
+
+    # Make sure the existing account is verified.
+    existing_user.email_verified_at = datetime.now(timezone.utc)
 
     (
         use_case,
@@ -287,7 +291,44 @@ def test_register_user_duplicate_email():
     assert len(email_sender.calls) == 0
 
 
-# TEST 3: Invalid email
+# TEST 3: Duplicate email - existing unverified account
+def test_register_user_existing_unverified_email():
+
+    existing_user = create_existing_user()
+
+    # Ensure email is not verified.
+    existing_user.email_verified_at = None
+
+    (
+        use_case,
+        repository,
+        uow,
+        hasher,
+        _,
+        email_sender,
+    ) = create_test_setup(existing_users={"sarah@example.com": existing_user})
+
+    data = RegisterUserInput(
+        full_name="Sarah Haddad",
+        email="sarah@example.com",
+        password="MyVeryStrongPassword123!",
+    )
+
+    with pytest.raises(EmailVerificationRequiredError):
+        use_case.execute(data)
+
+    assert len(repository.saved_users) == 0
+    assert len(hasher.hashed_passwords) == 0
+
+    assert len(uow.email_verification_tokens.tokens) == 0
+
+    assert uow.committed is False
+    assert uow.rolled_back is True
+
+    assert len(email_sender.calls) == 0
+
+
+# TEST 4: Invalid email
 def test_register_user_invalid_email():
 
     (
@@ -312,7 +353,7 @@ def test_register_user_invalid_email():
     assert len(email_sender.calls) == 0
 
 
-# TEST 4: Invalid password
+# TEST 5: Invalid password
 def test_register_user_invalid_password():
 
     (
@@ -337,7 +378,7 @@ def test_register_user_invalid_password():
     assert len(email_sender.calls) == 0
 
 
-# TEST 5: Invalid full name
+# TEST 6: Invalid full name
 def test_register_user_invalid_full_name():
 
     (
@@ -368,7 +409,7 @@ def test_register_user_invalid_full_name():
     assert len(email_sender.calls) == 0
 
 
-# TEST 6: Registration succeeds when email delivery fails
+# TEST 7: Registration succeeds when email delivery fails
 def test_registration_succeeds_when_email_delivery_fails():
 
     (
