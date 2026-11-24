@@ -90,11 +90,15 @@ class ResendVerificationEmail:
             # 9. Commit
             uow.commit()
 
-        # 10. Construct verification URL
-        verification_url = (
-            f"{self._email_verification_url}?{urlencode({'token': raw_token})}"
-        )
+            # 10. Construct verification URL
+            verification_query = urlencode(
+                {
+                    "token": raw_token,
+                    "email": email.value,
+                }
+            )
 
+        verification_url = f"{self._email_verification_url}?{verification_query}"
         # 11. Send verification email
         try:
             self._email_sender.send_verification_email(

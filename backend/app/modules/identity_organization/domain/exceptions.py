@@ -14,6 +14,10 @@ class EmailAlreadyRegisteredError(ValueError):
     pass
 
 
+class EmailVerificationRequiredError(ValueError):
+    pass
+
+
 class InvalidVerificationTokenError(ValueError):
     pass
 

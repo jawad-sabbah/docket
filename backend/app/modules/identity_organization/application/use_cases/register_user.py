@@ -28,6 +28,7 @@ from app.modules.identity_organization.domain.entities.email_verification_token 
 from app.modules.identity_organization.domain.entities.user import User
 from app.modules.identity_organization.domain.exceptions import (
     EmailAlreadyRegisteredError,
+    EmailVerificationRequiredError,
 )
 from app.modules.identity_organization.domain.services.password_policy import (
     PasswordPolicy,
@@ -74,8 +75,15 @@ class RegisterUser:
             existing_user = uow.users.get_by_email(email)
 
             if existing_user is not None:
+                # Account exists but email is not verified.
+                if existing_user.email_verified_at is None:
+                    raise EmailVerificationRequiredError(
+                        "This account exists but requires email verification."
+                    )
+
+                # Account already exists and email is verified.
                 raise EmailAlreadyRegisteredError(
-                    "An account with this email already exists."
+                    "An account with this email already exists. Please sign in."
                 )
 
             # 5. Hash password
@@ -124,9 +132,14 @@ class RegisterUser:
         # Send the email
         verification_email_sent = False
 
-        verification_url = (
-            f"{self._email_verification_url}?{urlencode({'token': raw_token})}"
+        verification_query = urlencode(
+            {
+                "token": raw_token,
+                "email": email.value,
+            }
         )
+
+        verification_url = f"{self._email_verification_url}?{verification_query}"
 
         try:
             self._email_sender.send_verification_email(

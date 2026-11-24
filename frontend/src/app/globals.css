@@ -1,26 +1,169 @@
+
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --docket-forest: #293d31;
+  --docket-forest-button: #304633;
+  --docket-ivory: #fcf6ef;
+  --docket-gold: #e7bf7a;
+  --docket-border: #e6ddd1;
+  --docket-text: #252525;
+  --docket-muted: #505050;
+
+  --background: var(--docket-ivory);
+  --foreground: var(--docket-text);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+
   --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  min-height: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  margin: 0;
+  background: var(--docket-ivory);
+  color: var(--docket-text);
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+::selection {
+  background: var(--docket-gold);
+  color: var(--docket-forest);
+}
+
+
+
+/* Docket: Chrome autofill styling */
+
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active,
+input:autofill {
+  background-color: #fcf7f0 !important;
+
+  -webkit-box-shadow:
+    0 0 0 1000px #fcf7f0 inset !important;
+
+  box-shadow:
+    0 0 0 1000px #fcf7f0 inset !important;
+
+  -webkit-text-fill-color: #292929 !important;
+  caret-color: #292929 !important;
+
+  transition: background-color 99999s ease-out 0s;
+}
+/* =================================
+   DOCKET REGISTRATION TYPOGRAPHY
+================================= */
+
+.docket-register-title {
+  font-family: Georgia, "Times New Roman", serif !important;
+  font-size: 38px !important;
+  line-height: 1.15 !important;
+  font-weight: 700 !important;
+}
+
+/* Text entered by the user */
+
+.docket-input {
+  font-family: var(--font-geist-sans), Arial, sans-serif !important;
+  font-size: 20px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  color: #292929 !important;
+  -webkit-text-fill-color: #292929 !important;
+}
+
+.docket-input::placeholder {
+  font-family: var(--font-geist-sans), Arial, sans-serif !important;
+  font-size: 17px !important;
+  font-weight: 400 !important;
+  color: #68635d !important;
+  opacity: 1 !important;
+}
+
+@media (max-width: 640px) {
+  .docket-input {
+    font-size: 18px !important;
+  }
+
+  .docket-input::placeholder {
+    font-size: 16px !important;
+  }
+}
+
+
+/* Docket registration loading animation */
+
+.docket-loading-bar {
+  animation: docket-progress 1.5s ease-in-out infinite;
+}
+
+@keyframes docket-progress {
+  0% {
+    transform: translateX(-110%);
+  }
+
+  100% {
+    transform: translateX(310%);
+  }
+}
+
+.docket-loading-dots {
+  display: inline-flex;
+  gap: 2px;
+  color: #c49a55;
+}
+
+.docket-loading-dots span {
+  animation: docket-dot 1.2s infinite ease-in-out;
+  opacity: 0.25;
+}
+
+.docket-loading-dots span:nth-child(2) {
+  animation-delay: 0.2s;
+}
+
+.docket-loading-dots span:nth-child(3) {
+  animation-delay: 0.4s;
+}
+
+@keyframes docket-dot {
+  0%, 80%, 100% {
+    opacity: 0.25;
+    transform: translateY(0);
+  }
+
+  40% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .docket-loading-bar,
+  .docket-loading-dots span {
+    animation: none;
+  }
 }
