@@ -1,3 +1,4 @@
+
 "use client";
 
 import {
@@ -40,6 +41,8 @@ interface AuthContextValue {
   user: AuthUser | null;
   status: AuthStatus;
   error: string | null;
+  errorCode: string | null;
+  retryAfterSeconds: number;
   isAuthenticated: boolean;
 
   establishSession: (
@@ -52,6 +55,11 @@ interface AuthContextValue {
   logout: () => Promise<void>;
 }
 
+interface RefreshRateLimitedDetail {
+  retryAfterSeconds: number;
+  message: string;
+}
+
 const AuthContext = createContext<AuthContextValue | undefined>(
   undefined,
 );
@@ -59,6 +67,8 @@ const AuthContext = createContext<AuthContextValue | undefined>(
 interface AuthProviderProps {
   children: ReactNode;
 }
+
+const DEFAULT_RETRY_SECONDS = 60;
 
 export function AuthProvider({ children }: AuthProviderProps) {
   const router = useRouter();
@@ -69,16 +79,37 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const [error, setError] = useState<string | null>(null);
 
-  // Prevent duplicate initialization in React Strict Mode.
+  const [errorCode, setErrorCode] = useState<string | null>(null);
+
+  const [retryAfterSeconds, setRetryAfterSeconds] = useState(0);
+
   const restorationStarted = useRef(false);
 
   /**
-   * Restore the existing session using the HTTP-only
-   * refresh-token cookie.
+   * Countdown for rate-limited refresh requests.
+   */
+  useEffect(() => {
+    if (retryAfterSeconds <= 0) return;
+
+    const timer = window.setTimeout(() => {
+      setRetryAfterSeconds((previous) =>
+        Math.max(previous - 1, 0),
+      );
+    }, 1000);
+
+    return () => window.clearTimeout(timer);
+  }, [retryAfterSeconds]);
+
+  /**
+   * Restore the session using the HTTP-only refresh cookie.
    */
   const restoreSession = useCallback(async () => {
+    // Never retry before the server's cooldown expires.
+    if (retryAfterSeconds > 0) return;
+
     setStatus("loading");
     setError(null);
+    setErrorCode(null);
 
     try {
       const token = await refreshSession();
@@ -86,11 +117,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
       if (!token) {
         clearAccessToken();
         setUser(null);
+        setRetryAfterSeconds(0);
         setStatus("unauthenticated");
         return;
       }
 
-      // Retrieve authenticated user information.
       const currentUser = await apiRequest<AuthUser>(
         "/auth/me",
         {
@@ -99,19 +130,53 @@ export function AuthProvider({ children }: AuthProviderProps) {
       );
 
       setUser(currentUser);
+      setError(null);
+      setErrorCode(null);
+      setRetryAfterSeconds(0);
       setStatus("authenticated");
 
     } catch (err) {
-      clearAccessToken();
-      setUser(null);
+      // Handle rate limiting separately.
+      if (err instanceof ApiError && err.status === 429) {
+        clearAccessToken();
 
+        setErrorCode("REFRESH_RATE_LIMITED");
+
+        setError(
+          "We've received too many session renewal requests. For your security, please wait before trying again.",
+        );
+
+        setRetryAfterSeconds(
+          Math.max(
+            1,
+            err.retryAfterSeconds ?? DEFAULT_RETRY_SECONDS,
+          ),
+        );
+
+        setStatus("error");
+        return;
+      }
+
+      // Invalid or expired session.
       if (
         err instanceof ApiError &&
         (err.status === 401 || err.status === 403)
       ) {
+        clearAccessToken();
+        setUser(null);
+        setError(null);
+        setErrorCode(null);
+        setRetryAfterSeconds(0);
         setStatus("unauthenticated");
         return;
       }
+
+      // Network/server errors are not treated as logout.
+      setErrorCode(
+        err instanceof ApiError
+          ? err.code ?? null
+          : "NETWORK_ERROR",
+      );
 
       setError(
         err instanceof Error
@@ -121,7 +186,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
       setStatus("error");
     }
-  }, []);
+  }, [retryAfterSeconds]);
 
   /**
    * Initialize authentication when the application starts.
@@ -135,14 +200,55 @@ export function AuthProvider({ children }: AuthProviderProps) {
   }, [restoreSession]);
 
   /**
-   * Listen for session expiration events
-   * dispatched by the API client.
+   * Listen for refresh rate-limit events from the API client.
+   */
+  useEffect(() => {
+    function handleRefreshRateLimited(event: Event) {
+      const customEvent =
+        event as CustomEvent<RefreshRateLimitedDetail>;
+
+      const seconds = Math.max(
+        1,
+        customEvent.detail?.retryAfterSeconds ??
+          DEFAULT_RETRY_SECONDS,
+      );
+
+      clearAccessToken();
+
+      setErrorCode("REFRESH_RATE_LIMITED");
+
+      setError(
+        customEvent.detail?.message ??
+          "Too many session renewal requests. Please wait before trying again.",
+      );
+
+      setRetryAfterSeconds(seconds);
+      setStatus("error");
+    }
+
+    window.addEventListener(
+      "docket:refresh-rate-limited",
+      handleRefreshRateLimited,
+    );
+
+    return () => {
+      window.removeEventListener(
+        "docket:refresh-rate-limited",
+        handleRefreshRateLimited,
+      );
+    };
+  }, []);
+
+  /**
+   * Listen for invalid or expired sessions.
    */
   useEffect(() => {
     function handleSessionExpired() {
       clearAccessToken();
       setUser(null);
       setError(null);
+      setErrorCode(null);
+      setRetryAfterSeconds(0);
       setStatus("unauthenticated");
     }
 
@@ -168,6 +274,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
       setUser(authenticatedUser);
       setError(null);
+      setErrorCode(null);
+      setRetryAfterSeconds(0);
       setStatus("authenticated");
     },
     [],
@@ -176,31 +284,46 @@ export function AuthProvider({ children }: AuthProviderProps) {
   /**
    * Logout and revoke the server-side session.
    */
-  const logout = useCallback(async () => {
-    // Clear local authentication immediately.
+  
+const logout = useCallback(async () => {
+  try {
+    // 1. Ask the backend to revoke the session
+    // and delete the HTTP-only refresh cookie.
+    await apiRequest<void>("/auth/logout", {
+      method: "POST",
+    });
+
+    // 2. Clear local authentication only after
+    // the backend confirms successful logout.
     clearAccessToken();
     setUser(null);
     setError(null);
+    setErrorCode(null);
+    setRetryAfterSeconds(0);
     setStatus("unauthenticated");
 
-    try {
-      await apiRequest<void>("/auth/logout", {
-        method: "POST",
-      });
-    } catch {
-      // Local logout still completes if the server is unavailable.
-    } finally {
-      clearAccessToken();
+    // 3. Redirect to login.
+    router.replace("/login");
 
-      router.replace("/login");
-    }
-  }, [router]);
+  } catch (err) {
+    // If the backend is unavailable, don't pretend
+    // that the server-side session was revoked.
+    throw new Error(
+      err instanceof Error
+        ? err.message
+        : "Unable to sign out. Please try again."
+    );
+  }
+}, [router]);
+
 
   const value = useMemo<AuthContextValue>(
     () => ({
       user,
       status,
       error,
+      errorCode,
+      retryAfterSeconds,
       isAuthenticated: status === "authenticated",
       establishSession,
       restoreSession,
@@ -210,6 +333,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
       user,
       status,
       error,
+      errorCode,
+      retryAfterSeconds,
       establishSession,
       restoreSession,
       logout,

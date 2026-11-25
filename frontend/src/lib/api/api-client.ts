@@ -1,3 +1,4 @@
+
 import {
   clearAccessToken,
   getAccessToken,
@@ -24,16 +25,49 @@ interface RefreshResponse {
   expires_in: number;
 }
 
+interface RefreshRateLimitedDetail {
+  retryAfterSeconds: number;
+  message: string;
+}
+
 export class ApiError extends Error {
   constructor(
     public readonly status: number,
     public readonly code: string | undefined,
     message: string,
     public readonly details?: ApiValidationIssue[],
+    public readonly retryAfterSeconds?: number,
   ) {
     super(message);
     this.name = "ApiError";
   }
+}
+
+/**
+ * Parse the Retry-After response header.
+ * Supports both seconds and HTTP-date formats.
+ */
+function parseRetryAfter(
+  value: string | null,
+): number | undefined {
+  if (!value) return undefined;
+
+  const seconds = Number(value);
+
+  if (Number.isFinite(seconds) && seconds >= 0) {
+    return Math.ceil(seconds);
+  }
+
+  const date = Date.parse(value);
+
+  if (!Number.isNaN(date)) {
+    return Math.max(
+      0,
+      Math.ceil((date - Date.now()) / 1000),
+    );
+  }
+
+  return undefined;
 }
 
 /**
@@ -58,17 +92,111 @@ function isAuthEndpoint(path: string): boolean {
 }
 
 /**
- * Prevent multiple simultaneous refresh requests.
+ * Prevent simultaneous refresh requests.
  */
 let refreshPromise: Promise<string | null> | null = null;
 
 /**
+ * Prevent additional refresh requests while rate limited.
+ */
+let refreshBlockedUntil = 0;
+
+const REFRESH_RATE_LIMIT_MESSAGE =
+  "We've received too many session renewal requests. For your security, please wait before trying again.";
+
+function notifyRefreshRateLimited(
+  retryAfterSeconds: number,
+): void {
+  if (typeof window === "undefined") return;
+
+  const detail: RefreshRateLimitedDetail = {
+    retryAfterSeconds,
+    message: REFRESH_RATE_LIMIT_MESSAGE,
+  };
+
+  window.dispatchEvent(
+    new CustomEvent<RefreshRateLimitedDetail>(
+      "docket:refresh-rate-limited",
+      { detail },
+    ),
+  );
+}
+
+/**
+ * Notify AuthProvider when the session is invalid.
+ */
+function notifySessionExpired(): void {
+  if (typeof window === "undefined") return;
+
+  window.dispatchEvent(
+    new Event("docket:session-expired"),
+  );
+}
+
+/**
+ * Convert an unsuccessful API response into ApiError.
+ */
+async function createApiError(
+  response: Response,
+): Promise<ApiError> {
+  const body = await response.json().catch(() => null);
+
+  const errorBody = body as ApiErrorPayload | null;
+
+  const details = Array.isArray(errorBody?.detail)
+    ? errorBody.detail
+    : undefined;
+
+  const validationMessage = details
+    ?.map((issue) => issue.msg)
+    .filter(Boolean)
+    .join(" ");
+
+  const message =
+    errorBody?.error?.message ??
+    (typeof errorBody?.detail === "string"
+      ? errorBody.detail
+      : validationMessage) ??
+    "Something went wrong. Please try again.";
+
+  const retryAfterSeconds = parseRetryAfter(
+    response.headers.get("Retry-After"),
+  );
+
+  return new ApiError(
+    response.status,
+    errorBody?.error?.code,
+    message,
+    details,
+    retryAfterSeconds,
+  );
+}
+
+/**
  * Perform one refresh request using the HTTP-only cookie.
  *
- * This function deliberately uses fetch directly rather
- * than apiRequest to prevent recursive refresh attempts.
+ * Uses fetch directly to prevent recursive refresh attempts.
  */
 async function performRefresh(): Promise<string | null> {
+  // Do not send another request while the cooldown is active.
+  const remainingCooldown = Math.ceil(
+    (refreshBlockedUntil - Date.now()) / 1000,
+  );
+
+  if (remainingCooldown > 0) {
+    const error = new ApiError(
+      429,
+      "REFRESH_RATE_LIMITED",
+      REFRESH_RATE_LIMIT_MESSAGE,
+      undefined,
+      remainingCooldown,
+    );
+
+    notifyRefreshRateLimited(remainingCooldown);
+
+    throw error;
+  }
+
   const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL;
 
   if (!baseUrl) {
@@ -94,17 +222,40 @@ async function performRefresh(): Promise<string | null> {
     );
   }
 
+  // Invalid or expired refresh session.
   if (response.status === 401 || response.status === 403) {
+    refreshBlockedUntil = 0;
     clearAccessToken();
     return null;
   }
 
   if (!response.ok) {
-    throw new ApiError(
-      response.status,
-      "REFRESH_FAILED",
-      "Unable to refresh your session. Please try again.",
-    );
+    const apiError = await createApiError(response);
+
+    if (response.status === 429) {
+      const retryAfterSeconds = Math.max(
+        1,
+        apiError.retryAfterSeconds ?? 60,
+      );
+
+      // Remember the cooldown to avoid repeated requests.
+      refreshBlockedUntil =
+        Date.now() + retryAfterSeconds * 1000;
+
+      const rateLimitError = new ApiError(
+        429,
+        "REFRESH_RATE_LIMITED",
+        REFRESH_RATE_LIMIT_MESSAGE,
+        apiError.details,
+        retryAfterSeconds,
+      );
+
+      notifyRefreshRateLimited(retryAfterSeconds);
+
+      throw rateLimitError;
+    }
+
+    throw apiError;
   }
 
   const result = await response
@@ -120,6 +271,8 @@ async function performRefresh(): Promise<string | null> {
     return null;
   }
 
+  refreshBlockedUntil = 0;
+
   setAccessToken(result.access_token);
 
   return result.access_token;
@@ -128,8 +281,7 @@ async function performRefresh(): Promise<string | null> {
 /**
  * Public refresh function.
  *
- * Can also be used later by the authentication provider
- * to restore a session after a browser refresh.
+ * Multiple simultaneous requests share one refresh operation.
  */
 export function refreshSession(): Promise<string | null> {
   if (!refreshPromise) {
@@ -139,17 +291,6 @@ export function refreshSession(): Promise<string | null> {
   }
 
   return refreshPromise;
-}
-
-/**
- * Redirect to login when the refresh session is invalid.
- */
-function notifySessionExpired(): void {
-  if (typeof window === "undefined") return;
-
-  window.dispatchEvent(
-    new Event("docket:session-expired")
-  );
 }
 
 /**
@@ -200,38 +341,6 @@ async function sendRequest(
 }
 
 /**
- * Convert an unsuccessful API response into ApiError.
- */
-async function createApiError(response: Response): Promise<ApiError> {
-  const body = await response.json().catch(() => null);
-
-  const errorBody = body as ApiErrorPayload | null;
-
-  const details = Array.isArray(errorBody?.detail)
-    ? errorBody.detail
-    : undefined;
-
-  const validationMessage = details
-    ?.map((issue) => issue.msg)
-    .filter(Boolean)
-    .join(" ");
-
-  const message =
-    errorBody?.error?.message ??
-    (typeof errorBody?.detail === "string"
-      ? errorBody.detail
-      : validationMessage) ??
-    "Something went wrong. Please try again.";
-
-  return new ApiError(
-    response.status,
-    errorBody?.error?.code,
-    message,
-    details,
-  );
-}
-
-/**
  * Main API request function.
  */
 export async function apiRequest<T>(
@@ -274,8 +383,7 @@ export async function apiRequest<T>(
     );
   }
 
-  // If an authenticated request returns 401,
-  // attempt to refresh the access token.
+  // Attempt refresh when a protected request returns 401.
   if (
     response.status === 401 &&
     shouldManageAuthentication &&
@@ -283,7 +391,6 @@ export async function apiRequest<T>(
   ) {
     const latestToken = getAccessToken();
 
-    // Another request may already have refreshed the token.
     const newToken =
       latestToken && latestToken !== initialToken
         ? latestToken
@@ -314,8 +421,6 @@ export async function apiRequest<T>(
       );
     }
 
-    // If the retry also returns 401,
-    // the session is no longer valid.
     if (response.status === 401) {
       clearAccessToken();
       notifySessionExpired();

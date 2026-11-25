@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, type ReactNode } from "react";
@@ -10,6 +9,15 @@ interface ProtectedRouteProps {
   children: ReactNode;
 }
 
+function formatCountdown(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  const remainingSeconds = seconds % 60;
+
+  return `${String(minutes).padStart(2, "0")}:${String(
+    remainingSeconds,
+  ).padStart(2, "0")}`;
+}
+
 export default function ProtectedRoute({
   children,
 }: ProtectedRouteProps) {
@@ -18,8 +26,13 @@ export default function ProtectedRoute({
   const {
     status,
     error,
+    errorCode,
+    retryAfterSeconds,
     restoreSession,
   } = useAuth();
+
+  const isRateLimited =
+    errorCode === "REFRESH_RATE_LIMITED";
 
   // Redirect unauthenticated users.
   useEffect(() => {
@@ -33,12 +46,13 @@ export default function ProtectedRoute({
     return <>{children}</>;
   }
 
-  // Session restoration failed.
+  // Session restoration or network error.
   if (status === "error") {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#fcf7f0] px-6">
         <div className="w-full max-w-[420px] text-center">
 
+          {/* Status illustration */}
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#f8eee2]">
             <svg
               width="32"
@@ -57,30 +71,61 @@ export default function ProtectedRoute({
             </svg>
           </div>
 
+          {/* Heading */}
           <h1 className="mt-6 font-serif text-[28px] font-bold text-[#173e30]">
-            Unable to restore your session
+            {isRateLimited
+              ? "Please wait a moment"
+              : "Unable to restore your session"}
           </h1>
 
+          {/* Message */}
           <p className="mt-3 font-sans text-[14px] leading-relaxed text-[#827d73]">
             {error ||
               "We couldn't connect to Docket. Please try again."}
           </p>
 
+          {/* Rate-limit countdown */}
+          {isRateLimited && retryAfterSeconds > 0 && (
+            <div className="mt-6 rounded-[13px] border border-[#e5d6bd] bg-[#f5eee3] px-5 py-4">
+              <p className="font-sans text-[12px] font-medium text-[#827d73]">
+                Time remaining
+              </p>
+
+              <p
+                className="mt-2 font-sans text-[32px] font-bold tracking-wider text-[#304633]"
+                aria-live="off"
+              >
+                {formatCountdown(retryAfterSeconds)}
+              </p>
+
+              <p className="mt-1 font-sans text-[12px] text-[#827d73]">
+                You can retry when the countdown finishes.
+              </p>
+            </div>
+          )}
+
+          {/* Retry button */}
           <button
             type="button"
             onClick={() => void restoreSession()}
-            className="mt-7 flex h-[48px] w-full items-center justify-center rounded-[11px] bg-[#304633] px-6 font-sans text-[15px] font-semibold text-white transition-colors hover:bg-[#24392a]"
+            disabled={retryAfterSeconds > 0}
+            className="mt-7 flex h-[48px] w-full items-center justify-center rounded-[11px] bg-[#304633] px-6 font-sans text-[15px] font-semibold text-white transition-colors hover:bg-[#24392a] disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Try again
+            {retryAfterSeconds > 0
+              ? `Try again in ${formatCountdown(retryAfterSeconds)}`
+              : "Try again"}
           </button>
 
-          <button
-            type="button"
-            onClick={() => router.replace("/login")}
-            className="mt-4 font-sans text-[14px] font-semibold text-[#304633] underline underline-offset-4 hover:text-[#c49a55]"
-          >
-            Back to sign in
-          </button>
+          {/* Back to login for non-rate-limit errors */}
+          {!isRateLimited && (
+            <button
+              type="button"
+              onClick={() => router.replace("/login")}
+              className="mt-4 font-sans text-[14px] font-semibold text-[#304633] underline underline-offset-4 hover:text-[#c49a55]"
+            >
+              Back to sign in
+            </button>
+          )}
 
         </div>
       </main>

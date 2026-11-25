@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useRouter } from "next/navigation";
@@ -8,6 +7,7 @@ import Link from "next/link";
 import DocketLogo from "./DocketLogo";
 
 import { loginUser } from "../services/login.service";
+import type { LoginUserResponse } from "../types/login.types";
 import { ApiError } from "@/lib/api/api-client";
 import { useAuth } from "../providers/AuthProvider";
 
@@ -143,108 +143,118 @@ export default function LoginForm() {
     );
   }
 
-  
-async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-  event.preventDefault();
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
 
-  if (submissionLock.current) return;
+    if (submissionLock.current) return;
 
-  setEmailError("");
-  setPasswordError("");
-  setFormError("");
+    setEmailError("");
+    setPasswordError("");
+    setFormError("");
 
-  const normalizedEmail = email.trim();
+    const normalizedEmail = email.trim();
 
-  if (!normalizedEmail) {
-    setEmailError("Email address is required.");
-    return;
-  }
+    if (!normalizedEmail) {
+      setEmailError("Email address is required.");
+      return;
+    }
 
-  if (normalizedEmail.length > 255) {
-    setEmailError("Email must not exceed 255 characters.");
-    return;
-  }
+    if (normalizedEmail.length > 255) {
+      setEmailError("Email must not exceed 255 characters.");
+      return;
+    }
 
-  if (!password) {
-    setPasswordError("Password is required.");
-    return;
-  }
+    if (!password) {
+      setPasswordError("Password is required.");
+      return;
+    }
 
-  if (password.length > 128) {
-    setPasswordError("Password must not exceed 128 characters.");
-    return;
-  }
+    if (password.length > 128) {
+      setPasswordError("Password must not exceed 128 characters.");
+      return;
+    }
 
-  submissionLock.current = true;
+    submissionLock.current = true;
 
-  const startTime = Date.now();
+    const startTime = Date.now();
 
-  setIsSubmitting(true);
-  setIsRedirectingToVerification(false);
+    setIsSubmitting(true);
+    setIsRedirectingToVerification(false);
 
-  let nextPath: string | null = null;
-  let pendingError: unknown;
-  let hasPendingError = false;
+    let nextPath: string | null = null;
+    let pendingSession: LoginUserResponse | null = null;
+    let pendingError: unknown;
+    let hasPendingError = false;
 
-  try {
-    const result = await loginUser({
-      email: normalizedEmail,
-      password,
-    });
-
-    establishSession(
-      result.access_token,
-      result.user,
-    );
-
-    nextPath = "/onboarding/create-organization";
-
-  } catch (error) {
-    if (
-      error instanceof ApiError &&
-      error.code === "EMAIL_NOT_VERIFIED"
-    ) {
-      const params = new URLSearchParams({
+    try {
+      const result = await loginUser({
         email: normalizedEmail,
-        reason: "existing",
+        password,
       });
 
-      nextPath = `/verify-email?${params.toString()}`;
+      // Store the successful response temporarily.
+      // Establish the session after the loading animation.
+      pendingSession = result;
 
-      setIsRedirectingToVerification(true);
-    } else {
-      // Save the error, but don't display it yet.
-      pendingError = error;
-      hasPendingError = true;
-    }
+      nextPath = "/dashboard";
 
-  } finally {
-    // Wait until the minimum animation duration is complete.
-    const elapsed = Date.now() - startTime;
-    const remaining = Math.max(0, 1500 - elapsed);
+    } catch (error) {
+      // Existing account that has not verified its email.
+      if (
+        error instanceof ApiError &&
+        error.code === "EMAIL_NOT_VERIFIED"
+      ) {
+        const params = new URLSearchParams({
+          email: normalizedEmail,
+          reason: "existing",
+        });
 
-    if (remaining > 0) {
-      await new Promise<void>((resolve) =>
-        window.setTimeout(resolve, remaining)
-      );
-    }
+        nextPath = `/verify-email?${params.toString()}`;
 
-    // Finish loading first.
-    setIsSubmitting(false);
-    submissionLock.current = false;
+        setIsRedirectingToVerification(true);
+      } else {
+        // Save the error without displaying it immediately.
+        pendingError = error;
+        hasPendingError = true;
+      }
 
-    // Only now display the error.
-    if (hasPendingError) {
-      handleApiError(pendingError);
-    }
+    } finally {
+      // Keep the loading animation visible for at least 1.5 seconds.
+      const elapsed = Date.now() - startTime;
+      const remaining = Math.max(0, 1500 - elapsed);
 
-    // Navigate after loading finishes.
-    if (nextPath) {
-      router.replace(nextPath);
+      if (remaining > 0) {
+        await new Promise<void>((resolve) =>
+          window.setTimeout(resolve, remaining)
+        );
+      }
+
+      // Finish loading first.
+      setIsSubmitting(false);
+      submissionLock.current = false;
+
+      // Display errors only after loading finishes.
+      if (hasPendingError) {
+        handleApiError(pendingError);
+      }
+
+      // Establish the session only after loading finishes.
+      if (pendingSession) {
+        establishSession(
+          pendingSession.access_token,
+          pendingSession.user,
+        );
+
+        router.replace("/dashboard");
+        return;
+      }
+
+      // Redirect unverified accounts to verification.
+      if (nextPath) {
+        router.replace(nextPath);
+      }
     }
   }
-}
-
 
   return (
     <section className="flex min-h-screen w-full items-center justify-center bg-[#fcf7f0] px-6 py-10 sm:px-10 lg:px-16 xl:px-20">
