@@ -41,6 +41,9 @@ from app.modules.identity_organization.application.use_cases.resend_verification
 from app.modules.identity_organization.application.use_cases.reset_password import (
     ResetPassword,
 )
+from app.modules.identity_organization.application.use_cases.validate_password_reset_token import (
+    ValidatePasswordResetToken,
+)
 from app.modules.identity_organization.application.use_cases.verify_email import (
     VerifyEmail,
 )
@@ -64,6 +67,7 @@ from app.modules.identity_organization.presentation.api.dependencies import (
     get_register_user,
     get_resend_verification_email,
     get_reset_password,
+    get_validate_password_reset_token,
     get_verify_email,
 )
 from app.modules.identity_organization.presentation.api.rate_limit import (
@@ -97,6 +101,8 @@ from app.modules.identity_organization.presentation.api.schemas.resend_verificat
 from app.modules.identity_organization.presentation.api.schemas.reset_password_schema import (
     ResetPasswordRequest,
     ResetPasswordResponse,
+    ValidatePasswordResetTokenRequest,
+    ValidatePasswordResetTokenResponse,
 )
 from app.modules.identity_organization.presentation.api.schemas.verify_email_schema import (
     VerifyEmailRequest,
@@ -147,6 +153,12 @@ reset_password_rate_limit = rate_limit_by_ip(
     scope="reset-password",
     limit=10,
     window_seconds=3600,
+)
+
+validate_reset_token_rate_limit = rate_limit_by_ip(
+    scope="validate-reset-token",
+    limit=30,
+    window_seconds=900,
 )
 
 
@@ -674,6 +686,40 @@ def forgot_password(
     # 3. Return generic response.
     return ForgotPasswordResponse(
         message=result.message,
+    )
+
+
+# ============================================================
+# VALIDATE PASSWORD RESET TOKEN
+# ============================================================
+
+
+@router.post(
+    "/reset-password/validate",
+    response_model=ValidatePasswordResetTokenResponse,
+    status_code=status.HTTP_200_OK,
+    dependencies=[Depends(validate_reset_token_rate_limit)],
+)
+def validate_password_reset_token(
+    request: ValidatePasswordResetTokenRequest,
+    use_case: ValidatePasswordResetToken = Depends(get_validate_password_reset_token),
+):
+    try:
+        use_case.execute(request.token)
+
+    except InvalidPasswordResetTokenError:
+        return JSONResponse(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            content={
+                "error": {
+                    "code": "INVALID_PASSWORD_RESET_TOKEN",
+                    "message": ("Password reset token is invalid or expired."),
+                }
+            },
+        )
+
+    return ValidatePasswordResetTokenResponse(
+        valid=True,
     )
 
 

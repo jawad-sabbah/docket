@@ -14,7 +14,7 @@ from app.modules.identity_organization.domain.repositories.organization_reposito
     OrganizationRepository,
 )
 from app.modules.identity_organization.domain.repositories.password_reset_token_repository import (
-    PasswordResetToken,
+    PasswordResetTokenRepository,
 )
 from app.modules.identity_organization.domain.repositories.user_repository import (
     UserRepository,
@@ -25,7 +25,7 @@ class UnitOfWork(Protocol):
     users: UserRepository  # give access to user repository
     email_verification_tokens: EmailVerificationTokenRepository
     auth_session: AuthSessionRepository
-    password_reset_tokens: PasswordResetToken
+    password_reset_tokens: PasswordResetTokenRepository
     organizations: OrganizationRepository
     memberships: MembershipRepository
 

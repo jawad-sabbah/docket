@@ -13,6 +13,11 @@ class PasswordResetTokenRepository(Protocol):
         token: PasswordResetToken,
     ) -> None: ...
 
+    def get_by_token_hash(
+        self,
+        token_hash: str,
+    ) -> PasswordResetToken | None: ...
+
     def get_by_token_hash_for_update(
         self,
         token_hash: str,

@@ -19,3 +19,17 @@ class ResetPasswordRequest(BaseModel):
 
 class ResetPasswordResponse(BaseModel):
     message: str
+
+
+class ValidatePasswordResetTokenRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    token: str = Field(
+        min_length=1,
+        max_length=512,
+        repr=False,
+    )
+
+
+class ValidatePasswordResetTokenResponse(BaseModel):
+    valid: bool

@@ -51,6 +51,23 @@ class SQLAlchemyPasswordResetTokenRepository:
         self._session.add(token_model)
         self._session.flush()
 
+    # Find a reset token without locking or modifying its database row.
+    def get_by_token_hash(
+        self,
+        token_hash: str,
+    ) -> DomainPasswordResetToken | None:
+
+        statement = select(PasswordResetTokenModel).where(
+            PasswordResetTokenModel.token_hash == token_hash
+        )
+
+        token_model = self._session.scalar(statement)
+
+        if token_model is None:
+            return None
+
+        return self._to_domain(token_model)
+
     # 2. Find token by hash with row locking
     def get_by_token_hash_for_update(
         self,

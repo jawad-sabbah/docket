@@ -45,6 +45,9 @@ from app.modules.identity_organization.application.use_cases.resend_verification
 from app.modules.identity_organization.application.use_cases.reset_password import (
     ResetPassword,
 )
+from app.modules.identity_organization.application.use_cases.validate_password_reset_token import (
+    ValidatePasswordResetToken,
+)
 from app.modules.identity_organization.application.use_cases.verify_email import (
     VerifyEmail,
 )
@@ -368,6 +371,14 @@ def get_reset_password() -> ResetPassword:
         unit_of_work_factory=SQLAlchemyUnitOfWork,
         token_service=OpaqueTokenService(),
         password_hasher=Argon2PasswordHasher(),
+    )
+
+
+def get_validate_password_reset_token() -> ValidatePasswordResetToken:
+
+    return ValidatePasswordResetToken(
+        unit_of_work_factory=SQLAlchemyUnitOfWork,
+        token_service=OpaqueTokenService(),
     )
 
 
