@@ -23,7 +23,9 @@ from app.modules.identity_organization.application.exceptions import (
 from app.modules.identity_organization.application.use_cases.forgot_password import (
     ForgotPassword,
 )
-from app.modules.identity_organization.application.use_cases.login_user import LoginUser
+from app.modules.identity_organization.application.use_cases.login_user import (
+    LoginUser,
+)
 from app.modules.identity_organization.application.use_cases.logout_user import (
     LogoutUser,
 )
@@ -107,7 +109,9 @@ router = APIRouter(
 )
 
 
-# Rate limit configurations
+# ============================================================
+# RATE LIMIT CONFIGURATIONS
+# ============================================================
 
 register_rate_limit = rate_limit_by_ip(
     scope="register",
@@ -133,12 +137,6 @@ resend_ip_rate_limit = rate_limit_by_ip(
     window_seconds=3600,
 )
 
-refresh_rate_limit = rate_limit_by_ip(
-    scope="refresh",
-    limit=10,
-    window_seconds=3600,
-)
-
 forgot_password_rate_limit = rate_limit_by_ip(
     scope="forgot-password",
     limit=5,
@@ -151,6 +149,11 @@ reset_password_rate_limit = rate_limit_by_ip(
     window_seconds=3600,
 )
 
+
+# ============================================================
+# REFRESH COOKIE CONFIGURATION
+# ============================================================
+
 REFRESH_TOKEN_COOKIE_NAME = "docket_refresh_token"
 
 REFRESH_TOKEN_COOKIE_PATH = "/api/v1/auth"
@@ -160,8 +163,50 @@ REFRESH_TOKEN_COOKIE_SECURE = (
 )
 
 REFRESH_TOKEN_COOKIE_SAMESITE = settings.get(
-    "REFRESH_TOKEN_COOKIE_SAMESITE", "lax"
+    "REFRESH_TOKEN_COOKIE_SAMESITE",
+    "lax",
 ).lower()
+
+
+# ============================================================
+# REFRESH RATE LIMIT DEPENDENCY
+# ============================================================
+
+
+def refresh_rate_limit(
+    request: Request,
+    response: Response,
+    limiter: RedisRateLimiter = Depends(get_rate_limiter),
+) -> None:
+    """
+    Apply refresh rate limiting only when a refresh cookie exists.
+
+    Anonymous requests without a refresh cookie do not consume
+    Redis rate limits.
+    """
+
+    # 1. Check whether a refresh cookie exists.
+    raw_refresh_token = request.cookies.get(REFRESH_TOKEN_COOKIE_NAME)
+
+    if not raw_refresh_token:
+        return
+
+    # 2. Obtain client IP.
+    client_ip = request.client.host if request.client is not None else "unknown"
+
+    # 3. Apply a more generous refresh limit.
+    enforce_rate_limit(
+        limiter,
+        f"refresh:ip:{client_ip}",
+        limit=60,
+        window_seconds=3600,
+        response=response,
+    )
+
+
+# ============================================================
+# REGISTER
+# ============================================================
 
 
 @router.post(
@@ -174,7 +219,6 @@ def register_user(
     request: RegisterUserRequest,
     use_case: RegisterUser = Depends(get_register_user),
 ):
-
     registration_data = RegisterUserInput(
         full_name=request.full_name,
         email=request.email,
@@ -196,6 +240,7 @@ def register_user(
                 }
             },
         )
+
     except EmailAlreadyRegisteredError:
         return JSONResponse(
             status_code=status.HTTP_409_CONFLICT,
@@ -252,7 +297,11 @@ def register_user(
     )
 
 
-# login
+# ============================================================
+# LOGIN
+# ============================================================
+
+
 @router.post(
     "/login",
     response_model=LoginUserResponse,
@@ -264,14 +313,13 @@ def login_user(
     response: Response,
     use_case: LoginUser = Depends(get_login_user),
 ):
-
-    # 1. Convert request schema into application DTO
+    # 1. Convert request schema into application DTO.
     data = LoginUserInput(
         email=request.email,
         password=request.password,
     )
 
-    # 2. Execute Login use case
+    # 2. Execute Login use case.
     try:
         result = use_case.execute(data)
 
@@ -319,7 +367,7 @@ def login_user(
             },
         )
 
-    # 3. Set refresh token as HTTP-only cookie
+    # 3. Set refresh token as HTTP-only cookie.
     response.set_cookie(
         key=REFRESH_TOKEN_COOKIE_NAME,
         value=result.refresh_token,
@@ -330,7 +378,7 @@ def login_user(
         max_age=int(LoginUser.REFRESH_TOKEN_EXPIRY.total_seconds()),
     )
 
-    # 4. Return access token and user information
+    # 4. Return access token and user information.
     return LoginUserResponse(
         access_token=result.access_token,
         token_type="Bearer",
@@ -343,7 +391,9 @@ def login_user(
     )
 
 
+# ============================================================
 # VERIFY EMAIL
+# ============================================================
 
 
 @router.post(
@@ -356,7 +406,6 @@ def verify_email(
     request: VerifyEmailRequest,
     use_case: VerifyEmail = Depends(get_verify_email),
 ):
-
     data = VerifyEmailInput(
         token=request.token,
     )
@@ -382,7 +431,9 @@ def verify_email(
     )
 
 
+# ============================================================
 # RESEND VERIFICATION EMAIL
+# ============================================================
 
 
 @router.post(
@@ -397,11 +448,10 @@ def resend_verification_email(
     use_case: ResendVerificationEmail = Depends(get_resend_verification_email),
     limiter: RedisRateLimiter = Depends(get_rate_limiter),
 ):
-
-    # 1. Normalize email for consistent rate-limit keys
+    # 1. Normalize email for consistent rate-limit keys.
     normalized_email = request.email.strip().casefold()
 
-    # 2. Apply email-based rate limit
+    # 2. Apply email-based rate limit.
     enforce_rate_limit(
         limiter,
         f"resend:email:{normalized_email}",
@@ -411,12 +461,12 @@ def resend_verification_email(
         header_prefix="Email-",
     )
 
-    # 3. Convert request schema into application DTO
+    # 3. Convert request schema into application DTO.
     data = ResendVerificationEmailInput(
         email=request.email,
     )
 
-    # 4. Execute resend use case
+    # 4. Execute resend use case.
     try:
         result = use_case.execute(data)
 
@@ -431,10 +481,15 @@ def resend_verification_email(
             },
         )
 
-    # 5. Return generic response
+    # 5. Return generic response.
     return ResendVerificationResponse(
         message=result.message,
     )
+
+
+# ============================================================
+# REFRESH ACCESS TOKEN
+# ============================================================
 
 
 @router.post(
@@ -448,19 +503,20 @@ def refresh_access_token(
     response: Response,
     use_case: RefreshAccessToken = Depends(get_refresh_access_token),
 ):
-
-    # 1. Read refresh token from HTTP-only cookie
+    # 1. Read refresh token from HTTP-only cookie.
     raw_refresh_token = request.cookies.get(REFRESH_TOKEN_COOKIE_NAME)
 
+    # 2. No cookie means no authenticated session.
+    # Return 401 without consuming the Redis rate limit.
     if not raw_refresh_token:
         return invalid_refresh_response()
 
-    # 2. Convert cookie into application DTO
+    # 3. Convert cookie into application DTO.
     data = RefreshAccessTokenInput(
         refresh_token=raw_refresh_token,
     )
 
-    # 3. Execute refresh use case
+    # 4. Execute refresh use case.
     try:
         result = use_case.execute(data)
 
@@ -471,7 +527,7 @@ def refresh_access_token(
     ):
         return invalid_refresh_response()
 
-    # 4. Replace the old cookie with the new refresh token
+    # 5. Replace the old cookie with the new refresh token.
     response.set_cookie(
         key=REFRESH_TOKEN_COOKIE_NAME,
         value=result.refresh_token,
@@ -482,12 +538,17 @@ def refresh_access_token(
         max_age=result.refresh_token_expires_in,
     )
 
-    # 5. Return the new access token
+    # 6. Return the new access token.
     return RefreshAccessTokenResponse(
         access_token=result.access_token,
         token_type="Bearer",
         expires_in=result.expires_in,
     )
+
+
+# ============================================================
+# LOGOUT
+# ============================================================
 
 
 @router.post(
@@ -498,11 +559,10 @@ def logout_user(
     request: Request,
     use_case: LogoutUser = Depends(get_logout_user),
 ):
-
-    # 1. Read refresh token from HTTP-only cookie
+    # 1. Read refresh token from HTTP-only cookie.
     raw_refresh_token = request.cookies.get(REFRESH_TOKEN_COOKIE_NAME)
 
-    # 2. Revoke session if a token exists
+    # 2. Revoke session if a token exists.
     if raw_refresh_token:
         data = LogoutUserInput(
             refresh_token=raw_refresh_token,
@@ -510,7 +570,7 @@ def logout_user(
 
         use_case.execute(data)
 
-    # 3. Create response and clear refresh cookie
+    # 3. Create response and clear refresh cookie.
     logout_response = Response(
         status_code=status.HTTP_204_NO_CONTENT,
     )
@@ -523,8 +583,13 @@ def logout_user(
         samesite=REFRESH_TOKEN_COOKIE_SAMESITE,
     )
 
-    # 4. Return HTTP 204
+    # 4. Return HTTP 204.
     return logout_response
+
+
+# ============================================================
+# CURRENT USER
+# ============================================================
 
 
 @router.get(
@@ -535,7 +600,6 @@ def logout_user(
 def get_current_user_info(
     current_user: AuthenticateUserOutput = Depends(get_current_user),
 ):
-
     return CurrentUserResponse(
         id=current_user.user_id,
         full_name=current_user.full_name,
@@ -543,9 +607,12 @@ def get_current_user_info(
     )
 
 
-# helper clear refresh cookie
-def invalid_refresh_response():
+# ============================================================
+# HELPER: INVALID REFRESH TOKEN RESPONSE
+# ============================================================
 
+
+def invalid_refresh_response():
     error_response = JSONResponse(
         status_code=status.HTTP_401_UNAUTHORIZED,
         content={
@@ -569,6 +636,11 @@ def invalid_refresh_response():
     return error_response
 
 
+# ============================================================
+# FORGOT PASSWORD
+# ============================================================
+
+
 @router.post(
     "/forgot-password",
     response_model=ForgotPasswordResponse,
@@ -579,13 +651,12 @@ def forgot_password(
     request: ForgotPasswordRequest,
     use_case: ForgotPassword = Depends(get_forgot_password),
 ):
-
-    # 1. Convert request schema into application DTO
+    # 1. Convert request schema into application DTO.
     data = ForgotPasswordInput(
         email=request.email,
     )
 
-    # 2. Execute ForgotPassword use case
+    # 2. Execute ForgotPassword use case.
     try:
         result = use_case.execute(data)
 
@@ -600,10 +671,15 @@ def forgot_password(
             },
         )
 
-    # 3. Return generic response
+    # 3. Return generic response.
     return ForgotPasswordResponse(
         message=result.message,
     )
+
+
+# ============================================================
+# RESET PASSWORD
+# ============================================================
 
 
 @router.post(
@@ -616,14 +692,13 @@ def reset_password(
     request: ResetPasswordRequest,
     use_case: ResetPassword = Depends(get_reset_password),
 ):
-
-    # 1. Convert request schema into application DTO
+    # 1. Convert request schema into application DTO.
     data = ResetPasswordInput(
         token=request.token,
         new_password=request.new_password,
     )
 
-    # 2. Execute ResetPassword use case
+    # 2. Execute ResetPassword use case.
     try:
         result = use_case.execute(data)
 
@@ -638,7 +713,7 @@ def reset_password(
             },
         )
 
-    # 3. Return success response
+    # 3. Return success response.
     return ResetPasswordResponse(
         message=result.message,
     )
