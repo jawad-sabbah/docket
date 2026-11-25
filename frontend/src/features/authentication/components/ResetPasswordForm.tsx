@@ -5,7 +5,10 @@ import Link from "next/link";
 
 import DocketLogo from "./DocketLogo";
 
-import { resetPassword } from "../services/password-recovery.service";
+import {
+  resetPassword,
+  validateResetPasswordToken,
+} from "../services/password-recovery.service";
 
 import { ApiError } from "@/lib/api/api-client";
 
@@ -13,7 +16,12 @@ interface ResetPasswordFormProps {
   token: string;
 }
 
-type ResetView = "form" | "success" | "invalid";
+type ResetView =
+  | "loading"
+  | "form"
+  | "success"
+  | "invalid"
+  | "error";
 
 function ArrowRightIcon() {
   return (
@@ -124,12 +132,20 @@ export default function ResetPasswordForm({
 
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Initialize the view without setting state inside an effect.
   const [view, setView] = useState<ResetView>(
-    token ? "form" : "invalid",
+    token ? "loading" : "invalid"
   );
 
-  // Remove the token from the visible URL after it has
-  // been passed into this component. It remains in memory.
+  const [validationAttempt, setValidationAttempt] = useState(0);
+
+  // =========================================================
+  // REMOVE TOKEN FROM VISIBLE URL
+  // =========================================================
+
+  // The token remains in component memory.
+  // Remove it from the visible browser URL.
+
   useEffect(() => {
     const currentUrl = new URL(window.location.href);
 
@@ -139,13 +155,59 @@ export default function ResetPasswordForm({
       window.history.replaceState(
         window.history.state,
         "",
-        `${currentUrl.pathname}${currentUrl.search}${currentUrl.hash}`,
+        `${currentUrl.pathname}${currentUrl.search}${currentUrl.hash}`
       );
     }
   }, []);
 
+  // =========================================================
+  // VALIDATE RESET PASSWORD TOKEN
+  // =========================================================
+
+  useEffect(() => {
+    // A missing token is already handled by the initial state.
+    // Do not call setState synchronously inside this effect.
+    if (!token) return;
+
+    let isActive = true;
+
+    async function validateToken() {
+      try {
+        const response = await validateResetPasswordToken({
+          token,
+        });
+
+        if (!isActive) return;
+
+        setView(response.valid ? "form" : "invalid");
+
+      } catch (err) {
+        if (!isActive) return;
+
+        if (
+          err instanceof ApiError &&
+          err.code === "INVALID_PASSWORD_RESET_TOKEN"
+        ) {
+          setView("invalid");
+        } else {
+          setView("error");
+        }
+      }
+    }
+
+    void validateToken();
+
+    return () => {
+      isActive = false;
+    };
+  }, [token, validationAttempt]);
+
+  // =========================================================
+  // HANDLE PASSWORD RESET SUBMISSION
+  // =========================================================
+
   async function handleSubmit(
-    event: FormEvent<HTMLFormElement>,
+    event: FormEvent<HTMLFormElement>
   ) {
     event.preventDefault();
 
@@ -161,9 +223,10 @@ export default function ResetPasswordForm({
     }
 
     // Backend password policy: 15–128 characters.
+
     if (password.length < 15 || password.length > 128) {
       setPasswordError(
-        "Password must contain between 15 and 128 characters.",
+        "Password must contain between 15 and 128 characters."
       );
       return;
     }
@@ -189,28 +252,71 @@ export default function ResetPasswordForm({
     } catch (err) {
       if (
         err instanceof ApiError &&
-        (
-          err.code === "INVALID_PASSWORD_RESET_TOKEN" ||
-          err.status === 400
-        )
+        err.code === "INVALID_PASSWORD_RESET_TOKEN"
       ) {
+        setPassword("");
+        setConfirmPassword("");
         setView("invalid");
-      } else if (err instanceof ApiError && err.status === 429) {
+
+      } else if (
+        err instanceof ApiError &&
+        err.status === 429
+      ) {
         setFormError(
           `Too many requests. Please wait ${
             err.retryAfterSeconds ?? 60
-          } seconds before trying again.`,
+          } seconds before trying again.`
         );
+
       } else {
         setFormError(
           err instanceof Error
             ? err.message
-            : "Unable to reset your password. Please try again.",
+            : "Unable to reset your password. Please try again."
         );
       }
+
     } finally {
       setIsSubmitting(false);
     }
+  }
+
+  // =========================================================
+  // LOADING SCREEN
+  // =========================================================
+
+  if (view === "loading") {
+    return (
+      <div className="flex w-full flex-col items-start">
+
+        <div className="mb-8">
+          <DocketLogo variant="dark" size="md" />
+        </div>
+
+        <div
+          className="w-full text-center"
+          role="status"
+          aria-live="polite"
+        >
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#eaf2eb]">
+            <span className="h-7 w-7 animate-spin rounded-full border-2 border-[#304633]/20 border-t-[#304633]" />
+          </div>
+
+          <h1 className="mt-6 font-serif text-[30px] font-bold text-[#173e30]">
+            Verifying your{" "}
+            <span className="text-[#c49a55]">
+              reset link
+            </span>
+          </h1>
+
+          <p className="mt-3 font-sans text-[15px] leading-relaxed text-[#69645e]">
+            Please wait while we verify that your password
+            reset link is valid.
+          </p>
+        </div>
+
+      </div>
+    );
   }
 
   // =========================================================
@@ -253,7 +359,7 @@ export default function ResetPasswordForm({
   }
 
   // =========================================================
-  // INVALID / EXPIRED / USED TOKEN SCREEN
+  // INVALID / EXPIRED / USED / REVOKED TOKEN SCREEN
   // =========================================================
 
   if (view === "invalid") {
@@ -286,7 +392,9 @@ export default function ResetPasswordForm({
 
           <h1 className="mt-6 font-serif text-[30px] font-bold leading-tight text-[#173e30]">
             Reset link{" "}
-            <span className="text-[#c49a55]">unavailable</span>
+            <span className="text-[#c49a55]">
+              unavailable
+            </span>
           </h1>
 
           <p className="mt-3 font-sans text-[15px] leading-relaxed text-[#69645e]">
@@ -316,6 +424,82 @@ export default function ResetPasswordForm({
   }
 
   // =========================================================
+  // TEMPORARY VALIDATION ERROR SCREEN
+  // =========================================================
+
+  if (view === "error") {
+    return (
+      <div className="flex w-full flex-col items-start">
+
+        <div className="mb-8">
+          <DocketLogo variant="dark" size="md" />
+        </div>
+
+        <div className="w-full text-center">
+
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#f8eee2]">
+            <svg
+              width="32"
+              height="32"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#c49a55"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 8v4" />
+              <path d="M12 16h.01" />
+            </svg>
+          </div>
+
+          <h1 className="mt-6 font-serif text-[30px] font-bold leading-tight text-[#173e30]">
+            Unable to verify your{" "}
+            <span className="text-[#c49a55]">
+              reset link
+            </span>
+          </h1>
+
+          <p className="mt-3 font-sans text-[15px] leading-relaxed text-[#69645e]">
+            We couldn&apos;t verify your link because of a temporary
+            problem. Please try again.
+          </p>
+
+          <button
+            type="button"
+            onClick={() => {
+              setView("loading");
+              setValidationAttempt((previous) => previous + 1);
+            }}
+            className="mt-8 flex h-[52px] w-full items-center justify-center gap-3 rounded-[11px] bg-[#075037] px-6 font-sans text-[16px] font-semibold text-white transition-colors hover:bg-[#06422f]"
+          >
+            Try again
+            <ArrowRightIcon />
+          </button>
+
+          <Link
+            href="/forgot-password"
+            className="mt-6 inline-flex items-center gap-2 font-sans text-[14px] font-semibold text-[#173e30] underline underline-offset-4 hover:text-[#c49a55]"
+          >
+            Request a new link
+          </Link>
+
+          <Link
+            href="/login"
+            className="mt-6 flex items-center justify-center gap-2 font-sans text-[14px] font-semibold text-[#173e30] underline underline-offset-4 hover:text-[#c49a55]"
+          >
+            <ArrowLeftIcon />
+            Back to sign in
+          </Link>
+
+        </div>
+      </div>
+    );
+  }
+
+  // =========================================================
   // RESET PASSWORD FORM
   // =========================================================
 
@@ -323,12 +507,15 @@ export default function ResetPasswordForm({
     <div className="flex w-full flex-col items-start">
 
       {/* Logo */}
+
       <div className="mb-8">
         <DocketLogo variant="dark" size="md" />
       </div>
 
       {/* Heading */}
+
       <header className="w-full">
+
         <h1 className="font-serif text-[32px] font-bold leading-tight tracking-[-0.035em] text-[#173e30] sm:text-[36px]">
           Reset your{" "}
           <span className="text-[#c49a55]">password</span>
@@ -343,7 +530,10 @@ export default function ResetPasswordForm({
         </p>
 
         <div className="mt-5 h-[2px] w-12 rounded-full bg-[#c49a55]" />
+
       </header>
+
+      {/* Password Form */}
 
       <form
         onSubmit={handleSubmit}
@@ -359,8 +549,10 @@ export default function ResetPasswordForm({
           </p>
         )}
 
-        {/* New password */}
+        {/* New Password */}
+
         <div className="space-y-2">
+
           <label
             htmlFor="reset-password"
             className="block font-sans text-[14px] font-semibold text-[#173e30]"
@@ -369,6 +561,7 @@ export default function ResetPasswordForm({
           </label>
 
           <div className="relative">
+
             <input
               id="reset-password"
               type={showPassword ? "text" : "password"}
@@ -403,6 +596,7 @@ export default function ResetPasswordForm({
             >
               <EyeIcon visible={showPassword} />
             </button>
+
           </div>
 
           {passwordError && (
@@ -414,10 +608,13 @@ export default function ResetPasswordForm({
           <p className="text-[12px] text-[#827d73]">
             Use between 15 and 128 characters.
           </p>
+
         </div>
 
-        {/* Confirm password */}
+        {/* Confirm Password */}
+
         <div className="space-y-2">
+
           <label
             htmlFor="confirm-reset-password"
             className="block font-sans text-[14px] font-semibold text-[#173e30]"
@@ -426,6 +623,7 @@ export default function ResetPasswordForm({
           </label>
 
           <div className="relative">
+
             <input
               id="confirm-reset-password"
               type={showConfirmPassword ? "text" : "password"}
@@ -461,6 +659,7 @@ export default function ResetPasswordForm({
             >
               <EyeIcon visible={showConfirmPassword} />
             </button>
+
           </div>
 
           {confirmPasswordError && (
@@ -468,9 +667,11 @@ export default function ResetPasswordForm({
               {confirmPasswordError}
             </p>
           )}
+
         </div>
 
         {/* Submit */}
+
         <button
           type="submit"
           disabled={isSubmitting}
@@ -490,6 +691,8 @@ export default function ResetPasswordForm({
         </button>
 
       </form>
+
+      {/* Back to Login */}
 
       <Link
         href="/login"
