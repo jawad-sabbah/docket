@@ -273,7 +273,7 @@ def test_refresh_rate_limit_returns_429(client):
 
     assert len(limiter.calls) == 1
 
-    assert limiter.calls[0]["limit"] == 10
+    assert limiter.calls[0]["limit"] == 60
 
     assert limiter.calls[0]["window_seconds"] == 3600
 
