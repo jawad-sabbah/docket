@@ -21,21 +21,14 @@ export default function CreateOrganizationForm({
   const [error, setError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Prevent duplicate requests, including rapid submissions.
   const submissionLock = useRef(false);
 
   const trimmedName = name.trim();
-
-  // Array.from counts Unicode code points, matching
-  // Python's string length behavior for this validation.
   const characterCount = Array.from(trimmedName).length;
 
   function handleNameChange(value: string) {
     setName(value);
-
-    if (error) {
-      setError("");
-    }
+    setError("");
   }
 
   async function handleSubmit(
@@ -46,10 +39,6 @@ export default function CreateOrganizationForm({
     if (submissionLock.current) return;
 
     setError("");
-
-    // =====================================================
-    // VALIDATION
-    // =====================================================
 
     const organizationName = name.trim();
     const length = Array.from(organizationName).length;
@@ -66,10 +55,6 @@ export default function CreateOrganizationForm({
       return;
     }
 
-    // =====================================================
-    // SUBMISSION
-    // =====================================================
-
     submissionLock.current = true;
     setIsSubmitting(true);
 
@@ -78,8 +63,6 @@ export default function CreateOrganizationForm({
         name: organizationName,
       });
 
-      // Pass the backend-generated organization information
-      // to the parent onboarding component.
       onSuccess(organization);
 
     } catch (err) {
@@ -144,7 +127,6 @@ export default function CreateOrganizationForm({
       {/* Heading */}
 
       <div className="text-center">
-
         <h1 className="font-serif text-[30px] font-bold leading-tight tracking-[-0.035em] text-[#075037] sm:text-[38px] lg:text-[44px]">
           Create your{" "}
           <span className="text-[#dca343]">
@@ -156,19 +138,15 @@ export default function CreateOrganizationForm({
           Set up your workspace to start organizing and extracting
           value from your business documents.
         </p>
-
       </div>
 
-      {/* Organization Form */}
+      {/* Form */}
 
       <form
         onSubmit={handleSubmit}
         className="mx-auto mt-10 flex w-full max-w-[650px] flex-col gap-5"
         noValidate
       >
-
-        {/* Organization Name */}
-
         <div className="space-y-2">
 
           <label
@@ -180,8 +158,6 @@ export default function CreateOrganizationForm({
           </label>
 
           <div className="relative">
-
-            {/* Building Icon */}
 
             <svg
               className="absolute left-5 top-1/2 -translate-y-1/2 text-[#315b4c]"
@@ -225,10 +201,7 @@ export default function CreateOrganizationForm({
                   : "border-[#e1ddd6]"
               }`}
             />
-
           </div>
-
-          {/* Helper Text */}
 
           <div
             id="organization-name-hint"
@@ -257,8 +230,6 @@ export default function CreateOrganizationForm({
             <span>Supports any language</span>
           </div>
 
-          {/* Character Counter */}
-
           <p
             className={`text-right text-xs ${
               characterCount > 150
@@ -270,8 +241,6 @@ export default function CreateOrganizationForm({
             {characterCount}/150
           </p>
 
-          {/* Validation / API Error */}
-
           {error && (
             <p
               id="organization-name-error"
@@ -281,21 +250,18 @@ export default function CreateOrganizationForm({
               {error}
             </p>
           )}
-
         </div>
 
-        {/* Create Organization Button */}
+        {/* Submit */}
 
         <button
           type="submit"
           disabled={isSubmitting}
           className="mt-2 flex h-[64px] w-full items-center justify-center gap-4 rounded-[13px] bg-[#075037] px-6 font-sans text-[16px] font-semibold text-white shadow-sm transition-all hover:bg-[#06422f] hover:shadow-md active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70"
         >
-
           {isSubmitting ? (
             <>
               <span className="h-5 w-5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-
               Creating organization...
             </>
           ) : (
@@ -318,11 +284,9 @@ export default function CreateOrganizationForm({
               </svg>
             </>
           )}
-
         </button>
 
       </form>
-
     </div>
   );
 }
