@@ -17,18 +17,15 @@ import type {
 } from "../types/organization.types";
 
 // =========================================================
-// ORGANIZATION TYPES
+// TYPES
 // =========================================================
 
 export type Organization = CreateOrganizationResponse;
 
 interface OrganizationContextValue {
   organization: Organization | null;
-
   isOrganizationLoading: boolean;
-
   setOrganization: (organization: Organization) => void;
-
   clearOrganization: () => void;
 }
 
@@ -36,8 +33,13 @@ interface OrganizationProviderProps {
   children: ReactNode;
 }
 
+interface OrganizationStateProviderProps {
+  children: ReactNode;
+  authStatus: string;
+}
+
 // =========================================================
-// STORAGE CONFIGURATION
+// STORAGE
 // =========================================================
 
 const ORGANIZATION_STORAGE_KEY = "docket_active_organization";
@@ -49,10 +51,7 @@ const ORGANIZATION_STORAGE_KEY = "docket_active_organization";
 function isValidOrganization(
   value: unknown,
 ): value is Organization {
-  if (
-    typeof value !== "object" ||
-    value === null
-  ) {
+  if (typeof value !== "object" || value === null) {
     return false;
   }
 
@@ -71,7 +70,7 @@ function isValidOrganization(
 }
 
 // =========================================================
-// ORGANIZATION CONTEXT
+// CONTEXT
 // =========================================================
 
 const OrganizationContext = createContext<
@@ -79,28 +78,33 @@ const OrganizationContext = createContext<
 >(undefined);
 
 // =========================================================
-// ORGANIZATION PROVIDER
+// INTERNAL STATE PROVIDER
 // =========================================================
 
-export function OrganizationProvider({
+function OrganizationStateProvider({
   children,
-}: OrganizationProviderProps) {
-  const { status } = useAuth();
-
+  authStatus,
+}: OrganizationStateProviderProps) {
   const [storedOrganization, setStoredOrganization] =
     useState<Organization | null>(null);
 
-  const [isStorageReady, setIsStorageReady] = useState(false);
+  const [isStorageReady, setIsStorageReady] = useState(
+    authStatus !== "authenticated",
+  );
 
   // =======================================================
   // RESTORE ORGANIZATION AFTER REFRESH
   // =======================================================
 
   useEffect(() => {
+    if (authStatus !== "authenticated") {
+      return;
+    }
+
     let isActive = true;
 
     async function restoreOrganization() {
-      // Defer state updates until after the effect starts.
+      // Defer restoration until after the effect starts.
       await Promise.resolve();
 
       if (!isActive) return;
@@ -110,27 +114,24 @@ export function OrganizationProvider({
           ORGANIZATION_STORAGE_KEY,
         );
 
-        if (!storedValue) {
-          return;
-        }
+        if (storedValue) {
+          const parsedValue: unknown = JSON.parse(storedValue);
 
-        const parsedValue: unknown = JSON.parse(storedValue);
-
-        if (isValidOrganization(parsedValue)) {
-          setStoredOrganization(parsedValue);
-        } else {
-          window.sessionStorage.removeItem(
-            ORGANIZATION_STORAGE_KEY,
-          );
+          if (isValidOrganization(parsedValue)) {
+            setStoredOrganization(parsedValue);
+          } else {
+            window.sessionStorage.removeItem(
+              ORGANIZATION_STORAGE_KEY,
+            );
+          }
         }
       } catch {
-        // Remove corrupted or inaccessible stored data.
         try {
           window.sessionStorage.removeItem(
             ORGANIZATION_STORAGE_KEY,
           );
         } catch {
-          // Storage may be unavailable in restricted browsers.
+          // Storage may be unavailable.
         }
       } finally {
         if (isActive) {
@@ -144,14 +145,14 @@ export function OrganizationProvider({
     return () => {
       isActive = false;
     };
-  }, []);
+  }, [authStatus]);
 
   // =======================================================
-  // CLEAR ORGANIZATION AFTER LOGOUT
+  // CLEAR STORAGE AFTER LOGOUT
   // =======================================================
 
   useEffect(() => {
-    if (status !== "unauthenticated") return;
+    if (authStatus !== "unauthenticated") return;
 
     try {
       window.sessionStorage.removeItem(
@@ -160,7 +161,7 @@ export function OrganizationProvider({
     } catch {
       // Storage may be unavailable.
     }
-  }, [status]);
+  }, [authStatus]);
 
   // =======================================================
   // SET ACTIVE ORGANIZATION
@@ -176,8 +177,7 @@ export function OrganizationProvider({
           JSON.stringify(newOrganization),
         );
       } catch {
-        // Keep the current in-memory organization even if
-        // browser storage is unavailable.
+        // Keep the organization in memory if storage fails.
       }
     },
     [],
@@ -200,21 +200,16 @@ export function OrganizationProvider({
   }, []);
 
   // =======================================================
-  // EXPOSE ORGANIZATION ONLY TO AUTHENTICATED USERS
-  // =======================================================
-
-  const organization =
-    status === "authenticated"
-      ? storedOrganization
-      : null;
-
-  const isOrganizationLoading =
-    !isStorageReady || status === "loading";
-
-  // =======================================================
   // CONTEXT VALUE
   // =======================================================
 
+  const organization =
+    authStatus === "authenticated"
+      ? storedOrganization
+      : null;
+
+const isOrganizationLoading =
+  !isStorageReady || authStatus === "loading";
   const value = useMemo<OrganizationContextValue>(
     () => ({
       organization,
@@ -238,7 +233,33 @@ export function OrganizationProvider({
 }
 
 // =========================================================
-// USE ORGANIZATION HOOK
+// ORGANIZATION PROVIDER
+// =========================================================
+
+export function OrganizationProvider({
+  children,
+}: OrganizationProviderProps) {
+  const { status, user } = useAuth();
+
+  // Changing the key destroys the previous organization state.
+  // A new authenticated session starts with a fresh provider.
+  const providerKey =
+    status === "unauthenticated"
+      ? "signed-out"
+      : `session-${user?.id ?? "pending"}`;
+
+  return (
+    <OrganizationStateProvider
+      key={providerKey}
+      authStatus={status}
+    >
+      {children}
+    </OrganizationStateProvider>
+  );
+}
+
+// =========================================================
+// USE ORGANIZATION
 // =========================================================
 
 export function useOrganization(): OrganizationContextValue {
