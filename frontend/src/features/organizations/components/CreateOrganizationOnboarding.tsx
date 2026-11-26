@@ -1,16 +1,15 @@
 "use client";
 
-import { useState } from "react";
 import { useRouter } from "next/navigation";
 
 import DocketLogo from "@/features/authentication/components/DocketLogo";
 
+import {
+  useOrganization,
+} from "@/features/organizations/contexts/OrganizationProvider";
+
 import CreateOrganizationForm from "./CreateOrganizationForm";
 import OrganizationSuccess from "./OrganizationSuccess";
-
-import type {
-  CreateOrganizationResponse,
-} from "../types/organization.types";
 
 // =========================================================
 // STEP INDICATOR
@@ -120,6 +119,7 @@ function OrganizationIllustration() {
       role="img"
       aria-label="Business documents organized in a Docket folder"
     >
+
       {/* Ground shadow */}
 
       <ellipse
@@ -274,6 +274,7 @@ function WorkspaceSuccessIllustration() {
       role="img"
       aria-label="Laptop displaying a successful organization setup"
     >
+
       {/* Ground shadow */}
 
       <ellipse
@@ -510,6 +511,7 @@ function FeatureStrip() {
               : ""
           }`}
         >
+
           <div
             className={`flex h-[60px] w-[60px] shrink-0 items-center justify-center rounded-[15px] bg-[#fff0df] ${
               index === 1
@@ -521,6 +523,7 @@ function FeatureStrip() {
           </div>
 
           <div className="min-w-0">
+
             <h3 className="font-sans text-[17px] font-bold text-[#075037]">
               {feature.title}
             </h3>
@@ -528,7 +531,9 @@ function FeatureStrip() {
             <p className="mt-1 font-sans text-[13px] leading-relaxed text-[#737a82]">
               {feature.description}
             </p>
+
           </div>
+
         </div>
       ))}
 
@@ -543,16 +548,29 @@ function FeatureStrip() {
 export default function CreateOrganizationOnboarding() {
   const router = useRouter();
 
-  const [organization, setOrganization] =
-    useState<CreateOrganizationResponse | null>(null);
+  // Use the global organization context instead of
+  // maintaining a separate local organization state.
+
+  const {
+    organization,
+    setOrganization,
+  } = useOrganization();
 
   const currentStep = organization ? 2 : 1;
 
+  // =======================================================
+  // CONTINUE TO WORKSPACE
+  // =======================================================
+
   function handleContinue() {
-    // Workspace context initialization and final routing
-    // will be implemented in DOC-20 Commit 5.
+    if (!organization) return;
+
     router.replace("/dashboard");
   }
+
+  // =======================================================
+  // MAIN RENDER
+  // =======================================================
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#fcf7f0] px-5 py-7 sm:px-8 sm:py-9 lg:px-12">
