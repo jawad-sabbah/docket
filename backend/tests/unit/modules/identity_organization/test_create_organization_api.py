@@ -1,4 +1,3 @@
-
 from uuid import uuid4
 
 import pytest
@@ -24,13 +23,13 @@ from app.modules.identity_organization.presentation.api.dependencies import (
     get_current_user,
 )
 
-
 SUCCESS_MESSAGE = "Organization created successfully."
 
 
 # =========================================================
 # FAKE CREATE ORGANIZATION USE CASE
 # =========================================================
+
 
 class FakeCreateOrganization:
     def __init__(self, error=None):
@@ -62,6 +61,7 @@ class FakeCreateOrganization:
 # AUTHENTICATED USER FIXTURE
 # =========================================================
 
+
 @pytest.fixture
 def owner_user():
     return AuthenticateUserOutput(
@@ -76,19 +76,16 @@ def owner_user():
 # TEST CLIENT FIXTURE
 # =========================================================
 
+
 @pytest.fixture
 def client(owner_user):
     app.dependency_overrides.clear()
 
     # Simulate an authenticated user.
-    app.dependency_overrides[get_current_user] = (
-        lambda: owner_user
-    )
+    app.dependency_overrides[get_current_user] = lambda: owner_user
 
     # Avoid constructing the real use case.
-    app.dependency_overrides[get_create_organization] = (
-        lambda: FakeCreateOrganization()
-    )
+    app.dependency_overrides[get_create_organization] = lambda: FakeCreateOrganization()
 
     with TestClient(app) as test_client:
         yield test_client
@@ -100,15 +97,15 @@ def client(owner_user):
 # HELPER: OVERRIDE CREATE ORGANIZATION USE CASE
 # =========================================================
 
+
 def override_create_organization(fake_use_case):
-    app.dependency_overrides[get_create_organization] = (
-        lambda: fake_use_case
-    )
+    app.dependency_overrides[get_create_organization] = lambda: fake_use_case
 
 
 # =========================================================
 # TEST 1: SUCCESSFUL ORGANIZATION CREATION
 # =========================================================
+
 
 def test_create_organization_success(
     client,
@@ -144,20 +141,15 @@ def test_create_organization_success(
         CreateOrganizationInput,
     )
 
-    assert (
-        fake_use_case.received_data.name
-        == "Acme Corporation"
-    )
+    assert fake_use_case.received_data.name == "Acme Corporation"
 
-    assert (
-        fake_use_case.owner_user_id
-        == owner_user.user_id
-    )
+    assert fake_use_case.owner_user_id == owner_user.user_id
 
 
 # =========================================================
 # TEST 2: OWNER ID COMES FROM AUTHENTICATED USER
 # =========================================================
+
 
 def test_create_organization_uses_authenticated_user(
     client,
@@ -174,15 +166,13 @@ def test_create_organization_uses_authenticated_user(
         },
     )
 
-    assert (
-        fake_use_case.owner_user_id
-        == owner_user.user_id
-    )
+    assert fake_use_case.owner_user_id == owner_user.user_id
 
 
 # =========================================================
 # TEST 3: ORGANIZATION NAME IS STRIPPED
 # =========================================================
+
 
 def test_create_organization_strips_name(client):
     fake_use_case = FakeCreateOrganization()
@@ -198,15 +188,13 @@ def test_create_organization_strips_name(client):
 
     assert response.status_code == 201
 
-    assert (
-        fake_use_case.received_data.name
-        == "Acme Corporation"
-    )
+    assert fake_use_case.received_data.name == "Acme Corporation"
 
 
 # =========================================================
 # TEST 4: UNAUTHENTICATED USER CANNOT CREATE ORGANIZATION
 # =========================================================
+
 
 def test_create_organization_unauthenticated():
     app.dependency_overrides.clear()
@@ -219,13 +207,9 @@ def test_create_organization_unauthenticated():
             detail="Not authenticated.",
         )
 
-    app.dependency_overrides[get_current_user] = (
-        reject_authentication
-    )
+    app.dependency_overrides[get_current_user] = reject_authentication
 
-    app.dependency_overrides[get_create_organization] = (
-        lambda: fake_use_case
-    )
+    app.dependency_overrides[get_create_organization] = lambda: fake_use_case
 
     try:
         with TestClient(app) as test_client:
@@ -248,6 +232,7 @@ def test_create_organization_unauthenticated():
 # TEST 5: MISSING ORGANIZATION NAME
 # =========================================================
 
+
 def test_create_organization_missing_name(client):
     response = client.post(
         "/api/v1/organizations",
@@ -260,6 +245,7 @@ def test_create_organization_missing_name(client):
 # =========================================================
 # TEST 6: EMPTY ORGANIZATION NAME
 # =========================================================
+
 
 def test_create_organization_empty_name(client):
     response = client.post(
@@ -276,6 +262,7 @@ def test_create_organization_empty_name(client):
 # TEST 7: WHITESPACE-ONLY ORGANIZATION NAME
 # =========================================================
 
+
 def test_create_organization_whitespace_name(client):
     response = client.post(
         "/api/v1/organizations",
@@ -291,6 +278,7 @@ def test_create_organization_whitespace_name(client):
 # TEST 8: ORGANIZATION NAME EXCEEDS MAXIMUM LENGTH
 # =========================================================
 
+
 def test_create_organization_long_name(client):
     response = client.post(
         "/api/v1/organizations",
@@ -305,6 +293,7 @@ def test_create_organization_long_name(client):
 # =========================================================
 # TEST 9: CLIENT CANNOT PROVIDE USER ID
 # =========================================================
+
 
 def test_create_organization_rejects_user_id(client):
     response = client.post(
@@ -322,6 +311,7 @@ def test_create_organization_rejects_user_id(client):
 # TEST 10: CLIENT CANNOT PROVIDE ROLE
 # =========================================================
 
+
 def test_create_organization_rejects_role(client):
     response = client.post(
         "/api/v1/organizations",
@@ -338,6 +328,7 @@ def test_create_organization_rejects_role(client):
 # TEST 11: CLIENT CANNOT PROVIDE SLUG
 # =========================================================
 
+
 def test_create_organization_rejects_slug(client):
     response = client.post(
         "/api/v1/organizations",
@@ -353,6 +344,7 @@ def test_create_organization_rejects_slug(client):
 # =========================================================
 # TEST 12: SLUG UNAVAILABLE
 # =========================================================
+
 
 def test_create_organization_slug_unavailable(client):
     fake_use_case = FakeCreateOrganization(
@@ -372,10 +364,7 @@ def test_create_organization_slug_unavailable(client):
 
     assert response.status_code == 409
 
-    assert (
-        response.json()["error"]["code"]
-        == "ORGANIZATION_SLUG_UNAVAILABLE"
-    )
+    assert response.json()["error"]["code"] == "ORGANIZATION_SLUG_UNAVAILABLE"
 
     assert fake_use_case.calls == 1
 
@@ -383,6 +372,7 @@ def test_create_organization_slug_unavailable(client):
 # =========================================================
 # TEST 13: RESPONSE CONTAINS ONLY PUBLIC FIELDS
 # =========================================================
+
 
 def test_create_organization_response_contains_only_public_fields(
     client,
