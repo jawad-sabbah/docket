@@ -1,6 +1,9 @@
 from fastapi import APIRouter, Depends, status
 from fastapi.responses import JSONResponse
 
+from app.modules.identity_organization.application.dto.auth_dto import (
+    AuthenticateUserOutput,
+)
 from app.modules.identity_organization.application.dto.organization_dto import (
     CreateOrganizationInput,
 )
@@ -9,9 +12,6 @@ from app.modules.identity_organization.application.exceptions import (
 )
 from app.modules.identity_organization.application.use_cases.create_organization import (
     CreateOrganization,
-)
-from app.modules.identity_organization.domain.entities.user import (
-    User,
 )
 from app.modules.identity_organization.presentation.api.dependencies import (
     get_create_organization,
@@ -35,10 +35,9 @@ router = APIRouter(
 )
 def create_organization(
     request: CreateOrganizationRequest,
-    current_user: User = Depends(get_current_user),
+    current_user: AuthenticateUserOutput = Depends(get_current_user),
     use_case: CreateOrganization = Depends(get_create_organization),
 ):
-
     data = CreateOrganizationInput(
         name=request.name,
     )
@@ -46,7 +45,7 @@ def create_organization(
     try:
         result = use_case.execute(
             data,
-            owner_user_id=current_user.id,
+            owner_user_id=current_user.user_id,
         )
 
     except OrganizationSlugUnavailableError:
@@ -55,7 +54,7 @@ def create_organization(
             content={
                 "error": {
                     "code": "ORGANIZATION_SLUG_UNAVAILABLE",
-                    "message": ("Unable to generate a unique organization slug."),
+                    "message": "Unable to generate a unique organization slug.",
                 }
             },
         )
