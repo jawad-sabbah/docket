@@ -43,24 +43,34 @@ class ResolveOrganizationContext:
                     "Organization access is unavailable."
                 )
 
-            # 3. Retrieve user's membership
+            # 3. Retrieve membership
             membership = uow.memberships.get_by_user_and_organization(
                 user_id,
                 organization_id,
             )
 
             # 4. Validate membership
+            if membership is None:
+                raise InvalidOrganizationContextError(
+                    "Organization access is unavailable."
+                )
+
+            # 5. Validate membership ownership
             if (
-                membership is None
-                or membership.user_id != user_id
+                membership.user_id != user_id
                 or membership.organization_id != organization_id
-                or membership.status != "active"
             ):
                 raise InvalidOrganizationContextError(
                     "Organization access is unavailable."
                 )
 
-            # 5. Return validated organization context
+            # 6. Validate membership status
+            if membership.status != "active":
+                raise InvalidOrganizationContextError(
+                    "Organization access is unavailable."
+                )
+
+            # 7. Return validated organization context
             return OrganizationContext(
                 user_id=user.id,
                 organization_id=organization.id,

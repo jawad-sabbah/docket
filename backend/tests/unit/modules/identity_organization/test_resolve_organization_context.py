@@ -20,6 +20,10 @@ from app.modules.identity_organization.domain.value_objects.organization_context
     OrganizationContext,
 )
 
+# --------------------------------------------------
+# FAKE REPOSITORIES
+# --------------------------------------------------
+
 
 class FakeLookupRepository:
     def __init__(self, result):
@@ -36,7 +40,11 @@ class FakeMembershipRepository:
         self.membership = membership
         self.looked_up_ids = []
 
-    def get_by_user_and_organization(self, user_id, organization_id):
+    def get_by_user_and_organization(
+        self,
+        user_id,
+        organization_id,
+    ):
         self.looked_up_ids.append((user_id, organization_id))
         return self.membership
 
@@ -60,6 +68,11 @@ class FakeUnitOfWork:
         self.commit_calls += 1
 
 
+# --------------------------------------------------
+# TEST HELPERS
+# --------------------------------------------------
+
+
 def create_membership(
     user_id,
     organization_id,
@@ -79,11 +92,7 @@ def create_membership(
     )
 
 
-def create_setup(
-    user=object(),
-    organization=object(),
-    membership=None,
-):
+def create_setup(user, organization, membership):
 
     uow = FakeUnitOfWork(
         user=user,
@@ -96,6 +105,11 @@ def create_setup(
     )
 
     return use_case, uow
+
+
+# --------------------------------------------------
+# TEST 1: SUCCESSFUL CONTEXT RESOLUTION
+# --------------------------------------------------
 
 
 def test_resolve_organization_context_success():
@@ -132,6 +146,11 @@ def test_resolve_organization_context_success():
     assert uow.commit_calls == 0
 
 
+# --------------------------------------------------
+# TEST 2: REJECT MISSING USER
+# --------------------------------------------------
+
+
 def test_reject_missing_user():
 
     user_id = uuid4()
@@ -139,37 +158,7 @@ def test_reject_missing_user():
 
     use_case, _ = create_setup(
         user=None,
-    )
-
-    with pytest.raises(InvalidOrganizationContextError):
-        use_case.execute(
-            user_id=user_id,
-            organization_id=organization_id,
-        )
-
-
-def test_reject_missing_organization():
-
-    user_id = uuid4()
-    organization_id = uuid4()
-
-    use_case, _ = create_setup(
-        organization=None,
-    )
-
-    with pytest.raises(InvalidOrganizationContextError):
-        use_case.execute(
-            user_id=user_id,
-            organization_id=organization_id,
-        )
-
-
-def test_reject_missing_membership():
-
-    user_id = uuid4()
-    organization_id = uuid4()
-
-    use_case, _ = create_setup(
+        organization=SimpleNamespace(id=organization_id),
         membership=None,
     )
 
@@ -178,6 +167,57 @@ def test_reject_missing_membership():
             user_id=user_id,
             organization_id=organization_id,
         )
+
+
+# --------------------------------------------------
+# TEST 3: REJECT MISSING ORGANIZATION
+# --------------------------------------------------
+
+
+def test_reject_missing_organization():
+
+    user_id = uuid4()
+    organization_id = uuid4()
+
+    use_case, _ = create_setup(
+        user=SimpleNamespace(id=user_id),
+        organization=None,
+        membership=None,
+    )
+
+    with pytest.raises(InvalidOrganizationContextError):
+        use_case.execute(
+            user_id=user_id,
+            organization_id=organization_id,
+        )
+
+
+# --------------------------------------------------
+# TEST 4: REJECT MISSING MEMBERSHIP
+# --------------------------------------------------
+
+
+def test_reject_missing_membership():
+
+    user_id = uuid4()
+    organization_id = uuid4()
+
+    use_case, _ = create_setup(
+        user=SimpleNamespace(id=user_id),
+        organization=SimpleNamespace(id=organization_id),
+        membership=None,
+    )
+
+    with pytest.raises(InvalidOrganizationContextError):
+        use_case.execute(
+            user_id=user_id,
+            organization_id=organization_id,
+        )
+
+
+# --------------------------------------------------
+# TEST 5: REJECT INACTIVE MEMBERSHIP
+# --------------------------------------------------
 
 
 def test_reject_inactive_membership():
@@ -192,6 +232,64 @@ def test_reject_inactive_membership():
     )
 
     use_case, _ = create_setup(
+        user=SimpleNamespace(id=user_id),
+        organization=SimpleNamespace(id=organization_id),
+        membership=membership,
+    )
+
+    with pytest.raises(InvalidOrganizationContextError):
+        use_case.execute(
+            user_id=user_id,
+            organization_id=organization_id,
+        )
+
+
+# --------------------------------------------------
+# TEST 6: REJECT MEMBERSHIP BELONGING TO ANOTHER USER
+# --------------------------------------------------
+
+
+def test_reject_membership_belonging_to_another_user():
+
+    user_id = uuid4()
+    organization_id = uuid4()
+
+    membership = create_membership(
+        uuid4(),
+        organization_id,
+    )
+
+    use_case, _ = create_setup(
+        user=SimpleNamespace(id=user_id),
+        organization=SimpleNamespace(id=organization_id),
+        membership=membership,
+    )
+
+    with pytest.raises(InvalidOrganizationContextError):
+        use_case.execute(
+            user_id=user_id,
+            organization_id=organization_id,
+        )
+
+
+# --------------------------------------------------
+# TEST 7: REJECT MEMBERSHIP BELONGING TO ANOTHER ORGANIZATION
+# --------------------------------------------------
+
+
+def test_reject_membership_belonging_to_another_organization():
+
+    user_id = uuid4()
+    organization_id = uuid4()
+
+    membership = create_membership(
+        user_id,
+        uuid4(),
+    )
+
+    use_case, _ = create_setup(
+        user=SimpleNamespace(id=user_id),
+        organization=SimpleNamespace(id=organization_id),
         membership=membership,
     )
 
