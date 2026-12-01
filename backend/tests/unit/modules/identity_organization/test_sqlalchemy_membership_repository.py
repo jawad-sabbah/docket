@@ -166,8 +166,8 @@ def test_save_membership(db_session):
     )
 
 
-# TEST 2: Get membership by ID
-def test_get_membership_by_id(db_session):
+# TEST 2: Get membership by ID within an organization
+def test_get_membership_by_id_for_organization(db_session):
 
     repository = SQLAlchemyMembershipRepository(db_session)
 
@@ -183,7 +183,10 @@ def test_get_membership_by_id(db_session):
 
     repository.save(membership)
 
-    result = repository.get_by_id(membership.id)
+    result = repository.get_by_id_for_organization(
+        membership_id=membership.id,
+        organization_id=organization_id,
+    )
 
     assert result is not None
 
@@ -196,45 +199,51 @@ def test_get_membership_by_id(db_session):
     assert result.status == "active"
 
 
-# TEST 3: Membership not found by ID
-def test_get_membership_by_id_not_found(db_session):
+# TEST 3: Membership not found within organization
+def test_get_membership_by_id_for_organization_not_found(
+    db_session,
+):
 
     repository = SQLAlchemyMembershipRepository(db_session)
 
-    result = repository.get_by_id(uuid4())
+    result = repository.get_by_id_for_organization(
+        membership_id=uuid4(),
+        organization_id=uuid4(),
+    )
 
     assert result is None
 
 
-# TEST 4: Get membership by user and organization
-def test_get_by_user_and_organization(db_session):
+# TEST 4: Cannot retrieve another organization's membership
+def test_get_membership_by_id_for_wrong_organization(
+    db_session,
+):
 
     repository = SQLAlchemyMembershipRepository(db_session)
 
     user_id = create_database_user(db_session)
 
-    organization_id = create_database_organization(db_session)
+    organization_a = create_database_organization(db_session)
+
+    organization_b = create_database_organization(db_session)
 
     membership = create_membership(
         user_id,
-        organization_id,
-        MembershipRole.ADMINISTRATOR,
+        organization_b,
+        MembershipRole.EDITOR,
     )
 
     repository.save(membership)
 
-    result = repository.get_by_user_and_organization(
-        user_id=user_id,
-        organization_id=organization_id,
+    # Attempt to retrieve Organization B's membership
+    # while operating within Organization A.
+
+    result = repository.get_by_id_for_organization(
+        membership_id=membership.id,
+        organization_id=organization_a,
     )
 
-    assert result is not None
-
-    assert result.id == membership.id
-    assert result.user_id == user_id
-    assert result.organization_id == organization_id
-
-    assert result.role == MembershipRole.ADMINISTRATOR
+    assert result is None
 
 
 # TEST 5: Membership not found by user and organization

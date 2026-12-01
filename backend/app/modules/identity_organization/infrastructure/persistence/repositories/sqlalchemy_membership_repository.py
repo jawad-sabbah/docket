@@ -53,13 +53,17 @@ class SQLAlchemyMembershipRepository:
         self._session.add(membership_model)
         self._session.flush()
 
-    # 2. Get membership by ID
-    def get_by_id(
+    # 2. Get membership by ID within an organization
+    def get_by_id_for_organization(
         self,
         membership_id: UUID,
+        organization_id: UUID,
     ) -> DomainMembership | None:
 
-        statement = select(MembershipModel).where(MembershipModel.id == membership_id)
+        statement = select(MembershipModel).where(
+            MembershipModel.id == membership_id,
+            MembershipModel.organization_id == organization_id,
+        )
 
         membership_model = self._session.scalar(statement)
 

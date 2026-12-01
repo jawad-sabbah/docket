@@ -20,7 +20,7 @@ class MembershipRepository(Protocol):
     # Check whether a user belongs to an organization
     def get_by_user_and_organization(
         self,
-        user_id: UUID,
+        membership_id: UUID,
         organization_id: UUID,
     ) -> Membership | None: ...
 
