@@ -378,3 +378,137 @@ def test_duplicate_user_organization_membership_rejected(
 
     with pytest.raises(IntegrityError):
         repository.save(membership_two)
+
+
+# TEST 10: Get all memberships belonging to one organization
+def test_get_all_by_organization(db_session):
+
+    repository = SQLAlchemyMembershipRepository(db_session)
+
+    user_one = create_database_user(db_session)
+    user_two = create_database_user(db_session)
+    user_three = create_database_user(db_session)
+
+    organization_a = create_database_organization(db_session)
+    organization_b = create_database_organization(db_session)
+
+    membership_a1 = create_membership(
+        user_one,
+        organization_a,
+        MembershipRole.OWNER,
+    )
+
+    membership_a2 = create_membership(
+        user_two,
+        organization_a,
+        MembershipRole.EDITOR,
+    )
+
+    membership_b1 = create_membership(
+        user_three,
+        organization_b,
+        MembershipRole.VIEWER,
+    )
+
+    repository.save(membership_a1)
+    repository.save(membership_a2)
+    repository.save(membership_b1)
+
+    result = repository.get_all_by_organization(organization_a)
+
+    assert len(result) == 2
+
+    assert {membership.id for membership in result} == {
+        membership_a1.id,
+        membership_a2.id,
+    }
+
+    assert all(membership.organization_id == organization_a for membership in result)
+
+
+# TEST 11: Organization with no memberships returns empty list
+def test_get_all_by_organization_empty(db_session):
+
+    repository = SQLAlchemyMembershipRepository(db_session)
+
+    organization_id = create_database_organization(db_session)
+
+    result = repository.get_all_by_organization(organization_id)
+
+    assert result == []
+
+
+# TEST 12: Count memberships within one organization
+def test_count_by_organization(db_session):
+
+    repository = SQLAlchemyMembershipRepository(db_session)
+
+    user_one = create_database_user(db_session)
+    user_two = create_database_user(db_session)
+    user_three = create_database_user(db_session)
+
+    organization_a = create_database_organization(db_session)
+    organization_b = create_database_organization(db_session)
+
+    repository.save(
+        create_membership(
+            user_one,
+            organization_a,
+            MembershipRole.OWNER,
+        )
+    )
+
+    repository.save(
+        create_membership(
+            user_two,
+            organization_a,
+            MembershipRole.EDITOR,
+        )
+    )
+
+    repository.save(
+        create_membership(
+            user_three,
+            organization_b,
+            MembershipRole.VIEWER,
+        )
+    )
+
+    result = repository.count_by_organization(organization_a)
+
+    assert result == 2
+
+
+# TEST 13: Organization with no memberships has count zero
+def test_count_by_organization_empty(db_session):
+
+    repository = SQLAlchemyMembershipRepository(db_session)
+
+    organization_id = create_database_organization(db_session)
+
+    result = repository.count_by_organization(organization_id)
+
+    assert result == 0
+
+
+# TEST 14: Membership counts are isolated between organizations
+def test_count_by_organization_isolated(db_session):
+
+    repository = SQLAlchemyMembershipRepository(db_session)
+
+    user_one = create_database_user(db_session)
+    user_two = create_database_user(db_session)
+
+    organization_a = create_database_organization(db_session)
+    organization_b = create_database_organization(db_session)
+
+    repository.save(create_membership(user_one, organization_a))
+
+    repository.save(create_membership(user_two, organization_b))
+
+    count_a = repository.count_by_organization(organization_a)
+
+    count_b = repository.count_by_organization(organization_b)
+
+    assert count_a == 1
+    assert count_b == 1
