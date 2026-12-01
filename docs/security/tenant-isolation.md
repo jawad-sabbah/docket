@@ -77,3 +77,50 @@ unscoped repository access should be introduced.
 - DOC-23: Centralized RBAC Authorization.
 - DOC-24: Tenant Isolation.
 - DOC-30: Resource-Level Authorization.
+
+
+
+## 10. Cross-Organization Relationship Integrity
+
+Organization-owned records must not reference records
+belonging to another organization.
+
+For future tenant-owned entities, database relationships
+should include organization_id as part of the foreign key.
+
+Example:
+
+A document belongs to an organization.
+
+A related record references that document.
+
+The relationship must validate both:
+
+- document_id
+- organization_id
+
+The parent table should expose a unique constraint
+on (id, organization_id).
+
+The child table should use a composite foreign key:
+
+ForeignKeyConstraint(
+    ["document_id", "organization_id"],
+    ["document.id", "document.organization_id"],
+)
+
+This ensures that the referenced document belongs
+to the same organization as the child record.
+
+Application-level validation must also be performed.
+
+Database constraints provide an additional integrity
+boundary rather than replacing application validation.
+
+Current scope:
+The existing identity schema contains global users,
+organizations, and memberships. It does not yet contain
+tenant-owned document or invoice relationships.
+
+Composite tenant foreign keys will be introduced when
+those resource models are implemented.
