@@ -69,6 +69,9 @@ from app.modules.identity_organization.infrastructure.persistence.models.user_mo
 from app.modules.identity_organization.infrastructure.persistence.sqlalchemy_unit_of_work import (
     SQLAlchemyUnitOfWork,
 )
+from app.modules.identity_organization.application.exceptions import (
+    InvalidAccessTokenError,
+)
 from app.modules.identity_organization.presentation.api.dependencies import (
     get_authenticate_user,
     get_current_user,
@@ -126,14 +129,19 @@ def db_session_factory():
 
 
 class FakeAuthenticateUser:
-    def __init__(self, user_id):
+
+    def __init__(self, user_id=None, error=None):
 
         self.user_id = user_id
+        self.error = error
         self.calls = 0
 
     def execute(self, data):
 
         self.calls += 1
+
+        if self.error is not None:
+            raise self.error
 
         return AuthenticateUserOutput(
             user_id=self.user_id,
@@ -141,7 +149,6 @@ class FakeAuthenticateUser:
             full_name="Test User",
             email="test@example.com",
         )
-
 
 def authenticate_user(test_app, user_id):
 
@@ -737,23 +744,34 @@ def test_inactive_membership_cannot_access_organization(
     assert response.json()["detail"] == ("Organization access denied.")
 
 
+
+
 # ============================================================
 # TEST 9: UNAUTHENTICATED USER CANNOT ACCESS TENANT DATA
 # ============================================================
 
-
 def test_unauthenticated_user_cannot_access_tenant_data(
     client,
-    multi_organization_data,
+    test_app,
 ):
+
+    fake_auth = FakeAuthenticateUser(
+        error=InvalidAccessTokenError(
+            "Authentication required."
+        )
+    )
+
+    test_app.dependency_overrides[
+        get_authenticate_user
+    ] = lambda: fake_auth
 
     response = client.get(
         "/test/tenant/memberships",
         headers={
-            "X-Organization-ID": str(multi_organization_data["organization_a"]),
+            "X-Organization-ID": str(uuid4()),
         },
     )
 
     assert response.status_code == 401
 
-    assert response.json()["detail"] == ("Authentication required.")
+    assert fake_auth.calls == 0
