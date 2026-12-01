@@ -1,4 +1,6 @@
-from fastapi import Depends, HTTPException, status
+from uuid import UUID
+
+from fastapi import Depends, Header, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app.core.config import settings
@@ -8,6 +10,7 @@ from app.modules.identity_organization.application.dto.auth_dto import (
 )
 from app.modules.identity_organization.application.exceptions import (
     InvalidAccessTokenError,
+    InvalidOrganizationContextError,
 )
 from app.modules.identity_organization.application.interfaces.email_sender import (
     EmailSender,
@@ -45,6 +48,9 @@ from app.modules.identity_organization.application.use_cases.resend_verification
 from app.modules.identity_organization.application.use_cases.reset_password import (
     ResetPassword,
 )
+from app.modules.identity_organization.application.use_cases.resolve_organization_context import (
+    ResolveOrganizationContext,
+)
 from app.modules.identity_organization.application.use_cases.validate_password_reset_token import (
     ValidatePasswordResetToken,
 )
@@ -57,6 +63,9 @@ from app.modules.identity_organization.domain.exceptions import (
 )
 from app.modules.identity_organization.domain.services.password_policy import (
     PasswordPolicy,
+)
+from app.modules.identity_organization.domain.value_objects.organization_context import (
+    OrganizationContext,
 )
 from app.modules.identity_organization.infrastructure.email.resend_email_sender import (
     ResendEmailSender,
@@ -387,3 +396,32 @@ def get_create_organization() -> CreateOrganization:
     return CreateOrganization(
         unit_of_work_factory=SQLAlchemyUnitOfWork,
     )
+
+
+def get_resolve_organization_context() -> ResolveOrganizationContext:
+
+    return ResolveOrganizationContext(
+        unit_of_work_factory=SQLAlchemyUnitOfWork,
+    )
+
+
+def get_organization_context(
+    organization_id: UUID = Header(
+        ...,
+        alias="X-Organization-ID",
+    ),
+    current_user: AuthenticateUserOutput = Depends(get_current_user),
+    use_case: ResolveOrganizationContext = Depends(get_resolve_organization_context),
+) -> OrganizationContext:
+
+    try:
+        return use_case.execute(
+            user_id=current_user.user_id,
+            organization_id=organization_id,
+        )
+
+    except InvalidOrganizationContextError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Organization access denied.",
+        ) from exc

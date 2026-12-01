@@ -16,3 +16,7 @@ class InvalidPasswordResetTokenError(Exception):
 
 class OrganizationSlugUnavailableError(Exception):
     pass
+
+
+class InvalidOrganizationContextError(Exception):
+    pass
