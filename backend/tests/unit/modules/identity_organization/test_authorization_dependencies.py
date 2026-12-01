@@ -22,13 +22,12 @@ from app.modules.identity_organization.presentation.api import (
     authorization_dependencies,
 )
 
-
 # --------------------------------------------------
 # FAKE CHECK PERMISSION USE CASE
 # --------------------------------------------------
 
-class FakeCheckPermission:
 
+class FakeCheckPermission:
     def __init__(self, result):
 
         self.result = result
@@ -51,6 +50,7 @@ class FakeCheckPermission:
 # TEST HELPERS
 # --------------------------------------------------
 
+
 def create_context(role=MembershipRole.EDITOR):
 
     return OrganizationContext(
@@ -65,11 +65,10 @@ def create_context(role=MembershipRole.EDITOR):
 # TEST 1: AUTHORIZATION SERVICE PROVIDER
 # --------------------------------------------------
 
+
 def test_get_authorization_service():
 
-    service = (
-        authorization_dependencies.get_authorization_service()
-    )
+    service = authorization_dependencies.get_authorization_service()
 
     assert isinstance(service, AuthorizationService)
 
@@ -78,14 +77,13 @@ def test_get_authorization_service():
 # TEST 2: CHECK PERMISSION PROVIDER
 # --------------------------------------------------
 
+
 def test_get_check_permission():
 
     service = AuthorizationService()
 
-    use_case = (
-        authorization_dependencies.get_check_permission(
-            authorization_service=service,
-        )
+    use_case = authorization_dependencies.get_check_permission(
+        authorization_service=service,
     )
 
     assert isinstance(use_case, CheckPermission)
@@ -97,12 +95,11 @@ def test_get_check_permission():
 # TEST 3: PERMISSION DEPENDENCY CREATION
 # --------------------------------------------------
 
+
 def test_require_permission_returns_dependency():
 
-    dependency = (
-        authorization_dependencies.require_permission(
-            Permission.VERIFY_INVOICE
-        )
+    dependency = authorization_dependencies.require_permission(
+        Permission.VERIFY_INVOICE
     )
 
     assert callable(dependency)
@@ -112,6 +109,7 @@ def test_require_permission_returns_dependency():
 # TEST 4: ALLOW AUTHORIZED USER
 # --------------------------------------------------
 
+
 def test_require_permission_allows_access():
 
     context = create_context(MembershipRole.EDITOR)
@@ -120,10 +118,8 @@ def test_require_permission_allows_access():
         result=True,
     )
 
-    dependency = (
-        authorization_dependencies.require_permission(
-            Permission.VERIFY_INVOICE
-        )
+    dependency = authorization_dependencies.require_permission(
+        Permission.VERIFY_INVOICE
     )
 
     result = dependency(
@@ -140,6 +136,7 @@ def test_require_permission_allows_access():
 # TEST 5: DENY UNAUTHORIZED USER
 # --------------------------------------------------
 
+
 def test_require_permission_denies_access():
 
     context = create_context(MembershipRole.VIEWER)
@@ -148,14 +145,11 @@ def test_require_permission_denies_access():
         result=False,
     )
 
-    dependency = (
-        authorization_dependencies.require_permission(
-            Permission.VERIFY_INVOICE
-        )
+    dependency = authorization_dependencies.require_permission(
+        Permission.VERIFY_INVOICE
     )
 
     with pytest.raises(HTTPException) as exc_info:
-
         dependency(
             context=context,
             use_case=fake_use_case,
@@ -163,9 +157,7 @@ def test_require_permission_denies_access():
 
     assert exc_info.value.status_code == 403
 
-    assert exc_info.value.detail == (
-        "Insufficient permissions."
-    )
+    assert exc_info.value.detail == ("Insufficient permissions.")
 
     assert fake_use_case.calls == 1
 
@@ -173,6 +165,7 @@ def test_require_permission_denies_access():
 # --------------------------------------------------
 # TEST 6: CORRECT CONTEXT IS PASSED
 # --------------------------------------------------
+
 
 def test_require_permission_passes_correct_context():
 
@@ -182,10 +175,8 @@ def test_require_permission_passes_correct_context():
         result=True,
     )
 
-    dependency = (
-        authorization_dependencies.require_permission(
-            Permission.UPDATE_DOCUMENT
-        )
+    dependency = authorization_dependencies.require_permission(
+        Permission.UPDATE_DOCUMENT
     )
 
     dependency(
@@ -200,6 +191,7 @@ def test_require_permission_passes_correct_context():
 # TEST 7: CORRECT PERMISSION IS PASSED
 # --------------------------------------------------
 
+
 def test_require_permission_passes_correct_permission():
 
     context = create_context()
@@ -208,10 +200,8 @@ def test_require_permission_passes_correct_permission():
         result=True,
     )
 
-    dependency = (
-        authorization_dependencies.require_permission(
-            Permission.VERIFY_INVOICE
-        )
+    dependency = authorization_dependencies.require_permission(
+        Permission.VERIFY_INVOICE
     )
 
     dependency(
@@ -219,10 +209,7 @@ def test_require_permission_passes_correct_permission():
         use_case=fake_use_case,
     )
 
-    assert (
-        fake_use_case.received_permission
-        == Permission.VERIFY_INVOICE
-    )
+    assert fake_use_case.received_permission == Permission.VERIFY_INVOICE
 
 
 # --------------------------------------------------
@@ -238,14 +225,9 @@ def test_require_permission_denies_unknown_permission():
         authorization_service=AuthorizationService(),
     )
 
-    dependency = (
-        authorization_dependencies.require_permission(
-            "invoice.delete"
-        )
-    )
+    dependency = authorization_dependencies.require_permission("invoice.delete")
 
     with pytest.raises(HTTPException) as exc_info:
-
         dependency(
             context=context,
             use_case=use_case,

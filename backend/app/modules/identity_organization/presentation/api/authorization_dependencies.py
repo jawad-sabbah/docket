@@ -27,9 +27,7 @@ def get_authorization_service() -> AuthorizationService:
 
 
 def get_check_permission(
-    authorization_service: AuthorizationService = Depends(
-        get_authorization_service
-    ),
+    authorization_service: AuthorizationService = Depends(get_authorization_service),
 ) -> CheckPermission:
     """
     Provide the application use case responsible for permission checks.
@@ -54,12 +52,8 @@ def require_permission(
     """
 
     def permission_dependency(
-        context: OrganizationContext = Depends(
-            get_organization_context
-        ),
-        use_case: CheckPermission = Depends(
-            get_check_permission
-        ),
+        context: OrganizationContext = Depends(get_organization_context),
+        use_case: CheckPermission = Depends(get_check_permission),
     ) -> None:
 
         allowed = use_case.execute(
