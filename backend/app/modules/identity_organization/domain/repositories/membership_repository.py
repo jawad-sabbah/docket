@@ -12,20 +12,29 @@ class MembershipRepository(Protocol):
         membership: Membership,
     ) -> None: ...
 
-    def get_by_id(
+    def get_by_id_for_organization(
         self,
         membership_id: UUID,
+        organization_id: UUID,
     ) -> Membership | None: ...
 
-    # Check whether a user belongs to an organization
     def get_by_user_and_organization(
         self,
         user_id: UUID,
         organization_id: UUID,
     ) -> Membership | None: ...
 
-    # Retrieve all memberships belonging to a user
     def get_all_by_user(
         self,
         user_id: UUID,
     ) -> list[Membership]: ...
+
+    def get_all_by_organization(
+        self,
+        organization_id: UUID,
+    ) -> list[Membership]: ...
+
+    def count_by_organization(
+        self,
+        organization_id: UUID,
+    ) -> int: ...

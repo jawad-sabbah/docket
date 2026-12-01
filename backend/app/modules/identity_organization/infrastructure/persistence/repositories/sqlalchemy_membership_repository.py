@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.modules.identity_organization.domain.entities.membership import (
@@ -53,13 +53,17 @@ class SQLAlchemyMembershipRepository:
         self._session.add(membership_model)
         self._session.flush()
 
-    # 2. Get membership by ID
-    def get_by_id(
+    # 2. Get membership by ID within an organization
+    def get_by_id_for_organization(
         self,
         membership_id: UUID,
+        organization_id: UUID,
     ) -> DomainMembership | None:
 
-        statement = select(MembershipModel).where(MembershipModel.id == membership_id)
+        statement = select(MembershipModel).where(
+            MembershipModel.id == membership_id,
+            MembershipModel.organization_id == organization_id,
+        )
 
         membership_model = self._session.scalar(statement)
 
@@ -107,3 +111,38 @@ class SQLAlchemyMembershipRepository:
         return [
             self._to_domain(membership_model) for membership_model in membership_models
         ]
+
+    # 5. Get all memberships within an organization
+    def get_all_by_organization(
+        self,
+        organization_id: UUID,
+    ) -> list[DomainMembership]:
+
+        statement = (
+            select(MembershipModel)
+            .where(MembershipModel.organization_id == organization_id)
+            .order_by(
+                MembershipModel.created_at,
+                MembershipModel.id,
+            )
+        )
+
+        membership_models = self._session.scalars(statement).all()
+
+        return [
+            self._to_domain(membership_model) for membership_model in membership_models
+        ]
+
+    # 6. Count memberships within an organization
+    def count_by_organization(
+        self,
+        organization_id: UUID,
+    ) -> int:
+
+        statement = (
+            select(func.count())
+            .select_from(MembershipModel)
+            .where(MembershipModel.organization_id == organization_id)
+        )
+
+        return self._session.scalar(statement) or 0

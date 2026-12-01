@@ -403,3 +403,30 @@ def test_create_organization_response_contains_only_public_fields(
     assert "user_id" not in body
     assert "password" not in body
     assert "password_hash" not in body
+
+
+# =========================================================
+# TEST 14: CLIENT CANNOT PROVIDE ORGANIZATION ID
+# =========================================================
+
+
+def test_create_organization_rejects_organization_id(client):
+
+    fake_use_case = FakeCreateOrganization()
+
+    override_create_organization(fake_use_case)
+
+    response = client.post(
+        "/api/v1/organizations",
+        json={
+            "name": "Acme Corporation",
+            "organization_id": str(uuid4()),
+        },
+    )
+
+    assert response.status_code == 422
+
+    # The application use case must not execute
+    # when the client supplies an organization ID.
+
+    assert fake_use_case.calls == 0
