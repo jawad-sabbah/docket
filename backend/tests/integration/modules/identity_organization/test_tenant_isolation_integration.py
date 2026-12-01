@@ -48,6 +48,9 @@ from app.infrastructure.database.base import Base
 from app.modules.identity_organization.application.dto.auth_dto import (
     AuthenticateUserOutput,
 )
+from app.modules.identity_organization.application.exceptions import (
+    InvalidAccessTokenError,
+)
 from app.modules.identity_organization.application.use_cases.resolve_organization_context import (
     ResolveOrganizationContext,
 )
@@ -68,9 +71,6 @@ from app.modules.identity_organization.infrastructure.persistence.models.user_mo
 )
 from app.modules.identity_organization.infrastructure.persistence.sqlalchemy_unit_of_work import (
     SQLAlchemyUnitOfWork,
-)
-from app.modules.identity_organization.application.exceptions import (
-    InvalidAccessTokenError,
 )
 from app.modules.identity_organization.presentation.api.dependencies import (
     get_authenticate_user,
@@ -129,7 +129,6 @@ def db_session_factory():
 
 
 class FakeAuthenticateUser:
-
     def __init__(self, user_id=None, error=None):
 
         self.user_id = user_id
@@ -149,6 +148,7 @@ class FakeAuthenticateUser:
             full_name="Test User",
             email="test@example.com",
         )
+
 
 def authenticate_user(test_app, user_id):
 
@@ -744,11 +744,10 @@ def test_inactive_membership_cannot_access_organization(
     assert response.json()["detail"] == ("Organization access denied.")
 
 
-
-
 # ============================================================
 # TEST 9: UNAUTHENTICATED USER CANNOT ACCESS TENANT DATA
 # ============================================================
+
 
 def test_unauthenticated_user_cannot_access_tenant_data(
     client,
@@ -756,14 +755,10 @@ def test_unauthenticated_user_cannot_access_tenant_data(
 ):
 
     fake_auth = FakeAuthenticateUser(
-        error=InvalidAccessTokenError(
-            "Authentication required."
-        )
+        error=InvalidAccessTokenError("Authentication required.")
     )
 
-    test_app.dependency_overrides[
-        get_authenticate_user
-    ] = lambda: fake_auth
+    test_app.dependency_overrides[get_authenticate_user] = lambda: fake_auth
 
     response = client.get(
         "/test/tenant/memberships",
