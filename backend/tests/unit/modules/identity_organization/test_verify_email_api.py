@@ -4,6 +4,9 @@ from uuid import uuid4
 import pytest
 from fastapi.testclient import TestClient
 
+from app.infrastructure.rate_limiting.redis_rate_limiter import (
+    RateLimitDecision,
+)
 from app.main import app
 from app.modules.identity_organization.application.dto.auth_dto import (
     VerifyEmailOutput,
@@ -14,6 +17,26 @@ from app.modules.identity_organization.domain.exceptions import (
 from app.modules.identity_organization.presentation.api.dependencies import (
     get_verify_email,
 )
+from app.modules.identity_organization.presentation.api.rate_limit import (
+    get_rate_limiter,
+)
+
+
+class AllowAllRateLimiter:
+    def consume(
+        self,
+        identifier,
+        *,
+        limit,
+        window_seconds,
+    ):
+
+        return RateLimitDecision(
+            allowed=True,
+            limit=limit,
+            remaining=limit - 1,
+            retry_after=0,
+        )
 
 
 class FakeVerifyEmail:
@@ -38,6 +61,9 @@ class FakeVerifyEmail:
 def client():
 
     app.dependency_overrides.clear()
+
+    # Use fake Redis rate limiter
+    app.dependency_overrides[get_rate_limiter] = lambda: AllowAllRateLimiter()
 
     with TestClient(app) as test_client:
         yield test_client
