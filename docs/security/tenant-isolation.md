@@ -124,3 +124,89 @@ tenant-owned document or invoice relationships.
 
 Composite tenant foreign keys will be introduced when
 those resource models are implemented.
+
+
+## 11. Background Operations Tenant Isolation
+
+### Purpose
+
+Ensure asynchronous operations cannot access or modify
+data belonging to an unauthorized organization.
+
+### 1. Job Payload
+
+Every organization-scoped background job must explicitly
+include:
+
+- organization_id
+- Resource identifier where applicable
+- Job type
+- Initiating user ID where applicable
+
+Organization IDs must originate from a validated
+OrganizationContext when the job is created.
+
+### 2. Organization Validation
+
+Before processing an organization-scoped job, the worker must:
+
+- Retrieve the organization using organization_id.
+- Verify that the organization exists.
+- Reject jobs referencing nonexistent organizations.
+- Never infer organization ownership from resource IDs alone.
+
+### 3. Resource Ownership Validation
+
+When a job processes an existing resource:
+
+- Retrieve the resource within the requested organization.
+- Verify that the resource belongs to that organization.
+- Reject mismatched organization/resource relationships.
+- Never process a resource using an unscoped lookup.
+
+### 4. Database Access
+
+- Every organization-owned query must include organization_id.
+- Newly created records must inherit organization_id
+  from the validated job context.
+- Related records must belong to the same organization.
+- Background workers must use their own database
+  sessions and Unit of Work.
+- Request-local database sessions and organization
+  contexts must not be reused by background workers.
+
+### 5. Authorization
+
+- Organization ownership must be validated independently
+  of the initiating HTTP request.
+- User-initiated operations must preserve the initiating
+  user ID where applicable.
+- Operations requiring user authorization must follow
+  the existing DOC-23 permission rules.
+- Resource-specific checks remain subject to DOC-30.
+
+### 6. Failure Handling
+
+- Invalid organization IDs must stop processing.
+- Resource ownership mismatches must stop processing.
+- Errors must not expose another organization's data.
+- Failed jobs must not partially modify another
+  organization's records.
+
+### 7. Current Project Status
+
+The current backend does not yet implement a background
+job queue or worker.
+
+These rules establish the required security contract
+for future asynchronous document and invoice processing.
+
+Actual worker integration and automated execution tests
+will be implemented when background processing is introduced.
+
+### Related Tickets
+
+- DOC-22: Organization Context Resolution
+- DOC-23: Centralized RBAC Authorization
+- DOC-24: Tenant Isolation
+- DOC-30: Resource-Level Authorization
