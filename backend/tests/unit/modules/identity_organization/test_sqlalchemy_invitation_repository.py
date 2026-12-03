@@ -2,51 +2,41 @@ from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 import pytest
-
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
 
 from app.infrastructure.database.base import Base
-
 from app.modules.identity_organization.domain.entities.invitation import (
     Invitation,
 )
-
 from app.modules.identity_organization.domain.value_objects.email_address import (
     EmailAddress,
 )
-
 from app.modules.identity_organization.domain.value_objects.invitation_status import (
     InvitationStatus,
 )
-
 from app.modules.identity_organization.domain.value_objects.membership_role import (
     MembershipRole,
 )
-
 from app.modules.identity_organization.infrastructure.persistence.models.invitation_model import (
     Invitation as InvitationModel,
 )
-
 from app.modules.identity_organization.infrastructure.persistence.models.membership_model import (
     Membership as MembershipModel,
 )
-
 from app.modules.identity_organization.infrastructure.persistence.models.organization_model import (
     Organization as OrganizationModel,
 )
-
 from app.modules.identity_organization.infrastructure.persistence.models.user_model import (
     User as UserModel,
 )
-
 from app.modules.identity_organization.infrastructure.persistence.repositories.sqlalchemy_invitation_repository import (
     SQLAlchemyInvitationRepository,
 )
 
 
-# Helper for date time 
+# Helper for date time
 def assert_same_utc_datetime(actual, expected):
 
     if actual.tzinfo is None:
@@ -58,6 +48,7 @@ def assert_same_utc_datetime(actual, expected):
 # ============================================================
 # DATABASE FIXTURE
 # ============================================================
+
 
 @pytest.fixture
 def db_session():
@@ -96,6 +87,7 @@ def db_session():
 # ============================================================
 # DATABASE HELPERS
 # ============================================================
+
 
 def create_database_user(session):
 
@@ -153,7 +145,6 @@ def create_database_membership(
     return membership.id
 
 
-
 def create_invitation(
     session,
     repository,
@@ -170,9 +161,7 @@ def create_invitation(
 
     created_at = created_at or now
 
-    expires_at = expires_at or (
-        created_at + timedelta(days=7)
-    )
+    expires_at = expires_at or (created_at + timedelta(days=7))
 
     user_id = create_database_user(session)
 
@@ -206,6 +195,7 @@ def create_invitation(
 # TEST 1: ADD INVITATION
 # ============================================================
 
+
 def test_add_invitation(db_session):
 
     repository = SQLAlchemyInvitationRepository(db_session)
@@ -232,6 +222,7 @@ def test_add_invitation(db_session):
 # TEST 2: GET INVITATION BY ID
 # ============================================================
 
+
 def test_get_invitation_by_id(db_session):
 
     repository = SQLAlchemyInvitationRepository(db_session)
@@ -247,14 +238,13 @@ def test_get_invitation_by_id(db_session):
     assert result.id == invitation.id
     assert result.organization_id == invitation.organization_id
     assert result.invited_email == invitation.invited_email
-    assert result.invited_by_membership_id == (
-        invitation.invited_by_membership_id
-    )
+    assert result.invited_by_membership_id == (invitation.invited_by_membership_id)
 
 
 # ============================================================
 # TEST 3: GET INVITATION BY ID NOT FOUND
 # ============================================================
+
 
 def test_get_invitation_by_id_not_found(db_session):
 
@@ -269,6 +259,7 @@ def test_get_invitation_by_id_not_found(db_session):
 # TEST 4: GET INVITATION BY ID FOR UPDATE
 # ============================================================
 
+
 def test_get_invitation_by_id_for_update(db_session):
 
     repository = SQLAlchemyInvitationRepository(db_session)
@@ -278,9 +269,7 @@ def test_get_invitation_by_id_for_update(db_session):
         repository,
     )
 
-    result = repository.get_by_id_for_update(
-        invitation.id
-    )
+    result = repository.get_by_id_for_update(invitation.id)
 
     assert result is not None
     assert result.id == invitation.id
@@ -289,6 +278,7 @@ def test_get_invitation_by_id_for_update(db_session):
 # ============================================================
 # TEST 5: GET INVITATION BY TOKEN HASH
 # ============================================================
+
 
 def test_get_invitation_by_token_hash(db_session):
 
@@ -300,9 +290,7 @@ def test_get_invitation_by_token_hash(db_session):
         token_hash="a" * 64,
     )
 
-    result = repository.get_by_token_hash(
-        invitation.token_hash
-    )
+    result = repository.get_by_token_hash(invitation.token_hash)
 
     assert result is not None
     assert result.id == invitation.id
@@ -312,13 +300,12 @@ def test_get_invitation_by_token_hash(db_session):
 # TEST 6: INVALID TOKEN HASH RETURNS NONE
 # ============================================================
 
+
 def test_get_invitation_by_invalid_token_hash(db_session):
 
     repository = SQLAlchemyInvitationRepository(db_session)
 
-    result = repository.get_by_token_hash(
-        "invalid-token-hash"
-    )
+    result = repository.get_by_token_hash("invalid-token-hash")
 
     assert result is None
 
@@ -326,6 +313,7 @@ def test_get_invitation_by_invalid_token_hash(db_session):
 # ============================================================
 # TEST 7: GET INVITATION BY TOKEN HASH FOR UPDATE
 # ============================================================
+
 
 def test_get_invitation_by_token_hash_for_update(db_session):
 
@@ -337,9 +325,7 @@ def test_get_invitation_by_token_hash_for_update(db_session):
         token_hash="b" * 64,
     )
 
-    result = repository.get_by_token_hash_for_update(
-        invitation.token_hash
-    )
+    result = repository.get_by_token_hash_for_update(invitation.token_hash)
 
     assert result is not None
     assert result.id == invitation.id
@@ -348,6 +334,7 @@ def test_get_invitation_by_token_hash_for_update(db_session):
 # ============================================================
 # TEST 8: GET PENDING INVITATION BY EMAIL AND ORGANIZATION
 # ============================================================
+
 
 def test_get_pending_by_email_and_organization(db_session):
 
@@ -372,6 +359,7 @@ def test_get_pending_by_email_and_organization(db_session):
 # ============================================================
 # TEST 9: OTHER ORGANIZATION INVITATIONS ARE EXCLUDED
 # ============================================================
+
 
 def test_pending_invitations_are_organization_scoped(db_session):
 
@@ -399,10 +387,10 @@ def test_pending_invitations_are_organization_scoped(db_session):
     assert result[0].id == first.id
 
 
-
 # ============================================================
 # TEST 10: EXPIRED INVITATIONS ARE EXCLUDED
 # ============================================================
+
 
 def test_pending_query_excludes_expired_invitations(db_session):
 
@@ -428,10 +416,10 @@ def test_pending_query_excludes_expired_invitations(db_session):
     assert result == []
 
 
-
 # ============================================================
 # TEST 11: NON-PENDING INVITATIONS ARE EXCLUDED
 # ============================================================
+
 
 @pytest.mark.parametrize(
     "status",
@@ -467,6 +455,7 @@ def test_pending_query_excludes_non_pending_invitations(
 # TEST 12: UPDATE INVITATION
 # ============================================================
 
+
 def test_update_invitation(db_session):
 
     repository = SQLAlchemyInvitationRepository(db_session)
@@ -499,12 +488,13 @@ def test_update_invitation(db_session):
     assert_same_utc_datetime(
         result.updated_at,
         now,
-)
+    )
 
 
 # ============================================================
 # TEST 13: UPDATE NONEXISTENT INVITATION
 # ============================================================
+
 
 def test_update_nonexistent_invitation(db_session):
 
@@ -529,5 +519,4 @@ def test_update_nonexistent_invitation(db_session):
         LookupError,
         match="Invitation not found.",
     ):
-
         repository.update(invitation)
