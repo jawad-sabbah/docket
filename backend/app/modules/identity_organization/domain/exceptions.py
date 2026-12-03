@@ -64,3 +64,7 @@ class InvitationNotExpiredError(InvitationError):
 
 class InvitationExpiredError(InvitationError):
     pass
+
+
+class InvalidInvitationTokenError(InvitationError):
+    pass
