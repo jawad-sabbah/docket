@@ -189,6 +189,28 @@ class SQLAlchemyInvitationRepository:
 
         return [self._to_domain(model) for model in models]
 
+    def get_by_id_for_organization_for_update(
+        self,
+        invitation_id: UUID,
+        organization_id: UUID,
+    ) -> DomainInvitation | None:
+
+        statement = (
+            select(InvitationModel)
+            .where(
+                InvitationModel.id == invitation_id,
+                InvitationModel.organization_id == organization_id,
+            )
+            .with_for_update()
+        )
+
+        model = self._session.scalar(statement)
+
+        if model is None:
+            return None
+
+        return self._to_domain(model)
+
     # --------------------------------------------------------
     # 7. Update an existing invitation
     # --------------------------------------------------------

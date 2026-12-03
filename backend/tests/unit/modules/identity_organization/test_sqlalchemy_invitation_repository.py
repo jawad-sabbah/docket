@@ -520,3 +520,68 @@ def test_update_nonexistent_invitation(db_session):
         match="Invitation not found.",
     ):
         repository.update(invitation)
+
+
+# ============================================================
+# TEST 14: GET INVITATION BY ID WITHIN ORGANIZATION FOR UPDATE
+# ============================================================
+
+
+def test_get_by_id_for_organization_for_update(db_session):
+
+    repository = SQLAlchemyInvitationRepository(db_session)
+
+    invitation = create_invitation(
+        db_session,
+        repository,
+    )
+
+    result = repository.get_by_id_for_organization_for_update(
+        invitation_id=invitation.id,
+        organization_id=invitation.organization_id,
+    )
+
+    assert result is not None
+    assert result.id == invitation.id
+    assert result.organization_id == invitation.organization_id
+
+
+# ============================================================
+# TEST 15: WRONG ORGANIZATION CANNOT RETRIEVE INVITATION
+# ============================================================
+
+
+def test_get_by_id_for_update_rejects_wrong_organization(
+    db_session,
+):
+
+    repository = SQLAlchemyInvitationRepository(db_session)
+
+    invitation = create_invitation(
+        db_session,
+        repository,
+    )
+
+    result = repository.get_by_id_for_organization_for_update(
+        invitation_id=invitation.id,
+        organization_id=uuid4(),
+    )
+
+    assert result is None
+
+
+# ============================================================
+# TEST 16: UNKNOWN INVITATION RETURNS NONE
+# ============================================================
+
+
+def test_get_by_id_for_update_not_found(db_session):
+
+    repository = SQLAlchemyInvitationRepository(db_session)
+
+    result = repository.get_by_id_for_organization_for_update(
+        invitation_id=uuid4(),
+        organization_id=uuid4(),
+    )
+
+    assert result is None

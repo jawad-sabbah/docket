@@ -54,6 +54,12 @@ class InvitationRepository(Protocol):
         now: datetime,
     ) -> list[Invitation]: ...
 
+    def get_by_id_for_organization_for_update(
+        self,
+        invitation_id: UUID,
+        organization_id: UUID,
+    ) -> Invitation | None: ...
+
     def update(
         self,
         invitation: Invitation,
