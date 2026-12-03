@@ -22,7 +22,6 @@ from app.modules.identity_organization.infrastructure.persistence.models.invitat
 
 
 class SQLAlchemyInvitationRepository:
-
     def __init__(self, session: Session):
         self._session = session
 
@@ -88,9 +87,7 @@ class SQLAlchemyInvitationRepository:
         invitation_id: UUID,
     ) -> DomainInvitation | None:
 
-        statement = select(InvitationModel).where(
-            InvitationModel.id == invitation_id
-        )
+        statement = select(InvitationModel).where(InvitationModel.id == invitation_id)
 
         model = self._session.scalar(statement)
 
@@ -190,10 +187,7 @@ class SQLAlchemyInvitationRepository:
 
         models = self._session.scalars(statement).all()
 
-        return [
-            self._to_domain(model)
-            for model in models
-        ]
+        return [self._to_domain(model) for model in models]
 
     # --------------------------------------------------------
     # 7. Update an existing invitation
