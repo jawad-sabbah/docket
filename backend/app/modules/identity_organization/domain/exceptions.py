@@ -32,3 +32,43 @@ class InactiveUserError(Exception):
 
 class EmailNotVerifiedError(Exception):
     pass
+
+
+class InvitationError(Exception):
+    """Base exception for invitation domain errors."""
+
+
+class InvalidInvitationRoleError(InvitationError):
+    pass
+
+
+class InvalidInvitationStatusError(InvitationError):
+    pass
+
+
+class InvalidInvitationTokenHashError(InvitationError):
+    pass
+
+
+class InvalidInvitationExpirationError(InvitationError):
+    pass
+
+
+class InvitationNotPendingError(InvitationError):
+    pass
+
+
+class InvitationNotExpiredError(InvitationError):
+    pass
+
+
+class InvitationExpiredError(InvitationError):
+    pass
+
+
+class InvalidInvitationTokenError(InvitationError):
+    pass
+
+
+class InvitationNotFoundError(InvitationError):
+    pass

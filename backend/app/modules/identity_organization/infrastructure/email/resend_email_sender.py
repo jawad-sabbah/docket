@@ -1,4 +1,5 @@
 import html
+from datetime import datetime, timezone
 
 import resend
 from resend.exceptions import ResendError
@@ -11,6 +12,9 @@ from app.modules.identity_organization.application.interfaces.email_sender impor
 )
 from app.modules.identity_organization.domain.value_objects.email_address import (
     EmailAddress,
+)
+from app.modules.identity_organization.domain.value_objects.membership_role import (
+    MembershipRole,
 )
 
 
@@ -169,3 +173,115 @@ class ResendEmailSender(EmailSender):
 
         except resend.exceptions.ResendError as exc:
             raise EmailDeliveryError("Failed to send password reset email.") from exc
+
+    def send_invitation_email(
+        self,
+        recipient: EmailAddress,
+        invitation_url: str,
+        organization_name: str,
+        assigned_role: MembershipRole,
+        expires_at: datetime,
+    ) -> None:
+
+        if expires_at.tzinfo is None or expires_at.utcoffset() is None:
+            raise ValueError("Invitation expiration must be timezone-aware.")
+
+        resend.api_key = self._api_key
+
+        # 1. Format invitation information.
+        role_label = assigned_role.value.replace("_", " ").title()
+
+        expiration_display = expires_at.astimezone(timezone.utc).strftime(
+            "%B %d, %Y at %H:%M UTC"
+        )
+
+        # 2. Escape dynamic values before inserting into HTML.
+        safe_url = html.escape(invitation_url, quote=True)
+
+        safe_organization_name = html.escape(
+            organization_name,
+            quote=True,
+        )
+
+        safe_role = html.escape(
+            role_label,
+            quote=True,
+        )
+
+        safe_expiration = html.escape(
+            expiration_display,
+            quote=True,
+        )
+
+        # 3. Create HTML invitation email.
+        html_content = f"""
+        <!DOCTYPE html>
+        <html>
+            <body>
+                <h2>You're invited to Docket!</h2>
+
+                <p>
+                    You have been invited to join
+                    <strong>{safe_organization_name}</strong>
+                    on Docket.
+                </p>
+
+                <p>
+                    Your assigned organization role is:
+                    <strong>{safe_role}</strong>
+                </p>
+
+                <p>
+                    Click below to accept your invitation:
+                </p>
+
+                <p>
+                    <a href="{safe_url}">
+                        Accept Invitation
+                    </a>
+                </p>
+
+                <p>
+                    This invitation expires on
+                    <strong>{safe_expiration}</strong>.
+                </p>
+
+                <p>
+                    If you were not expecting this invitation,
+                    you can safely ignore this email.
+                </p>
+
+                <p>The Docket Team</p>
+            </body>
+        </html>
+        """
+
+        # 4. Create plain-text invitation email.
+        text_content = (
+            "You're invited to Docket!\n\n"
+            f"You have been invited to join {organization_name} "
+            "on Docket.\n\n"
+            f"Your assigned role is: {role_label}\n\n"
+            "Accept your invitation using this link:\n"
+            f"{invitation_url}\n\n"
+            f"This invitation expires on {expiration_display}.\n\n"
+            "If you were not expecting this invitation, "
+            "you can safely ignore this email.\n\n"
+            "The Docket Team"
+        )
+
+        # 5. Prepare Resend parameters.
+        params: resend.Emails.SendParams = {
+            "from": self._from_email,
+            "to": [recipient.value],
+            "subject": (f"You're invited to join {organization_name} on Docket"),
+            "html": html_content,
+            "text": text_content,
+        }
+
+        # 6. Send invitation email.
+        try:
+            resend.Emails.send(params)
+
+        except ResendError as exc:
+            raise EmailDeliveryError("Failed to send invitation email.") from exc

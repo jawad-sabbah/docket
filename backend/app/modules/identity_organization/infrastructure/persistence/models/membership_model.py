@@ -23,6 +23,11 @@ class Membership(Base):
             "organization_id",
             name="uq_membership_user_organization",
         ),
+        UniqueConstraint(
+            "id",
+            "organization_id",
+            name="uq_membership_id_organization",
+        ),
     )
 
     id: Mapped[UUID] = mapped_column(

@@ -6,6 +6,9 @@ from sqlalchemy.orm import Session
 from app.modules.identity_organization.infrastructure.persistence.repositories.sqlalchemy_email_verification_token_repository import (
     SQLAlchemyEmailVerificationTokenRepository,
 )
+from app.modules.identity_organization.infrastructure.persistence.repositories.sqlalchemy_invitation_repository import (
+    SQLAlchemyInvitationRepository,
+)
 from app.modules.identity_organization.infrastructure.persistence.repositories.sqlalchemy_membership_repository import (
     SQLAlchemyMembershipRepository,
 )
@@ -184,3 +187,42 @@ def test_membership_repository_uses_same_session():
         assert uow.memberships._session is uow._session
 
         assert uow.memberships._session is fake_session
+
+
+# ============================================================
+# TEST: UNIT OF WORK INITIALIZES INVITATION REPOSITORY
+# ============================================================
+
+
+def test_unit_of_work_initializes_invitation_repository():
+
+    fake_session = MagicMock(spec=Session)
+
+    uow = SQLAlchemyUnitOfWork(
+        session_factory=lambda: fake_session,
+    )
+
+    with uow:
+        assert isinstance(
+            uow.invitations,
+            SQLAlchemyInvitationRepository,
+        )
+
+
+# ============================================================
+# TEST: INVITATION REPOSITORY USES SAME SESSION
+# ============================================================
+
+
+def test_invitation_repository_uses_same_session():
+
+    fake_session = MagicMock(spec=Session)
+
+    uow = SQLAlchemyUnitOfWork(
+        session_factory=lambda: fake_session,
+    )
+
+    with uow:
+        assert uow.invitations._session is uow._session
+
+        assert uow.invitations._session is fake_session

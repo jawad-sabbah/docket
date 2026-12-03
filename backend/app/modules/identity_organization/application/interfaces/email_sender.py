@@ -1,7 +1,11 @@
+from datetime import datetime
 from typing import Protocol
 
 from app.modules.identity_organization.domain.value_objects.email_address import (
     EmailAddress,
+)
+from app.modules.identity_organization.domain.value_objects.membership_role import (
+    MembershipRole,
 )
 
 
@@ -16,4 +20,13 @@ class EmailSender(Protocol):
         self,
         recipient: EmailAddress,
         reset_url: str,
+    ) -> None: ...
+
+    def send_invitation_email(
+        self,
+        recipient: EmailAddress,
+        invitation_url: str,
+        organization_name: str,
+        assigned_role: MembershipRole,
+        expires_at: datetime,
     ) -> None: ...
