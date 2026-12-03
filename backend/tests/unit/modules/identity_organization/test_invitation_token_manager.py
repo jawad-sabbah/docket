@@ -6,6 +6,9 @@ from app.modules.identity_organization.application.services.invitation_token_man
     GeneratedInvitationToken,
     InvitationTokenManager,
 )
+from app.modules.identity_organization.domain.exceptions import (
+    InvalidInvitationTokenError,
+)
 from app.modules.identity_organization.infrastructure.security.opaque_token_service import (
     OpaqueTokenService,
 )
@@ -183,3 +186,28 @@ def test_generated_invitation_token_is_immutable(token_manager):
 
     with pytest.raises(AttributeError):
         result.raw_token = "modified-token"
+
+
+# ============================================================
+# TEST 11: HASH SUBMITTED TOKEN
+# ============================================================
+
+
+def test_hash_token_matches_generated_token(token_manager):
+
+    generated = token_manager.generate()
+
+    result = token_manager.hash_token(generated.raw_token)
+
+    assert result == generated.token_hash
+
+
+# ============================================================
+# TEST 12: REJECT EMPTY TOKEN DURING HASHING
+# ============================================================
+
+
+def test_hash_token_rejects_empty_token(token_manager):
+
+    with pytest.raises(InvalidInvitationTokenError):
+        token_manager.hash_token("")
