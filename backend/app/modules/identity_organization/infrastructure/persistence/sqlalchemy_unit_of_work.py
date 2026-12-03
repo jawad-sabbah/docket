@@ -11,6 +11,9 @@ from app.modules.identity_organization.domain.repositories.auth_session_reposito
 from app.modules.identity_organization.domain.repositories.email_verification_token_repository import (
     EmailVerificationTokenRepository,
 )
+from app.modules.identity_organization.domain.repositories.invitation_repository import (
+    InvitationRepository,
+)
 from app.modules.identity_organization.domain.repositories.membership_repository import (
     MembershipRepository,
 )
@@ -28,6 +31,9 @@ from app.modules.identity_organization.infrastructure.persistence.repositories.s
 )
 from app.modules.identity_organization.infrastructure.persistence.repositories.sqlalchemy_email_verification_token_repository import (
     SQLAlchemyEmailVerificationTokenRepository,
+)
+from app.modules.identity_organization.infrastructure.persistence.repositories.sqlalchemy_invitation_repository import (
+    SQLAlchemyInvitationRepository,
 )
 from app.modules.identity_organization.infrastructure.persistence.repositories.sqlalchemy_membership_repository import (
     SQLAlchemyMembershipRepository,
@@ -57,6 +63,7 @@ class SQLAlchemyUnitOfWork:
         self.password_reset_tokens: PasswordResetTokenRepository
         self.organizations: OrganizationRepository
         self.memberships: MembershipRepository
+        self.invitations: InvitationRepository
 
     def __enter__(self) -> Self:
 
@@ -73,6 +80,7 @@ class SQLAlchemyUnitOfWork:
         )
         self.organizations = SQLAlchemyOrganizationRepository(self._session)
         self.memberships = SQLAlchemyMembershipRepository(self._session)
+        self.invitations = SQLAlchemyInvitationRepository(self._session)
 
         return self
 
