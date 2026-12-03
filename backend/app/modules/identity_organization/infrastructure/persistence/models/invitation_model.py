@@ -4,6 +4,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import (
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     String,
     Text,
@@ -20,29 +21,41 @@ from app.infrastructure.database.base import Base
 class Invitation(Base):
     __tablename__ = "invitations"
 
+    
     __table_args__ = (
         UniqueConstraint(
             "token_hash",
             name="uq_invitations_token_hash",
         ),
+
+        ForeignKeyConstraint(
+            ["invited_by_membership_id", "organization_id"],
+            ["membership.id", "membership.organization_id"],
+            name="fk_invitations_inviter_membership_organization",
+        ),
+
         Index(
             "ix_invitations_organization_id",
             "organization_id",
         ),
+
         Index(
             "ix_invitations_invited_email",
             "invited_email",
         ),
+
         Index(
             "ix_invitations_expires_at",
             "expires_at",
         ),
+
         Index(
             "ix_invitations_organization_status",
             "organization_id",
             "status",
         ),
     )
+
 
     id: Mapped[UUID] = mapped_column(
         Uuid(as_uuid=True),
@@ -63,7 +76,6 @@ class Invitation(Base):
 
     invited_by_membership_id: Mapped[UUID] = mapped_column(
         Uuid(as_uuid=True),
-        ForeignKey("membership.id"),
         nullable=False,
     )
 

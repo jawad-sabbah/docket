@@ -17,13 +17,20 @@ from app.infrastructure.database.base import Base
 class Membership(Base):
     __tablename__ = "membership"
 
+        
     __table_args__ = (
         UniqueConstraint(
             "user_id",
             "organization_id",
             name="uq_membership_user_organization",
         ),
+        UniqueConstraint(
+            "id",
+            "organization_id",
+            name="uq_membership_id_organization",
+        ),
     )
+
 
     id: Mapped[UUID] = mapped_column(
         Uuid(as_uuid=True),
