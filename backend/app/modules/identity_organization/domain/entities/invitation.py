@@ -1,17 +1,7 @@
-
 from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
-from app.modules.identity_organization.domain.value_objects.email_address import (
-    EmailAddress,
-)
-from app.modules.identity_organization.domain.value_objects.invitation_status import (
-    InvitationStatus,
-)
-from app.modules.identity_organization.domain.value_objects.membership_role import (
-    MembershipRole,
-)
 from app.modules.identity_organization.domain.exceptions import (
     InvalidInvitationExpirationError,
     InvalidInvitationRoleError,
@@ -21,11 +11,19 @@ from app.modules.identity_organization.domain.exceptions import (
     InvitationNotExpiredError,
     InvitationNotPendingError,
 )
+from app.modules.identity_organization.domain.value_objects.email_address import (
+    EmailAddress,
+)
+from app.modules.identity_organization.domain.value_objects.invitation_status import (
+    InvitationStatus,
+)
+from app.modules.identity_organization.domain.value_objects.membership_role import (
+    MembershipRole,
+)
 
 
 @dataclass
 class Invitation:
-
     id: UUID
     organization_id: UUID
     invited_email: EmailAddress
@@ -46,19 +44,13 @@ class Invitation:
     def __post_init__(self):
 
         if not isinstance(self.invited_email, EmailAddress):
-            raise TypeError(
-                "Invited email must be an EmailAddress object."
-            )
+            raise TypeError("Invited email must be an EmailAddress object.")
 
         if not isinstance(self.assigned_role, MembershipRole):
             try:
-                self.assigned_role = MembershipRole(
-                    self.assigned_role
-                )
+                self.assigned_role = MembershipRole(self.assigned_role)
             except (ValueError, TypeError) as exc:
-                raise InvalidInvitationRoleError(
-                    "Invalid invitation role."
-                ) from exc
+                raise InvalidInvitationRoleError("Invalid invitation role.") from exc
 
         if not isinstance(self.status, InvitationStatus):
             try:
@@ -80,22 +72,15 @@ class Invitation:
 
     def is_valid_at(self, now: datetime) -> bool:
 
-        return (
-            self.status == InvitationStatus.PENDING
-            and now < self.expires_at
-        )
+        return self.status == InvitationStatus.PENDING and now < self.expires_at
 
     def accept(self, now: datetime) -> None:
 
         if self.status != InvitationStatus.PENDING:
-            raise InvitationNotPendingError(
-                "Only pending invitations can be accepted."
-            )
+            raise InvitationNotPendingError("Only pending invitations can be accepted.")
 
         if now >= self.expires_at:
-            raise InvitationExpiredError(
-                "Cannot accept an expired invitation."
-            )
+            raise InvitationExpiredError("Cannot accept an expired invitation.")
 
         self.status = InvitationStatus.ACCEPTED
         self.accepted_at = now
@@ -104,14 +89,10 @@ class Invitation:
     def revoke(self, now: datetime) -> None:
 
         if self.status != InvitationStatus.PENDING:
-            raise InvitationNotPendingError(
-                "Only pending invitations can be revoked."
-            )
+            raise InvitationNotPendingError("Only pending invitations can be revoked.")
 
         if now >= self.expires_at:
-            raise InvitationExpiredError(
-                "Cannot revoke an expired invitation."
-            )
+            raise InvitationExpiredError("Cannot revoke an expired invitation.")
 
         self.status = InvitationStatus.REVOKED
         self.revoked_at = now
@@ -120,9 +101,7 @@ class Invitation:
     def expire(self, now: datetime) -> None:
 
         if self.status != InvitationStatus.PENDING:
-            raise InvitationNotPendingError(
-                "Only pending invitations can expire."
-            )
+            raise InvitationNotPendingError("Only pending invitations can expire.")
 
         if now < self.expires_at:
             raise InvitationNotExpiredError(

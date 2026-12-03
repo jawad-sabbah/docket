@@ -6,7 +6,6 @@ import pytest
 from app.modules.identity_organization.domain.entities.invitation import (
     Invitation,
 )
-
 from app.modules.identity_organization.domain.exceptions import (
     InvalidInvitationExpirationError,
     InvalidInvitationRoleError,
@@ -16,23 +15,20 @@ from app.modules.identity_organization.domain.exceptions import (
     InvitationNotExpiredError,
     InvitationNotPendingError,
 )
-
 from app.modules.identity_organization.domain.value_objects.email_address import (
     EmailAddress,
 )
-
 from app.modules.identity_organization.domain.value_objects.invitation_status import (
     InvitationStatus,
 )
-
 from app.modules.identity_organization.domain.value_objects.membership_role import (
     MembershipRole,
 )
 
-
 # ============================================================
 # TEST HELPER
 # ============================================================
+
 
 def create_invitation(**overrides):
 
@@ -60,6 +56,7 @@ def create_invitation(**overrides):
 # TEST 1: CREATE INVITATION
 # ============================================================
 
+
 def test_create_invitation():
 
     invitation = create_invitation()
@@ -84,6 +81,7 @@ def test_create_invitation():
 # TEST 2: STRING ROLE CONVERSION
 # ============================================================
 
+
 def test_invitation_converts_string_role():
 
     invitation = create_invitation(assigned_role="viewer")
@@ -95,6 +93,7 @@ def test_invitation_converts_string_role():
 # TEST 3: INVALID ROLE
 # ============================================================
 
+
 def test_invitation_rejects_invalid_role():
 
     with pytest.raises(InvalidInvitationRoleError):
@@ -104,6 +103,7 @@ def test_invitation_rejects_invalid_role():
 # ============================================================
 # TEST 4: STRING STATUS CONVERSION
 # ============================================================
+
 
 def test_invitation_converts_string_status():
 
@@ -116,6 +116,7 @@ def test_invitation_converts_string_status():
 # TEST 5: INVALID STATUS
 # ============================================================
 
+
 def test_invitation_rejects_invalid_status():
 
     with pytest.raises(InvalidInvitationStatusError):
@@ -125,6 +126,7 @@ def test_invitation_rejects_invalid_status():
 # ============================================================
 # TEST 6: EMPTY TOKEN HASH
 # ============================================================
+
 
 @pytest.mark.parametrize(
     "token_hash",
@@ -139,6 +141,7 @@ def test_invitation_rejects_empty_token_hash(token_hash):
 # ============================================================
 # TEST 7: INVALID EXPIRATION
 # ============================================================
+
 
 def test_invitation_expiration_must_be_after_creation():
 
@@ -155,31 +158,30 @@ def test_invitation_expiration_must_be_after_creation():
 # TEST 8: VALID BEFORE EXPIRATION
 # ============================================================
 
+
 def test_invitation_is_valid_before_expiration():
 
     invitation = create_invitation()
 
-    assert invitation.is_valid_at(
-        datetime.now(timezone.utc)
-    ) is True
+    assert invitation.is_valid_at(datetime.now(timezone.utc)) is True
 
 
 # ============================================================
 # TEST 9: INVALID AT EXPIRATION
 # ============================================================
 
+
 def test_invitation_is_invalid_at_expiration():
 
     invitation = create_invitation()
 
-    assert invitation.is_valid_at(
-        invitation.expires_at
-    ) is False
+    assert invitation.is_valid_at(invitation.expires_at) is False
 
 
 # ============================================================
 # TEST 10: ACCEPT INVITATION
 # ============================================================
+
 
 def test_accept_invitation():
 
@@ -198,6 +200,7 @@ def test_accept_invitation():
 # TEST 11: CANNOT ACCEPT TWICE
 # ============================================================
 
+
 def test_cannot_accept_invitation_twice():
 
     invitation = create_invitation()
@@ -214,6 +217,7 @@ def test_cannot_accept_invitation_twice():
 # TEST 12: CANNOT ACCEPT EXPIRED INVITATION
 # ============================================================
 
+
 def test_cannot_accept_expired_invitation():
 
     invitation = create_invitation()
@@ -225,6 +229,7 @@ def test_cannot_accept_expired_invitation():
 # ============================================================
 # TEST 13: REVOKE INVITATION
 # ============================================================
+
 
 def test_revoke_invitation():
 
@@ -243,6 +248,7 @@ def test_revoke_invitation():
 # TEST 14: CANNOT ACCEPT REVOKED INVITATION
 # ============================================================
 
+
 def test_cannot_accept_revoked_invitation():
 
     invitation = create_invitation()
@@ -258,6 +264,7 @@ def test_cannot_accept_revoked_invitation():
 # ============================================================
 # TEST 15: EXPIRE INVITATION
 # ============================================================
+
 
 def test_expire_invitation():
 
@@ -276,6 +283,7 @@ def test_expire_invitation():
 # TEST 16: CANNOT EXPIRE EARLY
 # ============================================================
 
+
 def test_cannot_expire_invitation_early():
 
     invitation = create_invitation()
@@ -290,6 +298,7 @@ def test_cannot_expire_invitation_early():
 # TEST 17: EXPIRED STATUS CANNOT BE ACCEPTED
 # ============================================================
 
+
 def test_cannot_accept_expired_status_invitation():
 
     invitation = create_invitation()
@@ -297,14 +306,13 @@ def test_cannot_accept_expired_status_invitation():
     invitation.expire(invitation.expires_at)
 
     with pytest.raises(InvitationNotPendingError):
-        invitation.accept(
-            invitation.expires_at + timedelta(seconds=1)
-        )
+        invitation.accept(invitation.expires_at + timedelta(seconds=1))
 
 
 # ============================================================
 # TEST 18: ACCEPTED INVITATION CANNOT BE REVOKED
 # ============================================================
+
 
 def test_cannot_revoke_accepted_invitation():
 
@@ -322,6 +330,7 @@ def test_cannot_revoke_accepted_invitation():
 # TEST 19: REVOKED INVITATION CANNOT BE EXPIRED
 # ============================================================
 
+
 def test_cannot_expire_revoked_invitation():
 
     invitation = create_invitation()
@@ -336,6 +345,7 @@ def test_cannot_expire_revoked_invitation():
 # TEST 20: EMAIL ADDRESS VALUE OBJECT REQUIRED
 # ============================================================
 
+
 def test_invitation_requires_email_address():
 
     with pytest.raises(TypeError):
@@ -348,6 +358,7 @@ def test_invitation_requires_email_address():
 # TEST 21: ALL INVITATION STATES
 # ============================================================
 
+
 def test_invitation_status_values():
 
     assert InvitationStatus.PENDING.value == "pending"
@@ -359,6 +370,7 @@ def test_invitation_status_values():
 # ============================================================
 # TEST 22: UPDATED AT CHANGES WHEN ACCEPTED
 # ============================================================
+
 
 def test_updated_at_changes_when_accepted():
 
@@ -375,6 +387,7 @@ def test_updated_at_changes_when_accepted():
 # TEST 23: UPDATED AT CHANGES WHEN REVOKED
 # ============================================================
 
+
 def test_updated_at_changes_when_revoked():
 
     invitation = create_invitation()
@@ -389,6 +402,7 @@ def test_updated_at_changes_when_revoked():
 # ============================================================
 # TEST 24: UPDATED AT CHANGES WHEN EXPIRED
 # ============================================================
+
 
 def test_updated_at_changes_when_expired():
 
