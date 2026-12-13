@@ -4,6 +4,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.modules.identity_organization.presentation.api.auth_router import (
     router as auth_router,
 )
+from app.modules.identity_organization.presentation.api.invitation_router import (
+    router as invitation_router,
+)
 from app.modules.identity_organization.presentation.api.organization_router import (
     router as organization_router,
 )
@@ -32,6 +35,11 @@ app.include_router(
 
 app.include_router(
     organization_router,
+    prefix="/api/v1",
+)
+
+app.include_router(
+    invitation_router,
     prefix="/api/v1",
 )
 

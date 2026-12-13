@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from uuid import UUID
 
 from sqlalchemy import select
@@ -42,13 +42,30 @@ class SQLAlchemyInvitationRepository:
             assigned_role=MembershipRole(model.assigned_role),
             token_hash=model.token_hash,
             status=InvitationStatus(model.status),
-            expires_at=model.expires_at,
-            created_at=model.created_at,
-            updated_at=model.updated_at,
-            accepted_at=model.accepted_at,
-            revoked_at=model.revoked_at,
-            expired_at=model.expired_at,
+            expires_at=SQLAlchemyInvitationRepository._to_utc(model.expires_at),
+            created_at=SQLAlchemyInvitationRepository._to_utc(model.created_at),
+            updated_at=SQLAlchemyInvitationRepository._to_utc(model.updated_at),
+            accepted_at=SQLAlchemyInvitationRepository._to_utc(model.accepted_at),
+            revoked_at=SQLAlchemyInvitationRepository._to_utc(model.revoked_at),
+            expired_at=SQLAlchemyInvitationRepository._to_utc(model.expired_at),
         )
+
+    @staticmethod
+    def _to_utc(value: datetime | None) -> datetime | None:
+        """
+        Normalize database timestamps to timezone-aware UTC.
+
+        SQLite may return naive datetimes even when
+        DateTime(timezone=True) is configured.
+        """
+
+        if value is None:
+            return None
+
+        if value.tzinfo is None or value.utcoffset() is None:
+            return value.replace(tzinfo=timezone.utc)
+
+        return value.astimezone(timezone.utc)
 
     # --------------------------------------------------------
     # 1. Add a new invitation

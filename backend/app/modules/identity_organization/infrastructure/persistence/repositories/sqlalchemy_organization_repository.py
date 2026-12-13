@@ -75,3 +75,28 @@ class SQLAlchemyOrganizationRepository:
             created_at=organization_model.created_at,
             updated_at=organization_model.updated_at,
         )
+
+    def get_by_id_for_update(
+        self,
+        organization_id: UUID,
+    ) -> DomainOrganization | None:
+
+        statement = (
+            select(OrganizationModel)
+            .where(OrganizationModel.id == organization_id)
+            .with_for_update()
+        )
+
+        organization_model = self._session.scalar(statement)
+
+        if organization_model is None:
+            return None
+
+        return DomainOrganization(
+            id=organization_model.id,
+            name=organization_model.name,
+            slug=organization_model.slug,
+            status=organization_model.status,
+            created_at=organization_model.created_at,
+            updated_at=organization_model.updated_at,
+        )

@@ -232,3 +232,33 @@ def test_save_organization_duplicate_slug(db_session):
 
     with pytest.raises(IntegrityError):
         repository.save(organization_two)
+
+
+# TEST 8: Get organization by ID with row locking
+def test_get_organization_by_id_for_update(db_session):
+
+    repository = SQLAlchemyOrganizationRepository(db_session)
+
+    organization = create_organization()
+
+    repository.save(organization)
+
+    result = repository.get_by_id_for_update(organization.id)
+
+    assert result is not None
+
+    assert isinstance(result, DomainOrganization)
+
+    assert result.id == organization.id
+
+    assert result.name == organization.name
+
+
+# TEST 9: Organization not found with row locking
+def test_get_organization_by_id_for_update_not_found(db_session):
+
+    repository = SQLAlchemyOrganizationRepository(db_session)
+
+    result = repository.get_by_id_for_update(uuid4())
+
+    assert result is None
