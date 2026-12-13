@@ -18,6 +18,9 @@ from app.modules.identity_organization.application.use_cases.create_invitation i
 from app.modules.identity_organization.application.use_cases.resend_invitation import (
     ResendInvitation,
 )
+from app.modules.identity_organization.application.use_cases.revoke_invitation import (
+    RevokeInvitation,
+)
 from app.modules.identity_organization.domain.exceptions import (
     InvalidEmailAddressError,
     InvalidInvitationRoleError,
@@ -41,6 +44,7 @@ from app.modules.identity_organization.presentation.api.dependencies import (
     get_create_invitation,
     get_organization_context,
     get_resend_invitation,
+    get_revoke_invitation,
 )
 from app.modules.identity_organization.presentation.api.schemas.invitation_schema import (
     CreateInvitationRequest,
@@ -248,6 +252,78 @@ def resend_invitation(
     return InvitationResponse(
         id=result.id,
         invited_email=result.invited_email,
+        organization_id=result.organization_id,
+        assigned_role=result.assigned_role,
+        status=result.status,
+        expires_at=result.expires_at,
+    )
+
+
+@router.delete(
+    "/{invitation_id}",
+    response_model=InvitationResponse,
+    status_code=status.HTTP_200_OK,
+    dependencies=[
+        Depends(require_permission(Permission.INVITE_MEMBERS)),
+    ],
+)
+def revoke_invitation(
+    invitation_id: UUID,
+    context: OrganizationContext = Depends(get_organization_context),
+    use_case: RevokeInvitation = Depends(get_revoke_invitation),
+):
+    """
+    Revoke a pending invitation belonging to the current organization.
+
+    Requires authentication, validated organization context,
+    and invitation-management permission.
+    """
+
+    try:
+        result = use_case.execute(
+            invitation_id=invitation_id,
+            context=context,
+            now=datetime.now(timezone.utc),
+        )
+
+    except InvitationNotFoundError:
+        return error_response(
+            status.HTTP_404_NOT_FOUND,
+            "INVITATION_NOT_FOUND",
+            "Invitation not found.",
+        )
+
+    except InvitationExpiredError:
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            "INVITATION_EXPIRED",
+            "The invitation has expired and cannot be revoked.",
+        )
+
+    except InvitationNotPendingError:
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            "INVITATION_NOT_PENDING",
+            "Only pending invitations can be revoked.",
+        )
+
+    except InvitationPermissionDeniedError:
+        return error_response(
+            status.HTTP_403_FORBIDDEN,
+            "INVITATION_PERMISSION_DENIED",
+            "You do not have permission to revoke invitations.",
+        )
+
+    except InvalidOrganizationContextError:
+        return error_response(
+            status.HTTP_403_FORBIDDEN,
+            "ORGANIZATION_ACCESS_DENIED",
+            "Organization access denied.",
+        )
+
+    return InvitationResponse(
+        id=result.id,
+        invited_email=result.invited_email.value,
         organization_id=result.organization_id,
         assigned_role=result.assigned_role,
         status=result.status,

@@ -8,6 +8,9 @@ from app.modules.identity_organization.application.use_cases.create_invitation i
 from app.modules.identity_organization.application.use_cases.resend_invitation import (
     ResendInvitation,
 )
+from app.modules.identity_organization.application.use_cases.revoke_invitation import (
+    RevokeInvitation,
+)
 from app.modules.identity_organization.presentation.api import (
     dependencies,
 )
@@ -162,3 +165,15 @@ def test_get_resend_invitation_rejects_invalid_expiration(
 
     with pytest.raises(RuntimeError):
         dependencies.get_resend_invitation()
+
+
+# ============================================================
+# TEST 7: PROVIDE REVOKE INVITATION USE CASE
+# ============================================================
+
+
+def test_get_revoke_invitation():
+
+    use_case = dependencies.get_revoke_invitation()
+
+    assert isinstance(use_case, RevokeInvitation)

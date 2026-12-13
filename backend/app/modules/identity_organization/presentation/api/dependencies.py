@@ -64,6 +64,9 @@ from app.modules.identity_organization.application.use_cases.reset_password impo
 from app.modules.identity_organization.application.use_cases.resolve_organization_context import (
     ResolveOrganizationContext,
 )
+from app.modules.identity_organization.application.use_cases.revoke_invitation import (
+    RevokeInvitation,
+)
 from app.modules.identity_organization.application.use_cases.send_invitation_email import (
     SendInvitationEmail,
 )
@@ -545,4 +548,21 @@ def get_resend_invitation() -> ResendInvitation:
         send_invitation_email=send_invitation_email,
         permission_checker=permission_checker,
         invitation_lifetime=timedelta(days=expiration_days),
+    )
+
+
+def get_revoke_invitation() -> RevokeInvitation:
+    """
+    Provide the RevokeInvitation application use case.
+
+    Reuses DOC-23 authorization and the existing Unit of Work.
+    """
+
+    permission_checker = CheckPermission(
+        authorization_service=AuthorizationService(),
+    )
+
+    return RevokeInvitation(
+        unit_of_work_factory=SQLAlchemyUnitOfWork,
+        permission_checker=permission_checker,
     )
