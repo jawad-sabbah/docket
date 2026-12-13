@@ -21,3 +21,8 @@ class OrganizationRepository(Protocol):
         self,
         slug: str,
     ) -> Organization | None: ...
+
+    def get_by_id_for_update(
+        self,
+        organization_id: UUID,
+    ) -> Organization | None: ...
