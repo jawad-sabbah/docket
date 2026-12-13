@@ -43,6 +43,9 @@ from app.modules.identity_organization.application.exceptions import (
 from app.modules.identity_organization.application.services.invitation_token_manager import (
     InvitationTokenManager,
 )
+from app.modules.identity_organization.application.use_cases.check_permission import (
+    CheckPermission,
+)
 from app.modules.identity_organization.application.use_cases.expire_invitation import (
     ExpireInvitation,
 )
@@ -62,6 +65,9 @@ from app.modules.identity_organization.domain.exceptions import (
     InvalidInvitationTokenError,
     InvitationExpiredError,
     InvitationNotFoundError,
+)
+from app.modules.identity_organization.domain.services.authorization_service import (
+    AuthorizationService,
 )
 from app.modules.identity_organization.domain.value_objects.email_address import (
     EmailAddress,
@@ -159,9 +165,8 @@ def token_manager():
 # ============================================================
 
 
-def sqlite_utc_now():
-
-    return datetime.now(timezone.utc).replace(tzinfo=None)
+def utc_now():
+    return datetime.now(timezone.utc)
 
 
 # ============================================================
@@ -220,13 +225,13 @@ def create_identity(
             updated_at=now,
         )
 
-        # 1. Save parent records first.
+        # Save parent records first.
         session.add(user)
         session.add(organization)
 
         session.flush()
 
-        # 2. Create membership after its referenced
+        # Create membership after its referenced
         # user and organization exist.
         membership = MembershipModel(
             id=membership_id,
@@ -333,7 +338,7 @@ def test_validate_invitation_token_integration(
 
     result = use_case.execute(
         raw_token=raw_token,
-        now=sqlite_utc_now(),
+        now=utc_now(),
     )
 
     assert result.id == invitation.id
@@ -368,7 +373,7 @@ def test_invalid_invitation_token_integration(
     with pytest.raises(InvalidInvitationTokenError):
         use_case.execute(
             raw_token="invalid-token",
-            now=sqlite_utc_now(),
+            now=utc_now(),
         )
 
 
@@ -401,10 +406,7 @@ def test_expired_invitation_is_persisted(
     )
 
     with pytest.raises(InvitationExpiredError):
-        use_case.execute(
-            raw_token=raw_token,
-            now=now.replace(tzinfo=None),
-        )
+        use_case.execute(raw_token=raw_token, now=now)
 
     persisted = get_persisted_invitation(
         db_session_factory,
@@ -438,12 +440,15 @@ def test_revoke_invitation_integration(
         unit_of_work_factory=lambda: SQLAlchemyUnitOfWork(
             session_factory=db_session_factory
         ),
+        permission_checker=CheckPermission(
+            authorization_service=AuthorizationService(),
+        ),
     )
 
     result = use_case.execute(
         invitation_id=invitation.id,
         context=create_context(identity),
-        now=sqlite_utc_now(),
+        now=datetime.now(timezone.utc),
     )
 
     assert result.status == InvitationStatus.REVOKED
@@ -452,6 +457,13 @@ def test_revoke_invitation_integration(
         db_session_factory,
         invitation.id,
     )
+    assert persisted.expires_at.tzinfo is not None
+
+    assert persisted.expires_at.utcoffset() == timedelta(0)
+
+    assert persisted.revoked_at.tzinfo is not None
+
+    assert persisted.revoked_at.utcoffset() == timedelta(0)
 
     assert persisted.status == InvitationStatus.REVOKED
 
@@ -488,13 +500,16 @@ def test_cross_organization_revocation_is_rejected(
         unit_of_work_factory=lambda: SQLAlchemyUnitOfWork(
             session_factory=db_session_factory
         ),
+        permission_checker=CheckPermission(
+            authorization_service=AuthorizationService(),
+        ),
     )
 
     with pytest.raises(InvitationNotFoundError):
         use_case.execute(
             invitation_id=invitation.id,
             context=create_context(organization_a),
-            now=sqlite_utc_now(),
+            now=datetime.now(timezone.utc),
         )
 
     persisted = get_persisted_invitation(
@@ -538,7 +553,7 @@ def test_expire_invitation_integration(
     result = use_case.execute(
         invitation_id=invitation.id,
         organization_id=identity["organization_id"],
-        now=now.replace(tzinfo=None),
+        now=now,
     )
 
     assert result.status == InvitationStatus.EXPIRED
@@ -584,7 +599,7 @@ def test_expire_invitation_is_idempotent(
     first_result = use_case.execute(
         invitation_id=invitation.id,
         organization_id=identity["organization_id"],
-        now=now.replace(tzinfo=None),
+        now=now,
     )
 
     original_expired_at = first_result.expired_at
@@ -592,7 +607,7 @@ def test_expire_invitation_is_idempotent(
     second_result = use_case.execute(
         invitation_id=invitation.id,
         organization_id=identity["organization_id"],
-        now=(now + timedelta(hours=1)).replace(tzinfo=None),
+        now=now + timedelta(hours=1),
     )
 
     assert second_result.status == InvitationStatus.EXPIRED
@@ -754,4 +769,5 @@ def test_raw_invitation_token_is_not_persisted(
     columns = set(InvitationModel.__table__.columns.keys())
 
     assert "raw_token" not in columns
+
     assert "token" not in columns
