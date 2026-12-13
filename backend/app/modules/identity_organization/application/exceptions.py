@@ -24,3 +24,11 @@ class InvalidOrganizationContextError(Exception):
 
 class InvitationPermissionDeniedError(Exception):
     pass
+
+
+class ActiveOrganizationMembershipError(Exception):
+    """Raised when the invited user is already an active member."""
+
+
+class PendingInvitationAlreadyExistsError(Exception):
+    """Raised when an unexpired pending invitation already exists."""

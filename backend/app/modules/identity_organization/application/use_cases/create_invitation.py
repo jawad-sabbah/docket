@@ -6,8 +6,10 @@ from app.modules.identity_organization.application.dto.invitation_dto import (
     CreateInvitationOutput,
 )
 from app.modules.identity_organization.application.exceptions import (
+    ActiveOrganizationMembershipError,
     InvalidOrganizationContextError,
     InvitationPermissionDeniedError,
+    PendingInvitationAlreadyExistsError,
 )
 from app.modules.identity_organization.application.interfaces.unit_of_work import (
     UnitOfWork,
@@ -46,15 +48,15 @@ from app.modules.identity_organization.domain.value_objects.permission import (
 
 class CreateInvitation:
     """
-    Creates an invitation for an employee to join an organization.
+    Creates an employee invitation within an organization.
 
-    Uses the validated OrganizationContext to determine:
-        - Organization ownership.
-        - Inviter membership.
-        - Inviter role and permissions.
+    Validates authorization, organization availability,
+    existing memberships, and duplicate pending invitations.
+
+    The organization row is locked during validation and
+    invitation persistence to prevent concurrent duplicates.
 
     The invitation is committed before email delivery.
-
     Raw invitation tokens are never persisted or returned.
     """
 
@@ -96,24 +98,24 @@ class CreateInvitation:
         if now.tzinfo is None or now.utcoffset() is None:
             raise ValueError("Invitation creation timestamp must be timezone-aware.")
 
-        # 3. Ensure the invited email is a validated value object.
+        # 3. Validate email value object.
         if not isinstance(invited_email, EmailAddress):
             raise TypeError("Invited email must be an EmailAddress object.")
 
-        # 4. Validate the requested role.
+        # 4. Validate requested role.
         if not isinstance(assigned_role, MembershipRole):
             try:
                 assigned_role = MembershipRole(assigned_role)
             except (ValueError, TypeError) as exc:
                 raise InvalidInvitationRoleError("Invalid invitation role.") from exc
 
-        # 5. Check invitation-management permission.
+        # 5. Validate invitation-management permission.
         can_invite = self._permission_checker.execute(
             context=context,
             permission=Permission.INVITE_MEMBERS,
         )
 
-        # 6. Check role-assignment permission.
+        # 6. Validate role-assignment permission.
         can_assign_roles = self._permission_checker.execute(
             context=context,
             permission=Permission.ASSIGN_ROLES,
@@ -124,20 +126,52 @@ class CreateInvitation:
                 "Insufficient permissions to invite employees or assign roles."
             )
 
-        # 7. Calculate invitation expiration.
-        expires_at = now + self._invitation_lifetime
-
-        # 8. Persist invitation.
+        # 7. Validate organization and duplicate conditions
+        # within a single transaction.
         with self._unit_of_work_factory() as uow:
-            # Resolve organization using trusted context.
-            organization = uow.organizations.get_by_id(context.organization_id)
+            # Lock organization row to serialize invitation
+            # creation requests within this organization.
+            organization = uow.organizations.get_by_id_for_update(
+                context.organization_id
+            )
 
             if organization is None or organization.status != "active":
                 raise InvalidOrganizationContextError("Organization is unavailable.")
-            # . Generate secure invitation token.
+
+            # 8. Find an existing Docket user by normalized email.
+            existing_user = uow.users.get_by_email(invited_email)
+
+            # 9. Check whether this user already belongs
+            # to the current organization.
+            if existing_user is not None:
+                membership = uow.memberships.get_by_user_and_organization(
+                    existing_user.id,
+                    context.organization_id,
+                )
+
+                if membership is not None and membership.status == "active":
+                    raise ActiveOrganizationMembershipError(
+                        "This user is already an active member of the organization."
+                    )
+
+            # 10. Check for an existing unexpired pending invitation.
+            pending_invitations = uow.invitations.get_pending_by_email_and_organization(
+                invited_email=invited_email,
+                organization_id=context.organization_id,
+                now=now,
+            )
+
+            if pending_invitations:
+                raise PendingInvitationAlreadyExistsError(
+                    "A pending invitation already exists for this email."
+                )
+
+            # 11. Generate token only after all validations pass.
             generated_token = self._token_manager.generate()
 
-            # Create invitation entity.
+            expires_at = now + self._invitation_lifetime
+
+            # 12. Create the domain invitation.
             invitation = Invitation(
                 id=uuid4(),
                 organization_id=context.organization_id,
@@ -151,14 +185,14 @@ class CreateInvitation:
                 updated_at=now,
             )
 
-            # Save invitation.
+            # 13. Persist and commit.
             uow.invitations.add(invitation)
 
-            # Commit before sending email.
             uow.commit()
 
-        # 9. Send invitation email after successful commit.
-        # EmailDeliveryError is deliberately propagated.
+        # 14. Send email after successful database commit.
+        # Delivery failures are propagated without rolling
+        # back the persisted invitation.
         self._send_invitation_email.execute(
             invitation=invitation,
             raw_token=generated_token.raw_token,
@@ -166,7 +200,7 @@ class CreateInvitation:
             now=now,
         )
 
-        # 10. Return safe invitation metadata.
+        # 15. Return safe invitation metadata.
         return CreateInvitationOutput(
             id=invitation.id,
             invited_email=invitation.invited_email.value,

@@ -41,6 +41,21 @@ from app.modules.identity_organization.domain.value_objects.organization_context
     OrganizationContext,
 )
 
+
+class FakeUserRepository:
+    def get_by_email(self, email):
+        return None
+
+
+class FakeMembershipRepository:
+    def get_by_user_and_organization(
+        self,
+        user_id,
+        organization_id,
+    ):
+        return None
+
+
 # ============================================================
 # FAKE TOKEN MANAGER
 # ============================================================
@@ -77,6 +92,14 @@ class FakeInvitationRepository:
 
         self.added_invitations.append(invitation)
 
+    def get_pending_by_email_and_organization(
+        self,
+        invited_email,
+        organization_id,
+        now,
+    ):
+        return []
+
 
 # ============================================================
 # FAKE ORGANIZATION REPOSITORY
@@ -101,6 +124,9 @@ class FakeOrganizationRepository:
 
         return self.organization
 
+    def get_by_id_for_update(self, organization_id):
+        return self.get_by_id(organization_id)
+
 
 # ============================================================
 # FAKE UNIT OF WORK
@@ -109,6 +135,10 @@ class FakeOrganizationRepository:
 
 class FakeUnitOfWork:
     def __init__(self, organization):
+
+        self.users = FakeUserRepository()
+
+        self.memberships = FakeMembershipRepository()
 
         self.organizations = FakeOrganizationRepository(organization)
 
