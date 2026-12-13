@@ -11,10 +11,26 @@ from app.modules.identity_organization.domain.value_objects.membership_role impo
 
 
 @dataclass(frozen=True)
-class CreateInvitationOutput:
+class InvitationOutput:
+    """
+    Safe invitation metadata returned by application use cases.
+
+    Never includes raw invitation tokens or token hashes.
+    """
+
     id: UUID
     invited_email: str
     organization_id: UUID
     assigned_role: MembershipRole
     status: InvitationStatus
     expires_at: datetime
+
+
+@dataclass(frozen=True)
+class CreateInvitationOutput(InvitationOutput):
+    pass
+
+
+@dataclass(frozen=True)
+class ResendInvitationOutput(InvitationOutput):
+    pass

@@ -111,3 +111,50 @@ class Invitation:
         self.status = InvitationStatus.EXPIRED
         self.expired_at = now
         self.updated_at = now
+
+    def resend(
+        self,
+        new_token_hash: str,
+        new_expires_at: datetime,
+        now: datetime,
+    ) -> None:
+        """
+        Rotates the invitation token before resending.
+
+        Only pending, unexpired invitations can be resent.
+
+        The previous token hash is replaced, invalidating
+        the previous invitation link.
+
+        The existing expiration is never shortened.
+        """
+
+        if self.status != InvitationStatus.PENDING:
+            raise InvitationNotPendingError("Only pending invitations can be resent.")
+
+        if now >= self.expires_at:
+            raise InvitationExpiredError("Cannot resend an expired invitation.")
+
+        if not isinstance(new_token_hash, str) or not new_token_hash.strip():
+            raise InvalidInvitationTokenHashError(
+                "New invitation token hash cannot be empty."
+            )
+
+        if new_token_hash == self.token_hash:
+            raise InvalidInvitationTokenHashError(
+                "Resending must generate a new invitation token."
+            )
+
+        if new_expires_at <= now:
+            raise InvalidInvitationExpirationError(
+                "New invitation expiration must be after the resend time."
+            )
+
+        self.token_hash = new_token_hash
+
+        self.expires_at = max(
+            self.expires_at,
+            new_expires_at,
+        )
+
+        self.updated_at = now
