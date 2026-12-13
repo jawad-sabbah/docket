@@ -20,3 +20,7 @@ class OrganizationSlugUnavailableError(Exception):
 
 class InvalidOrganizationContextError(Exception):
     pass
+
+
+class InvitationPermissionDeniedError(Exception):
+    pass
