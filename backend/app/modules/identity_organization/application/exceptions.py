@@ -1,3 +1,6 @@
+from uuid import UUID
+
+
 class EmailDeliveryError(RuntimeError):
     pass
 
@@ -32,3 +35,11 @@ class ActiveOrganizationMembershipError(Exception):
 
 class PendingInvitationAlreadyExistsError(Exception):
     """Raised when an unexpired pending invitation already exists."""
+
+
+#  this form carries the error of what invite id has fallen
+class InvitationEmailDeliveryError(EmailDeliveryError):
+    def __init__(self, invitation_id: UUID):
+        self.invitation_id = invitation_id
+
+        super().__init__("Invitation was created, but email delivery failed.")

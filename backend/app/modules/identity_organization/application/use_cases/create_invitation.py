@@ -7,7 +7,9 @@ from app.modules.identity_organization.application.dto.invitation_dto import (
 )
 from app.modules.identity_organization.application.exceptions import (
     ActiveOrganizationMembershipError,
+    EmailDeliveryError,
     InvalidOrganizationContextError,
+    InvitationEmailDeliveryError,
     InvitationPermissionDeniedError,
     PendingInvitationAlreadyExistsError,
 )
@@ -193,12 +195,18 @@ class CreateInvitation:
         # 14. Send email after successful database commit.
         # Delivery failures are propagated without rolling
         # back the persisted invitation.
-        self._send_invitation_email.execute(
-            invitation=invitation,
-            raw_token=generated_token.raw_token,
-            organization_name=organization.name,
-            now=now,
-        )
+        try:
+            self._send_invitation_email.execute(
+                invitation=invitation,
+                raw_token=generated_token.raw_token,
+                organization_name=organization.name,
+                now=now,
+            )
+
+        except EmailDeliveryError as exc:
+            raise InvitationEmailDeliveryError(
+                invitation_id=invitation.id,
+            ) from exc
 
         # 15. Return safe invitation metadata.
         return CreateInvitationOutput(

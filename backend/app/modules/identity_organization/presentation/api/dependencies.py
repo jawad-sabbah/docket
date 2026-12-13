@@ -1,3 +1,4 @@
+from datetime import timedelta
 from uuid import UUID
 
 from fastapi import Depends, Header, HTTPException, status
@@ -21,8 +22,17 @@ from app.modules.identity_organization.application.interfaces.password_hasher im
 from app.modules.identity_organization.application.interfaces.token_service import (
     TokenService,
 )
+from app.modules.identity_organization.application.services.invitation_token_manager import (
+    InvitationTokenManager,
+)
 from app.modules.identity_organization.application.use_cases.authenticate_user import (
     AuthenticateUser,
+)
+from app.modules.identity_organization.application.use_cases.check_permission import (
+    CheckPermission,
+)
+from app.modules.identity_organization.application.use_cases.create_invitation import (
+    CreateInvitation,
 )
 from app.modules.identity_organization.application.use_cases.create_organization import (
     CreateOrganization,
@@ -51,6 +61,9 @@ from app.modules.identity_organization.application.use_cases.reset_password impo
 from app.modules.identity_organization.application.use_cases.resolve_organization_context import (
     ResolveOrganizationContext,
 )
+from app.modules.identity_organization.application.use_cases.send_invitation_email import (
+    SendInvitationEmail,
+)
 from app.modules.identity_organization.application.use_cases.validate_password_reset_token import (
     ValidatePasswordResetToken,
 )
@@ -60,6 +73,9 @@ from app.modules.identity_organization.application.use_cases.verify_email import
 from app.modules.identity_organization.domain.exceptions import (
     EmailNotVerifiedError,
     InactiveUserError,
+)
+from app.modules.identity_organization.domain.services.authorization_service import (
+    AuthorizationService,
 )
 from app.modules.identity_organization.domain.services.password_policy import (
     PasswordPolicy,
@@ -425,3 +441,54 @@ def get_organization_context(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Organization access denied.",
         ) from exc
+
+
+def get_create_invitation() -> CreateInvitation:
+    """
+    Provide the CreateInvitation application use case.
+
+    Reuses DOC-25 token and email infrastructure,
+    DOC-23 authorization, and the existing Unit of Work.
+    """
+
+    # 1. Read invitation acceptance URL.
+    invitation_acceptance_url = settings.get("INVITATION_ACCEPTANCE_URL")
+
+    if not invitation_acceptance_url:
+        raise RuntimeError("INVITATION_ACCEPTANCE_URL is not configured.")
+
+    # 2. Read invitation lifetime.
+    try:
+        expiration_days = int(settings.get("INVITATION_EXPIRES_IN_DAYS", "7"))
+
+    except (TypeError, ValueError) as exc:
+        raise RuntimeError("INVITATION_EXPIRES_IN_DAYS must be an integer.") from exc
+
+    if expiration_days <= 0:
+        raise RuntimeError("INVITATION_EXPIRES_IN_DAYS must be positive.")
+
+    # 3. Reuse the existing secure token infrastructure.
+    token_manager = InvitationTokenManager(
+        token_service=OpaqueTokenService(),
+    )
+
+    # 4. Reuse the existing email delivery infrastructure.
+    send_invitation_email = SendInvitationEmail(
+        email_sender=get_email_sender(),
+        token_manager=token_manager,
+        invitation_acceptance_url=invitation_acceptance_url,
+    )
+
+    # 5. Reuse centralized DOC-23 authorization.
+    permission_checker = CheckPermission(
+        authorization_service=AuthorizationService(),
+    )
+
+    # 6. Construct CreateInvitation.
+    return CreateInvitation(
+        unit_of_work_factory=SQLAlchemyUnitOfWork,
+        token_manager=token_manager,
+        send_invitation_email=send_invitation_email,
+        permission_checker=permission_checker,
+        invitation_lifetime=timedelta(days=expiration_days),
+    )

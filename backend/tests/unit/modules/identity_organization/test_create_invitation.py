@@ -11,6 +11,7 @@ from app.modules.identity_organization.application.dto.invitation_dto import (
 from app.modules.identity_organization.application.exceptions import (
     EmailDeliveryError,
     InvalidOrganizationContextError,
+    InvitationEmailDeliveryError,
     InvitationPermissionDeniedError,
 )
 from app.modules.identity_organization.application.services.invitation_token_manager import (
@@ -697,17 +698,30 @@ def test_email_failure_preserves_committed_invitation():
         email_error=email_error,
     )
 
-    with pytest.raises(EmailDeliveryError):
+    with pytest.raises(InvitationEmailDeliveryError) as exc_info:
         execute_create_invitation(
             use_case,
             context=context,
         )
 
-    assert len(uow.invitations.added_invitations) == 1
+    invitation = uow.invitations.added_invitations[0]
+
+    # Invitation was successfully persisted.
+    assert invitation is not None
 
     assert uow.commit_calls == 1
 
+    # Email delivery was attempted.
     assert len(send_email.calls) == 1
+
+    # The exception contains the persisted invitation ID.
+    assert exc_info.value.invitation_id == invitation.id
+
+    # The original email error is preserved.
+    assert exc_info.value.__cause__ is email_error
+
+    # The specialized exception is also an EmailDeliveryError.
+    assert isinstance(exc_info.value, EmailDeliveryError)
 
 
 # ============================================================
