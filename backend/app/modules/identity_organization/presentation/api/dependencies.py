@@ -52,6 +52,9 @@ from app.modules.identity_organization.application.use_cases.refresh_access_toke
 from app.modules.identity_organization.application.use_cases.register_user import (
     RegisterUser,
 )
+from app.modules.identity_organization.application.use_cases.resend_invitation import (
+    ResendInvitation,
+)
 from app.modules.identity_organization.application.use_cases.resend_verification_email import (
     ResendVerificationEmail,
 )
@@ -486,6 +489,57 @@ def get_create_invitation() -> CreateInvitation:
 
     # 6. Construct CreateInvitation.
     return CreateInvitation(
+        unit_of_work_factory=SQLAlchemyUnitOfWork,
+        token_manager=token_manager,
+        send_invitation_email=send_invitation_email,
+        permission_checker=permission_checker,
+        invitation_lifetime=timedelta(days=expiration_days),
+    )
+
+
+def get_resend_invitation() -> ResendInvitation:
+    """
+    Provide the ResendInvitation application use case.
+
+    Reuses DOC-25 token and email infrastructure,
+    DOC-23 authorization, and the existing Unit of Work.
+    """
+
+    # 1. Read invitation acceptance URL.
+    invitation_acceptance_url = settings.get("INVITATION_ACCEPTANCE_URL")
+
+    if not invitation_acceptance_url:
+        raise RuntimeError("INVITATION_ACCEPTANCE_URL is not configured.")
+
+    # 2. Read invitation lifetime.
+    try:
+        expiration_days = int(settings.get("INVITATION_EXPIRES_IN_DAYS", "7"))
+
+    except (TypeError, ValueError) as exc:
+        raise RuntimeError("INVITATION_EXPIRES_IN_DAYS must be an integer.") from exc
+
+    if expiration_days <= 0:
+        raise RuntimeError("INVITATION_EXPIRES_IN_DAYS must be positive.")
+
+    # 3. Reuse secure token infrastructure.
+    token_manager = InvitationTokenManager(
+        token_service=OpaqueTokenService(),
+    )
+
+    # 4. Reuse existing email infrastructure.
+    send_invitation_email = SendInvitationEmail(
+        email_sender=get_email_sender(),
+        token_manager=token_manager,
+        invitation_acceptance_url=invitation_acceptance_url,
+    )
+
+    # 5. Reuse DOC-23 authorization.
+    permission_checker = CheckPermission(
+        authorization_service=AuthorizationService(),
+    )
+
+    # 6. Construct ResendInvitation.
+    return ResendInvitation(
         unit_of_work_factory=SQLAlchemyUnitOfWork,
         token_manager=token_manager,
         send_invitation_email=send_invitation_email,

@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+from uuid import UUID
 
 from fastapi import APIRouter, Depends, status
 from fastapi.responses import JSONResponse
@@ -14,9 +15,15 @@ from app.modules.identity_organization.application.exceptions import (
 from app.modules.identity_organization.application.use_cases.create_invitation import (
     CreateInvitation,
 )
+from app.modules.identity_organization.application.use_cases.resend_invitation import (
+    ResendInvitation,
+)
 from app.modules.identity_organization.domain.exceptions import (
     InvalidEmailAddressError,
     InvalidInvitationRoleError,
+    InvitationExpiredError,
+    InvitationNotFoundError,
+    InvitationNotPendingError,
 )
 from app.modules.identity_organization.domain.value_objects.email_address import (
     EmailAddress,
@@ -33,6 +40,7 @@ from app.modules.identity_organization.presentation.api.authorization_dependenci
 from app.modules.identity_organization.presentation.api.dependencies import (
     get_create_invitation,
     get_organization_context,
+    get_resend_invitation,
 )
 from app.modules.identity_organization.presentation.api.schemas.invitation_schema import (
     CreateInvitationRequest,
@@ -151,6 +159,90 @@ def create_invitation(
             status.HTTP_422_UNPROCESSABLE_ENTITY,
             "INVALID_EMAIL_ADDRESS",
             "The invited email address is invalid.",
+        )
+
+    return InvitationResponse(
+        id=result.id,
+        invited_email=result.invited_email,
+        organization_id=result.organization_id,
+        assigned_role=result.assigned_role,
+        status=result.status,
+        expires_at=result.expires_at,
+    )
+
+
+@router.post(
+    "/{invitation_id}/resend",
+    response_model=InvitationResponse,
+    status_code=status.HTTP_200_OK,
+    dependencies=[
+        Depends(require_permission(Permission.INVITE_MEMBERS)),
+    ],
+)
+def resend_invitation(
+    invitation_id: UUID,
+    context: OrganizationContext = Depends(get_organization_context),
+    use_case: ResendInvitation = Depends(get_resend_invitation),
+):
+    """
+    Resend an existing organization invitation.
+
+    Requires:
+        - Authentication.
+        - Validated organization context.
+        - Invitation-management permission.
+
+    The endpoint does not create another invitation record.
+    """
+
+    try:
+        result = use_case.execute(
+            invitation_id=invitation_id,
+            context=context,
+            now=datetime.now(timezone.utc),
+        )
+
+    except InvitationNotFoundError:
+        return error_response(
+            status.HTTP_404_NOT_FOUND,
+            "INVITATION_NOT_FOUND",
+            "Invitation not found.",
+        )
+
+    except InvitationExpiredError:
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            "INVITATION_EXPIRED",
+            "Expired invitations cannot be resent.",
+        )
+
+    except InvitationNotPendingError:
+        return error_response(
+            status.HTTP_409_CONFLICT,
+            "INVITATION_NOT_PENDING",
+            "Only pending invitations can be resent.",
+        )
+
+    except InvitationEmailDeliveryError as exc:
+        return error_response(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "INVITATION_EMAIL_DELIVERY_FAILED",
+            "Invitation was updated, but email delivery failed.",
+            invitation_id=str(exc.invitation_id),
+        )
+
+    except InvitationPermissionDeniedError:
+        return error_response(
+            status.HTTP_403_FORBIDDEN,
+            "INVITATION_PERMISSION_DENIED",
+            "You do not have permission to resend invitations.",
+        )
+
+    except InvalidOrganizationContextError:
+        return error_response(
+            status.HTTP_403_FORBIDDEN,
+            "ORGANIZATION_ACCESS_DENIED",
+            "Organization access denied.",
         )
 
     return InvitationResponse(
