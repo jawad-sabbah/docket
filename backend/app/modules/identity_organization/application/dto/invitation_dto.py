@@ -34,3 +34,12 @@ class CreateInvitationOutput(InvitationOutput):
 @dataclass(frozen=True)
 class ResendInvitationOutput(InvitationOutput):
     pass
+
+
+@dataclass(frozen=True)
+class AcceptInvitationOutput:
+    membership_id: UUID
+    organization_id: UUID
+    role: MembershipRole
+    status: str
+    accepted_at: datetime

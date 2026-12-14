@@ -43,3 +43,11 @@ class InvitationEmailDeliveryError(EmailDeliveryError):
         self.invitation_id = invitation_id
 
         super().__init__("Invitation was created, but email delivery failed.")
+
+
+class InvitationEmailMismatchError(Exception):
+    """Raised when the authenticated user's email differs from the invited email."""
+
+
+class InvitationOrganizationUnavailableError(Exception):
+    """Raised when the invitation's organization is unavailable."""
