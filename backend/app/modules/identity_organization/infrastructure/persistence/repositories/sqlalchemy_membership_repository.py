@@ -53,7 +53,27 @@ class SQLAlchemyMembershipRepository:
         self._session.add(membership_model)
         self._session.flush()
 
-    # 2. Get membership by ID within an organization
+    # 2. Update existing membership
+    def update(
+        self,
+        membership: DomainMembership,
+    ) -> None:
+
+        membership_model = self._session.get(
+            MembershipModel,
+            membership.id,
+        )
+
+        if membership_model is None:
+            raise LookupError("Membership not found.")
+
+        membership_model.role = membership.role.value
+        membership_model.status = membership.status
+        membership_model.updated_at = membership.updated_at
+
+        self._session.flush()
+
+    # 3. Get membership by ID within an organization
     def get_by_id_for_organization(
         self,
         membership_id: UUID,
@@ -72,7 +92,7 @@ class SQLAlchemyMembershipRepository:
 
         return self._to_domain(membership_model)
 
-    # 3. Get membership by user and organization
+    # 4. Get membership by user and organization
     def get_by_user_and_organization(
         self,
         user_id: UUID,
@@ -91,7 +111,7 @@ class SQLAlchemyMembershipRepository:
 
         return self._to_domain(membership_model)
 
-    # 4. Get all memberships belonging to a user
+    # 5. Get all memberships belonging to a user
     def get_all_by_user(
         self,
         user_id: UUID,
@@ -112,7 +132,7 @@ class SQLAlchemyMembershipRepository:
             self._to_domain(membership_model) for membership_model in membership_models
         ]
 
-    # 5. Get all memberships within an organization
+    # 6. Get all memberships within an organization
     def get_all_by_organization(
         self,
         organization_id: UUID,
@@ -133,7 +153,7 @@ class SQLAlchemyMembershipRepository:
             self._to_domain(membership_model) for membership_model in membership_models
         ]
 
-    # 6. Count memberships within an organization
+    # 7. Count memberships within an organization
     def count_by_organization(
         self,
         organization_id: UUID,

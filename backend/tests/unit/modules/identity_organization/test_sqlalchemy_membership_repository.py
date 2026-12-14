@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 import pytest
@@ -99,9 +99,7 @@ def create_database_organization(db_session):
 
 # Helper: Create Domain Membership
 def create_membership(
-    user_id,
-    organization_id,
-    role=MembershipRole.OWNER,
+    user_id, organization_id, role=MembershipRole.OWNER, status="active"
 ):
 
     now = datetime.now(timezone.utc)
@@ -111,7 +109,7 @@ def create_membership(
         user_id=user_id,
         organization_id=organization_id,
         role=role,
-        status="active",
+        status=status,
         created_at=now,
         updated_at=now,
     )
@@ -512,3 +510,159 @@ def test_count_by_organization_isolated(db_session):
 
     assert count_a == 1
     assert count_b == 1
+
+
+# ============================================================
+# TEST 15: UPDATE EXISTING MEMBERSHIP
+# ============================================================
+
+
+def test_update_membership(db_session):
+
+    repository = SQLAlchemyMembershipRepository(db_session)
+
+    user_id = create_database_user(db_session)
+
+    organization_id = create_database_organization(db_session)
+
+    membership = create_membership(
+        user_id,
+        organization_id,
+        MembershipRole.VIEWER,
+        status="inactive",
+    )
+
+    repository.save(membership)
+
+    # Retrieve the domain membership.
+    existing_membership = repository.get_by_user_and_organization(
+        user_id,
+        organization_id,
+    )
+
+    assert existing_membership is not None
+
+    # Reactivate the membership using the invitation role.
+    updated_at = existing_membership.updated_at + timedelta(minutes=5)
+
+    existing_membership.reactivate(
+        role=MembershipRole.EDITOR,
+        now=updated_at,
+    )
+
+    repository.update(existing_membership)
+
+    # Reload the database record.
+    db_session.expire_all()
+
+    persisted = db_session.get(
+        MembershipModel,
+        membership.id,
+    )
+
+    assert persisted is not None
+
+    assert persisted.id == membership.id
+
+    assert persisted.user_id == user_id
+
+    assert persisted.organization_id == organization_id
+
+    assert persisted.role == MembershipRole.EDITOR.value
+
+    assert persisted.status == "active"
+
+    assert_same_datetime(
+        persisted.updated_at,
+        updated_at,
+    )
+
+
+# ============================================================
+# TEST 16: UPDATE NON-EXISTING MEMBERSHIP
+# ============================================================
+
+
+def test_update_membership_not_found(db_session):
+
+    repository = SQLAlchemyMembershipRepository(db_session)
+
+    user_id = create_database_user(db_session)
+
+    organization_id = create_database_organization(db_session)
+
+    membership = create_membership(
+        user_id,
+        organization_id,
+    )
+
+    with pytest.raises(
+        LookupError,
+        match="Membership not found.",
+    ):
+        repository.update(membership)
+
+
+# ============================================================
+# TEST 17: UPDATE DOES NOT CHANGE MEMBERSHIP IDENTITY
+# ============================================================
+
+
+def test_update_membership_preserves_identity_fields(db_session):
+
+    repository = SQLAlchemyMembershipRepository(db_session)
+
+    user_id = create_database_user(db_session)
+
+    organization_id = create_database_organization(db_session)
+
+    membership = create_membership(
+        user_id,
+        organization_id,
+        MembershipRole.VIEWER,
+        status="inactive",
+    )
+
+    original_id = membership.id
+
+    original_created_at = membership.created_at
+
+    repository.save(membership)
+
+    existing_membership = repository.get_by_user_and_organization(
+        user_id,
+        organization_id,
+    )
+
+    assert existing_membership is not None
+
+    updated_at = existing_membership.updated_at + timedelta(minutes=5)
+
+    existing_membership.reactivate(
+        role=MembershipRole.CONTRIBUTOR,
+        now=updated_at,
+    )
+
+    repository.update(existing_membership)
+
+    db_session.expire_all()
+
+    persisted = db_session.get(
+        MembershipModel,
+        original_id,
+    )
+
+    assert persisted.id == original_id
+
+    assert persisted.user_id == user_id
+
+    assert persisted.organization_id == organization_id
+
+    assert_same_datetime(
+        persisted.created_at,
+        original_created_at,
+    )
+
+    assert persisted.role == MembershipRole.CONTRIBUTOR.value
+
+    assert persisted.status == "active"

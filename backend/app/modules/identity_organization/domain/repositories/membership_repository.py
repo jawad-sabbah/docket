@@ -12,6 +12,11 @@ class MembershipRepository(Protocol):
         membership: Membership,
     ) -> None: ...
 
+    def update(
+        self,
+        membership: Membership,
+    ) -> None: ...
+
     def get_by_id_for_organization(
         self,
         membership_id: UUID,
