@@ -72,3 +72,7 @@ class InvalidInvitationTokenError(InvitationError):
 
 class InvitationNotFoundError(InvitationError):
     pass
+
+
+class MembershipNotInactiveError(Exception):
+    pass

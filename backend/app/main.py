@@ -5,6 +5,9 @@ from app.modules.identity_organization.presentation.api.auth_router import (
     router as auth_router,
 )
 from app.modules.identity_organization.presentation.api.invitation_router import (
+    acceptance_router,
+)
+from app.modules.identity_organization.presentation.api.invitation_router import (
     router as invitation_router,
 )
 from app.modules.identity_organization.presentation.api.organization_router import (
@@ -42,6 +45,8 @@ app.include_router(
     invitation_router,
     prefix="/api/v1",
 )
+
+app.include_router(acceptance_router, prefix="/api/v1")
 
 
 @app.get("/health")
