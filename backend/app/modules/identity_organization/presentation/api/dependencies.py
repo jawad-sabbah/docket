@@ -25,6 +25,9 @@ from app.modules.identity_organization.application.interfaces.token_service impo
 from app.modules.identity_organization.application.services.invitation_token_manager import (
     InvitationTokenManager,
 )
+from app.modules.identity_organization.application.use_cases.accept_invitation import (
+    AcceptInvitation,
+)
 from app.modules.identity_organization.application.use_cases.authenticate_user import (
     AuthenticateUser,
 )
@@ -565,4 +568,29 @@ def get_revoke_invitation() -> RevokeInvitation:
     return RevokeInvitation(
         unit_of_work_factory=SQLAlchemyUnitOfWork,
         permission_checker=permission_checker,
+    )
+
+
+def get_accept_invitation() -> AcceptInvitation:
+    """
+    Provide the AcceptInvitation application use case.
+
+    Reuses:
+        - DOC-25 invitation token infrastructure.
+        - Existing SQLAlchemy Unit of Work.
+        - Existing invitation and membership repositories.
+    """
+
+    # 1. Create the existing opaque token service.
+    token_service = OpaqueTokenService()
+
+    # 2. Create the invitation token manager.
+    token_manager = InvitationTokenManager(
+        token_service=token_service,
+    )
+
+    # 3. Create the AcceptInvitation use case.
+    return AcceptInvitation(
+        unit_of_work_factory=SQLAlchemyUnitOfWork,
+        token_manager=token_manager,
     )
