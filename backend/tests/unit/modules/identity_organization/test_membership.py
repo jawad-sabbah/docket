@@ -1,4 +1,4 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 import pytest
@@ -6,15 +6,16 @@ import pytest
 from app.modules.identity_organization.domain.entities.membership import (
     Membership,
 )
+from app.modules.identity_organization.domain.exceptions import (
+    MembershipNotInactiveError,
+)
 from app.modules.identity_organization.domain.value_objects.membership_role import (
     MembershipRole,
 )
 
 
 # Helper: Create Membership
-def create_membership(
-    role=MembershipRole.OWNER,
-):
+def create_membership(role=MembershipRole.OWNER, status="active"):
 
     now = datetime.now(timezone.utc)
 
@@ -23,7 +24,7 @@ def create_membership(
         user_id=uuid4(),
         organization_id=uuid4(),
         role=role,
-        status="active",
+        status=status,
         created_at=now,
         updated_at=now,
     )
@@ -145,3 +146,126 @@ def test_user_can_have_multiple_memberships():
     assert membership_one.user_id == membership_two.user_id
 
     assert membership_one.organization_id != membership_two.organization_id
+
+
+# ============================================================
+# TEST 7: REACTIVATE INACTIVE MEMBERSHIP
+# ============================================================
+
+
+def test_reactivate_inactive_membership():
+
+    membership = create_membership(
+        status="inactive",
+    )
+
+    now = membership.updated_at + timedelta(minutes=5)
+
+    membership.reactivate(
+        role=MembershipRole.EDITOR,
+        now=now,
+    )
+
+    assert membership.status == "active"
+
+    assert membership.role == MembershipRole.EDITOR
+
+    assert membership.updated_at == now
+
+
+# ============================================================
+# TEST 8: REACTIVATION PRESERVES MEMBERSHIP IDENTITY
+# ============================================================
+
+
+def test_reactivation_preserves_membership_identity():
+
+    membership = create_membership(
+        status="inactive",
+    )
+
+    original_id = membership.id
+    original_user_id = membership.user_id
+    original_organization_id = membership.organization_id
+    original_created_at = membership.created_at
+
+    now = membership.updated_at + timedelta(minutes=5)
+
+    membership.reactivate(
+        role=MembershipRole.CONTRIBUTOR,
+        now=now,
+    )
+
+    assert membership.id == original_id
+
+    assert membership.user_id == original_user_id
+
+    assert membership.organization_id == original_organization_id
+
+    assert membership.created_at == original_created_at
+
+
+# ============================================================
+# TEST 9: REACTIVATION CONVERTS STRING ROLE
+# ============================================================
+
+
+def test_reactivation_converts_string_role():
+
+    membership = create_membership(
+        status="inactive",
+    )
+
+    now = membership.updated_at + timedelta(minutes=5)
+
+    membership.reactivate(
+        role="viewer",
+        now=now,
+    )
+
+    assert membership.role == MembershipRole.VIEWER
+
+    assert isinstance(membership.role, MembershipRole)
+
+
+# ============================================================
+# TEST 10: ACTIVE MEMBERSHIP CANNOT BE REACTIVATED
+# ============================================================
+
+
+def test_active_membership_cannot_be_reactivated():
+
+    membership = create_membership(
+        status="active",
+    )
+
+    now = membership.updated_at + timedelta(minutes=5)
+
+    with pytest.raises(MembershipNotInactiveError):
+        membership.reactivate(
+            role=MembershipRole.EDITOR,
+            now=now,
+        )
+
+
+# ============================================================
+# TEST 11: INVALID ROLE CANNOT BE ASSIGNED DURING REACTIVATION
+# ============================================================
+
+
+def test_reactivation_rejects_invalid_role():
+
+    membership = create_membership(
+        status="inactive",
+    )
+
+    now = membership.updated_at + timedelta(minutes=5)
+
+    with pytest.raises(
+        ValueError,
+        match="Invalid membership role.",
+    ):
+        membership.reactivate(
+            role="super_admin",
+            now=now,
+        )
