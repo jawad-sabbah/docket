@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Query, status
 from fastapi.responses import JSONResponse
 
 from app.modules.identity_organization.application.dto.auth_dto import (
@@ -35,7 +35,9 @@ from app.modules.identity_organization.presentation.api.dependencies import (
     get_current_user,
     get_list_organization_members,
     get_organization_context,
-    get_organization_member,
+)
+from app.modules.identity_organization.presentation.api.dependencies import (
+    get_organization_member as get_organization_member_use_case,
 )
 from app.modules.identity_organization.presentation.api.schemas.create_organization_schema import (
     CreateOrganizationRequest,
@@ -172,7 +174,7 @@ def list_organization_members(
 def get_organization_member(
     membership_id: UUID,
     context: OrganizationContext = Depends(get_organization_context),
-    use_case: GetOrganizationMember = Depends(get_organization_member),
+    use_case: GetOrganizationMember = Depends(get_organization_member_use_case),
 ):
     """
     Retrieve an individual member belonging to the current organization.
@@ -191,9 +193,14 @@ def get_organization_member(
     )
 
     if result is None:
-        raise HTTPException(
+        return JSONResponse(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Organization member not found.",
+            content={
+                "error": {
+                    "code": "ORGANIZATION_MEMBER_NOT_FOUND",
+                    "message": "Organization member not found.",
+                }
+            },
         )
 
     return OrganizationMemberResponse(
