@@ -60,19 +60,10 @@ class SQLAlchemyMembershipRepository:
         membership: DomainMembership,
     ) -> None:
 
-        membership_model = self._session.get(
-            MembershipModel,
-            membership.id,
+        self.update_for_organization(
+            membership=membership,
+            organization_id=membership.organization_id,
         )
-
-        if membership_model is None:
-            raise LookupError("Membership not found.")
-
-        membership_model.role = membership.role.value
-        membership_model.status = membership.status
-        membership_model.updated_at = membership.updated_at
-
-        self._session.flush()
 
     # 3. Get membership by ID within an organization
     def get_by_id_for_organization(
@@ -93,7 +84,30 @@ class SQLAlchemyMembershipRepository:
 
         return self._to_domain(membership_model)
 
-    # 4. Get membership by user and organization
+    # 4. Get membership by ID within an organization with row locking
+    def get_by_id_for_update(
+        self,
+        membership_id: UUID,
+        organization_id: UUID,
+    ) -> DomainMembership | None:
+
+        statement = (
+            select(MembershipModel)
+            .where(
+                MembershipModel.id == membership_id,
+                MembershipModel.organization_id == organization_id,
+            )
+            .with_for_update()
+        )
+
+        membership_model = self._session.scalar(statement)
+
+        if membership_model is None:
+            return None
+
+        return self._to_domain(membership_model)
+
+    # 5. Get membership by user and organization
     def get_by_user_and_organization(
         self,
         user_id: UUID,
@@ -112,7 +126,7 @@ class SQLAlchemyMembershipRepository:
 
         return self._to_domain(membership_model)
 
-    # 5. Get all memberships belonging to a user
+    # 6. Get all memberships belonging to a user
     def get_all_by_user(
         self,
         user_id: UUID,
@@ -133,7 +147,7 @@ class SQLAlchemyMembershipRepository:
             self._to_domain(membership_model) for membership_model in membership_models
         ]
 
-    # 6. Get all memberships within an organization
+    # 7. Get all memberships within an organization
     def get_all_by_organization(
         self,
         organization_id: UUID,
@@ -154,7 +168,7 @@ class SQLAlchemyMembershipRepository:
             self._to_domain(membership_model) for membership_model in membership_models
         ]
 
-    # 7. Get paginated memberships within an organization
+    # 8. Get paginated memberships within an organization
     def get_page_by_organization(
         self,
         organization_id: UUID,
@@ -179,7 +193,7 @@ class SQLAlchemyMembershipRepository:
             self._to_domain(membership_model) for membership_model in membership_models
         ]
 
-    # 8. Count memberships within an organization
+    # 9. Count memberships within an organization
     def count_by_organization(
         self,
         organization_id: UUID,
@@ -193,7 +207,7 @@ class SQLAlchemyMembershipRepository:
 
         return self._session.scalar(statement) or 0
 
-    # 9. Get multiple memberships within one organization
+    # 10. Get multiple memberships within one organization
     def get_by_ids_for_organization(
         self,
         membership_ids: Sequence[UUID],
@@ -220,3 +234,53 @@ class SQLAlchemyMembershipRepository:
         return [
             self._to_domain(membership_model) for membership_model in membership_models
         ]
+
+    # 11. Count active organization Owners
+    def count_active_owners_by_organization(
+        self,
+        organization_id: UUID,
+    ) -> int:
+
+        statement = (
+            select(func.count())
+            .select_from(MembershipModel)
+            .where(
+                MembershipModel.organization_id == organization_id,
+                MembershipModel.role == MembershipRole.OWNER.value,
+                MembershipModel.status == "active",
+            )
+        )
+
+        return self._session.scalar(statement) or 0
+
+    # 12. Update membership within a specific organization
+    def update_for_organization(
+        self,
+        membership: DomainMembership,
+        organization_id: UUID,
+    ) -> None:
+
+        if membership.organization_id != organization_id:
+            raise ValueError(
+                "Membership organization does not match the requested organization."
+            )
+
+        statement = (
+            select(MembershipModel)
+            .where(
+                MembershipModel.id == membership.id,
+                MembershipModel.organization_id == organization_id,
+            )
+            .with_for_update()
+        )
+
+        membership_model = self._session.scalar(statement)
+
+        if membership_model is None:
+            raise LookupError("Membership not found.")
+
+        membership_model.role = membership.role.value
+        membership_model.status = membership.status
+        membership_model.updated_at = membership.updated_at
+
+        self._session.flush()
