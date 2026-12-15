@@ -64,3 +64,17 @@ class InvitationRepository(Protocol):
         self,
         invitation: Invitation,
     ) -> None: ...
+
+    def get_pending_page_by_organization(
+        self,
+        organization_id: UUID,
+        now: datetime,
+        offset: int,
+        limit: int,
+    ) -> list[Invitation]: ...
+
+    def count_pending_by_organization(
+        self,
+        organization_id: UUID,
+        now: datetime,
+    ) -> int: ...
