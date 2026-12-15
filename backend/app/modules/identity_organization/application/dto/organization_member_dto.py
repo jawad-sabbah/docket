@@ -38,3 +38,21 @@ class ListOrganizationMembersOutput:
 
     has_next: bool
     has_previous: bool
+
+
+@dataclass(frozen=True)
+class UpdateMemberRoleOutput:
+    """
+    Represents a successful organization member role update.
+
+    Contains the information required for future audit integration.
+    """
+
+    acting_user_id: UUID
+    organization_id: UUID
+    membership_id: UUID
+
+    previous_role: MembershipRole
+    new_role: MembershipRole
+
+    modified_at: datetime

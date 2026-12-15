@@ -108,3 +108,11 @@ class LastActiveOrganizationOwnerError(MembershipError):
     Raised when an operation would leave the organization
     without an active Owner.
     """
+
+
+class MembershipNotFoundError(MembershipError):
+    """Raised when a membership cannot be found in the organization."""
+
+
+class InvalidMembershipRoleError(MembershipError):
+    """Raised when an unsupported membership role is requested."""
