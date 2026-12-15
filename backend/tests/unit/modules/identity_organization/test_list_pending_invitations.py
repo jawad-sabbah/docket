@@ -1,4 +1,3 @@
-
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
@@ -7,42 +6,34 @@ import pytest
 from app.modules.identity_organization.application.use_cases.list_pending_invitations import (
     ListPendingInvitations,
 )
-
 from app.modules.identity_organization.domain.entities.invitation import (
     Invitation,
 )
-
 from app.modules.identity_organization.domain.entities.membership import (
     Membership,
 )
-
 from app.modules.identity_organization.domain.entities.user import (
     User,
 )
-
 from app.modules.identity_organization.domain.value_objects.email_address import (
     EmailAddress,
 )
-
 from app.modules.identity_organization.domain.value_objects.invitation_status import (
     InvitationStatus,
 )
-
 from app.modules.identity_organization.domain.value_objects.membership_role import (
     MembershipRole,
 )
-
 from app.modules.identity_organization.domain.value_objects.organization_context import (
     OrganizationContext,
 )
-
 
 # ============================================================
 # FAKE INVITATION REPOSITORY
 # ============================================================
 
-class FakeInvitationRepository:
 
+class FakeInvitationRepository:
     def __init__(self, invitations):
 
         self.invitations = invitations
@@ -84,7 +75,7 @@ class FakeInvitationRepository:
             )
         )
 
-        return filtered[offset:offset + limit]
+        return filtered[offset : offset + limit]
 
     def count_pending_by_organization(
         self,
@@ -92,9 +83,7 @@ class FakeInvitationRepository:
         now,
     ):
 
-        self.count_calls.append(
-            (organization_id, now)
-        )
+        self.count_calls.append((organization_id, now))
 
         return sum(
             invitation.organization_id == organization_id
@@ -108,8 +97,8 @@ class FakeInvitationRepository:
 # FAKE MEMBERSHIP REPOSITORY
 # ============================================================
 
-class FakeMembershipRepository:
 
+class FakeMembershipRepository:
     def __init__(self, memberships):
 
         self.memberships = memberships
@@ -144,8 +133,8 @@ class FakeMembershipRepository:
 # FAKE USER REPOSITORY
 # ============================================================
 
-class FakeUserRepository:
 
+class FakeUserRepository:
     def __init__(self, users):
 
         self.users = users
@@ -157,19 +146,15 @@ class FakeUserRepository:
 
         requested_ids = set(user_ids)
 
-        return [
-            user
-            for user in self.users
-            if user.id in requested_ids
-        ]
+        return [user for user in self.users if user.id in requested_ids]
 
 
 # ============================================================
 # FAKE UNIT OF WORK
 # ============================================================
 
-class FakeUnitOfWork:
 
+class FakeUnitOfWork:
     def __init__(
         self,
         invitations,
@@ -177,17 +162,11 @@ class FakeUnitOfWork:
         users,
     ):
 
-        self.invitations = FakeInvitationRepository(
-            invitations
-        )
+        self.invitations = FakeInvitationRepository(invitations)
 
-        self.memberships = FakeMembershipRepository(
-            memberships
-        )
+        self.memberships = FakeMembershipRepository(memberships)
 
-        self.users = FakeUserRepository(
-            users
-        )
+        self.users = FakeUserRepository(users)
 
         self.commit_calls = 0
 
@@ -204,6 +183,7 @@ class FakeUnitOfWork:
 # ============================================================
 # TEST HELPERS
 # ============================================================
+
 
 def create_context(organization_id=None):
 
@@ -222,9 +202,7 @@ def create_user(user_id=None):
     return User(
         id=user_id or uuid4(),
         full_name="Ahmad Nasr",
-        email=EmailAddress(
-            f"{uuid4().hex}@example.com"
-        ),
+        email=EmailAddress(f"{uuid4().hex}@example.com"),
         password_hash="test-password-hash",
         is_active=True,
         created_at=now,
@@ -261,20 +239,14 @@ def create_invitation(
     expires_at=None,
 ):
 
-    created_at = created_at or (
-        now - timedelta(days=1)
-    )
+    created_at = created_at or (now - timedelta(days=1))
 
-    expires_at = expires_at or (
-        now + timedelta(days=6)
-    )
+    expires_at = expires_at or (now + timedelta(days=6))
 
     return Invitation(
         id=uuid4(),
         organization_id=organization_id,
-        invited_email=EmailAddress(
-            email or f"{uuid4().hex}@example.com"
-        ),
+        invited_email=EmailAddress(email or f"{uuid4().hex}@example.com"),
         invited_by_membership_id=inviter_membership_id,
         assigned_role=MembershipRole.EDITOR,
         token_hash=uuid4().hex * 2,
@@ -307,6 +279,7 @@ def create_setup(
 # ============================================================
 # TEST 1: SUCCESSFUL PENDING INVITATION LISTING
 # ============================================================
+
 
 def test_list_pending_invitations_success():
 
@@ -377,6 +350,7 @@ def test_list_pending_invitations_success():
 # ============================================================
 # TEST 2: ONLY VALID PENDING INVITATIONS ARE RETURNED
 # ============================================================
+
 
 def test_list_pending_invitations_excludes_other_statuses():
 
@@ -456,6 +430,7 @@ def test_list_pending_invitations_excludes_other_statuses():
 # TEST 3: INVITATIONS ARE ORGANIZATION-SCOPED
 # ============================================================
 
+
 def test_list_pending_invitations_organization_isolation():
 
     now = datetime.now(timezone.utc)
@@ -501,14 +476,13 @@ def test_list_pending_invitations_organization_isolation():
 
     assert result.items[0].invitation_id == own_invitation.id
 
-    assert uow.invitations.page_calls[0][
-        "organization_id"
-    ] == context.organization_id
+    assert uow.invitations.page_calls[0]["organization_id"] == context.organization_id
 
 
 # ============================================================
 # TEST 4: INVITATION PAGINATION
 # ============================================================
+
 
 def test_list_pending_invitations_pagination():
 
@@ -528,7 +502,6 @@ def test_list_pending_invitations_pagination():
     base_time = now - timedelta(days=2)
 
     for index in range(5):
-
         invitations.append(
             create_invitation(
                 context.organization_id,
@@ -574,6 +547,7 @@ def test_list_pending_invitations_pagination():
 # TEST 5: MISSING INVITER MEMBERSHIP
 # ============================================================
 
+
 def test_list_pending_invitation_without_inviter_membership():
 
     now = datetime.now(timezone.utc)
@@ -605,6 +579,7 @@ def test_list_pending_invitation_without_inviter_membership():
 # ============================================================
 # TEST 6: MISSING INVITER USER
 # ============================================================
+
 
 def test_list_pending_invitation_without_inviter_user():
 
@@ -644,6 +619,7 @@ def test_list_pending_invitation_without_inviter_user():
 # ============================================================
 # TEST 7: BULK INVITER MEMBERSHIP RETRIEVAL
 # ============================================================
+
 
 def test_list_pending_invitations_uses_bulk_membership_retrieval():
 
@@ -689,21 +665,17 @@ def test_list_pending_invitations_uses_bulk_membership_retrieval():
 
     assert len(uow.memberships.bulk_calls) == 1
 
-    assert set(
-        uow.memberships.bulk_calls[0]["membership_ids"]
-    ) == {
-        membership.id
-        for membership in inviter_memberships
+    assert set(uow.memberships.bulk_calls[0]["membership_ids"]) == {
+        membership.id for membership in inviter_memberships
     }
 
-    assert uow.memberships.bulk_calls[0][
-        "organization_id"
-    ] == context.organization_id
+    assert uow.memberships.bulk_calls[0]["organization_id"] == context.organization_id
 
 
 # ============================================================
 # TEST 8: BULK INVITER USER RETRIEVAL
 # ============================================================
+
 
 def test_list_pending_invitations_uses_bulk_user_retrieval():
 
@@ -749,15 +721,13 @@ def test_list_pending_invitations_uses_bulk_user_retrieval():
 
     assert len(uow.users.bulk_calls) == 1
 
-    assert set(uow.users.bulk_calls[0]) == {
-        user.id
-        for user in inviter_users
-    }
+    assert set(uow.users.bulk_calls[0]) == {user.id for user in inviter_users}
 
 
 # ============================================================
 # TEST 9: EMPTY INVITATION LIST
 # ============================================================
+
 
 def test_list_pending_invitations_empty():
 
@@ -791,6 +761,7 @@ def test_list_pending_invitations_empty():
 # TEST 10: INVALID PAGE
 # ============================================================
 
+
 @pytest.mark.parametrize(
     "page",
     [0, -1],
@@ -805,7 +776,6 @@ def test_list_pending_invitations_invalid_page(page):
         ValueError,
         match="Page must be greater than or equal to 1.",
     ):
-
         use_case.execute(
             context=context,
             page=page,
@@ -815,6 +785,7 @@ def test_list_pending_invitations_invalid_page(page):
 # ============================================================
 # TEST 11: INVALID PAGE SIZE
 # ============================================================
+
 
 @pytest.mark.parametrize(
     "page_size",
@@ -830,7 +801,6 @@ def test_list_pending_invitations_invalid_page_size(page_size):
         ValueError,
         match="Page size must be between 1 and 100.",
     ):
-
         use_case.execute(
             context=context,
             page_size=page_size,
@@ -840,6 +810,7 @@ def test_list_pending_invitations_invalid_page_size(page_size):
 # ============================================================
 # TEST 12: NAIVE TIMESTAMP IS REJECTED
 # ============================================================
+
 
 def test_list_pending_invitations_rejects_naive_timestamp():
 
@@ -851,7 +822,6 @@ def test_list_pending_invitations_rejects_naive_timestamp():
         ValueError,
         match="Pending invitation listing timestamp must be timezone-aware.",
     ):
-
         use_case.execute(
             context=context,
             now=datetime.now(),
@@ -861,6 +831,7 @@ def test_list_pending_invitations_rejects_naive_timestamp():
 # ============================================================
 # TEST 13: READ-ONLY USE CASE DOES NOT COMMIT
 # ============================================================
+
 
 def test_list_pending_invitations_does_not_commit():
 
