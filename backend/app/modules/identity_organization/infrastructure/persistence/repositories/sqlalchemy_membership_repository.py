@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -153,7 +154,32 @@ class SQLAlchemyMembershipRepository:
             self._to_domain(membership_model) for membership_model in membership_models
         ]
 
-    # 7. Count memberships within an organization
+    # 7. Get paginated memberships within an organization
+    def get_page_by_organization(
+        self,
+        organization_id: UUID,
+        offset: int,
+        limit: int,
+    ) -> list[DomainMembership]:
+
+        statement = (
+            select(MembershipModel)
+            .where(MembershipModel.organization_id == organization_id)
+            .order_by(
+                MembershipModel.created_at,
+                MembershipModel.id,
+            )
+            .offset(offset)
+            .limit(limit)
+        )
+
+        membership_models = self._session.scalars(statement).all()
+
+        return [
+            self._to_domain(membership_model) for membership_model in membership_models
+        ]
+
+    # 8. Count memberships within an organization
     def count_by_organization(
         self,
         organization_id: UUID,
@@ -166,3 +192,31 @@ class SQLAlchemyMembershipRepository:
         )
 
         return self._session.scalar(statement) or 0
+
+    # 9. Get multiple memberships within one organization
+    def get_by_ids_for_organization(
+        self,
+        membership_ids: Sequence[UUID],
+        organization_id: UUID,
+    ) -> list[DomainMembership]:
+
+        if not membership_ids:
+            return []
+
+        statement = (
+            select(MembershipModel)
+            .where(
+                MembershipModel.id.in_(membership_ids),
+                MembershipModel.organization_id == organization_id,
+            )
+            .order_by(
+                MembershipModel.created_at,
+                MembershipModel.id,
+            )
+        )
+
+        membership_models = self._session.scalars(statement).all()
+
+        return [
+            self._to_domain(membership_model) for membership_model in membership_models
+        ]

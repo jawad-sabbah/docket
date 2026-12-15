@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
@@ -666,3 +666,329 @@ def test_update_membership_preserves_identity_fields(db_session):
     assert persisted.role == MembershipRole.CONTRIBUTOR.value
 
     assert persisted.status == "active"
+
+
+# ============================================================
+# TEST 18: GET PAGINATED MEMBERSHIPS BY ORGANIZATION
+# ============================================================
+
+
+def test_get_page_by_organization(db_session):
+
+    repository = SQLAlchemyMembershipRepository(db_session)
+
+    organization_a = create_database_organization(db_session)
+
+    organization_b = create_database_organization(db_session)
+
+    base_time = datetime(2026, 1, 1, tzinfo=timezone.utc)
+
+    expected_memberships = []
+
+    # Create five memberships in organization A.
+    for index in range(5):
+        user_id = create_database_user(db_session)
+
+        membership = create_membership(
+            user_id,
+            organization_a,
+            MembershipRole.EDITOR,
+        )
+
+        membership.created_at = base_time + timedelta(minutes=index)
+
+        repository.save(membership)
+
+        expected_memberships.append(membership)
+
+    # Create another membership in organization B.
+    other_user_id = create_database_user(db_session)
+
+    other_membership = create_membership(
+        other_user_id,
+        organization_b,
+    )
+
+    repository.save(other_membership)
+
+    result = repository.get_page_by_organization(
+        organization_id=organization_a,
+        offset=0,
+        limit=2,
+    )
+
+    assert len(result) == 2
+
+    assert all(membership.organization_id == organization_a for membership in result)
+
+    assert [membership.id for membership in result] == [
+        expected_memberships[0].id,
+        expected_memberships[1].id,
+    ]
+
+
+# ============================================================
+# TEST 19: PAGINATION RETURNS DIFFERENT PAGES
+# ============================================================
+
+
+def test_get_page_by_organization_returns_different_pages(
+    db_session,
+):
+
+    repository = SQLAlchemyMembershipRepository(db_session)
+
+    organization_id = create_database_organization(db_session)
+
+    base_time = datetime(2026, 1, 1, tzinfo=timezone.utc)
+
+    expected_ids = []
+
+    for index in range(5):
+        user_id = create_database_user(db_session)
+
+        membership = create_membership(
+            user_id,
+            organization_id,
+        )
+
+        membership.created_at = base_time + timedelta(minutes=index)
+
+        repository.save(membership)
+
+        expected_ids.append(membership.id)
+
+    first_page = repository.get_page_by_organization(
+        organization_id=organization_id,
+        offset=0,
+        limit=2,
+    )
+
+    second_page = repository.get_page_by_organization(
+        organization_id=organization_id,
+        offset=2,
+        limit=2,
+    )
+
+    third_page = repository.get_page_by_organization(
+        organization_id=organization_id,
+        offset=4,
+        limit=2,
+    )
+
+    assert [item.id for item in first_page] == expected_ids[:2]
+
+    assert [item.id for item in second_page] == expected_ids[2:4]
+
+    assert [item.id for item in third_page] == expected_ids[4:]
+
+    assert len({item.id for item in first_page + second_page + third_page}) == 5
+
+
+# ============================================================
+# TEST 20: EMPTY PAGE FOR ORGANIZATION WITHOUT MEMBERS
+# ============================================================
+
+
+def test_get_page_by_organization_empty(db_session):
+
+    repository = SQLAlchemyMembershipRepository(db_session)
+
+    organization_id = create_database_organization(db_session)
+
+    result = repository.get_page_by_organization(
+        organization_id=organization_id,
+        offset=0,
+        limit=20,
+    )
+
+    assert result == []
+
+
+# ============================================================
+# TEST 21: OFFSET BEYOND AVAILABLE RECORDS
+# ============================================================
+
+
+def test_get_page_by_organization_offset_beyond_records(
+    db_session,
+):
+
+    repository = SQLAlchemyMembershipRepository(db_session)
+
+    organization_id = create_database_organization(db_session)
+
+    user_id = create_database_user(db_session)
+
+    membership = create_membership(
+        user_id,
+        organization_id,
+    )
+
+    repository.save(membership)
+
+    result = repository.get_page_by_organization(
+        organization_id=organization_id,
+        offset=100,
+        limit=20,
+    )
+
+    assert result == []
+
+
+# ============================================================
+# TEST: GET MEMBERSHIPS BY IDS WITHIN ORGANIZATION
+# ============================================================
+
+
+def test_get_by_ids_for_organization(db_session):
+
+    repository = SQLAlchemyMembershipRepository(db_session)
+
+    user_one = create_database_user(db_session)
+    user_two = create_database_user(db_session)
+    user_three = create_database_user(db_session)
+
+    organization_a = create_database_organization(db_session)
+    organization_b = create_database_organization(db_session)
+
+    membership_one = create_membership(
+        user_one,
+        organization_a,
+        MembershipRole.OWNER,
+    )
+
+    membership_two = create_membership(
+        user_two,
+        organization_a,
+        MembershipRole.EDITOR,
+    )
+
+    membership_three = create_membership(
+        user_three,
+        organization_b,
+        MembershipRole.VIEWER,
+    )
+
+    repository.save(membership_one)
+    repository.save(membership_two)
+    repository.save(membership_three)
+
+    result = repository.get_by_ids_for_organization(
+        membership_ids=[
+            membership_one.id,
+            membership_two.id,
+            membership_three.id,
+        ],
+        organization_id=organization_a,
+    )
+
+    assert len(result) == 2
+
+    assert {membership.id for membership in result} == {
+        membership_one.id,
+        membership_two.id,
+    }
+
+    assert all(membership.organization_id == organization_a for membership in result)
+
+
+def test_get_by_ids_for_organization_prevents_cross_tenant_access(
+    db_session,
+):
+
+    repository = SQLAlchemyMembershipRepository(db_session)
+
+    user_id = create_database_user(db_session)
+
+    organization_a = create_database_organization(db_session)
+
+    organization_b = create_database_organization(db_session)
+
+    membership = create_membership(
+        user_id,
+        organization_b,
+        MembershipRole.EDITOR,
+    )
+
+    repository.save(membership)
+
+    result = repository.get_by_ids_for_organization(
+        membership_ids=[membership.id],
+        organization_id=organization_a,
+    )
+
+    assert result == []
+
+
+def test_get_by_ids_for_organization_empty(db_session):
+
+    repository = SQLAlchemyMembershipRepository(db_session)
+
+    organization_id = create_database_organization(db_session)
+
+    result = repository.get_by_ids_for_organization(
+        membership_ids=[],
+        organization_id=organization_id,
+    )
+
+    assert result == []
+
+
+def test_get_by_ids_for_organization_ignores_unknown_ids(
+    db_session,
+):
+
+    repository = SQLAlchemyMembershipRepository(db_session)
+
+    user_id = create_database_user(db_session)
+
+    organization_id = create_database_organization(db_session)
+
+    membership = create_membership(
+        user_id,
+        organization_id,
+    )
+
+    repository.save(membership)
+
+    result = repository.get_by_ids_for_organization(
+        membership_ids=[
+            membership.id,
+            uuid4(),
+        ],
+        organization_id=organization_id,
+    )
+
+    assert len(result) == 1
+
+    assert result[0].id == membership.id
+
+
+# ============================================================
+# TEST: ORGANIZATION MEMBERSHIP LISTING INDEX EXISTS
+# ============================================================
+
+
+def test_membership_organization_listing_index_exists(
+    db_session,
+):
+
+    indexes = inspect(db_session.get_bind()).get_indexes("membership")
+
+    index = next(
+        (
+            item
+            for item in indexes
+            if item["name"] == ("ix_membership_organization_created_at_id")
+        ),
+        None,
+    )
+
+    assert index is not None
+
+    assert index["column_names"] == [
+        "organization_id",
+        "created_at",
+        "id",
+    ]

@@ -148,3 +148,99 @@ def test_update_user_email_verified_at(db_session):
     assert result is not None
     assert_utc_datetime(result.email_verified_at, now)
     assert_utc_datetime(result.updated_at, now)
+
+
+# ============================================================
+# TEST: GET USERS BY IDS
+# ============================================================
+
+
+def test_get_by_ids_returns_users(db_session):
+
+    repository = SQLAlchemyUserRepository(db_session)
+
+    user_one = create_user()
+    user_two = create_user()
+    user_three = create_user()
+
+    # Ensure every test user has a unique email.
+    user_one.email = EmailAddress(f"{uuid4().hex}@example.com")
+
+    user_two.email = EmailAddress(f"{uuid4().hex}@example.com")
+
+    user_three.email = EmailAddress(f"{uuid4().hex}@example.com")
+
+    repository.save(user_one)
+    repository.save(user_two)
+    repository.save(user_three)
+
+    result = repository.get_by_ids(
+        [
+            user_one.id,
+            user_two.id,
+        ]
+    )
+
+    assert len(result) == 2
+
+    assert {user.id for user in result} == {
+        user_one.id,
+        user_two.id,
+    }
+
+    assert all(isinstance(user, DomainUser) for user in result)
+
+
+def test_get_by_ids_empty(db_session):
+
+    repository = SQLAlchemyUserRepository(db_session)
+
+    result = repository.get_by_ids([])
+
+    assert result == []
+
+
+def test_get_by_ids_ignores_unknown_ids(db_session):
+
+    repository = SQLAlchemyUserRepository(db_session)
+
+    user = create_user()
+
+    repository.save(user)
+
+    result = repository.get_by_ids(
+        [
+            user.id,
+            uuid4(),
+            uuid4(),
+        ]
+    )
+
+    assert len(result) == 1
+
+    assert result[0].id == user.id
+
+
+def test_get_by_ids_maps_user_fields(db_session):
+
+    repository = SQLAlchemyUserRepository(db_session)
+
+    user = create_user()
+
+    repository.save(user)
+
+    result = repository.get_by_ids([user.id])
+
+    assert len(result) == 1
+
+    retrieved_user = result[0]
+
+    assert retrieved_user.id == user.id
+
+    assert retrieved_user.full_name == user.full_name
+
+    assert retrieved_user.email.value == user.email.value
+
+    assert retrieved_user.is_active == user.is_active
+
+    assert retrieved_user.password_hash == user.password_hash

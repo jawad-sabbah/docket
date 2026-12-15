@@ -4,6 +4,7 @@ from uuid import UUID, uuid4
 from sqlalchemy import (
     DateTime,
     ForeignKey,
+    Index,
     String,
     UniqueConstraint,
     Uuid,
@@ -27,6 +28,12 @@ class Membership(Base):
             "id",
             "organization_id",
             name="uq_membership_id_organization",
+        ),
+        Index(
+            "ix_membership_organization_created_at_id",
+            "organization_id",
+            "created_at",
+            "id",
         ),
     )
 

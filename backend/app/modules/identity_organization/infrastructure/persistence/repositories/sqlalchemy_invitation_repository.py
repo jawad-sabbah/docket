@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.modules.identity_organization.domain.entities.invitation import (
@@ -254,3 +254,56 @@ class SQLAlchemyInvitationRepository:
         model.updated_at = invitation.updated_at
 
         self._session.flush()
+
+    # --------------------------------------------------------
+    # 8. Get paginated pending invitations by organization
+    # --------------------------------------------------------
+
+    def get_pending_page_by_organization(
+        self,
+        organization_id: UUID,
+        now: datetime,
+        offset: int,
+        limit: int,
+    ) -> list[DomainInvitation]:
+
+        statement = (
+            select(InvitationModel)
+            .where(
+                InvitationModel.organization_id == organization_id,
+                InvitationModel.status == InvitationStatus.PENDING.value,
+                InvitationModel.expires_at > now,
+            )
+            .order_by(
+                InvitationModel.created_at,
+                InvitationModel.id,
+            )
+            .offset(offset)
+            .limit(limit)
+        )
+
+        models = self._session.scalars(statement).all()
+
+        return [self._to_domain(model) for model in models]
+
+    # --------------------------------------------------------
+    # 9. Count pending invitations by organization
+    # --------------------------------------------------------
+
+    def count_pending_by_organization(
+        self,
+        organization_id: UUID,
+        now: datetime,
+    ) -> int:
+
+        statement = (
+            select(func.count())
+            .select_from(InvitationModel)
+            .where(
+                InvitationModel.organization_id == organization_id,
+                InvitationModel.status == InvitationStatus.PENDING.value,
+                InvitationModel.expires_at > now,
+            )
+        )
+
+        return self._session.scalar(statement) or 0

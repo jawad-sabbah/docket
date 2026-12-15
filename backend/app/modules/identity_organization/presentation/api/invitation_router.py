@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Query, status
 from fastapi.responses import JSONResponse
 
 from app.modules.identity_organization.application.dto.auth_dto import (
@@ -23,6 +23,9 @@ from app.modules.identity_organization.application.use_cases.accept_invitation i
 )
 from app.modules.identity_organization.application.use_cases.create_invitation import (
     CreateInvitation,
+)
+from app.modules.identity_organization.application.use_cases.list_pending_invitations import (
+    ListPendingInvitations,
 )
 from app.modules.identity_organization.application.use_cases.resend_invitation import (
     ResendInvitation,
@@ -57,6 +60,7 @@ from app.modules.identity_organization.presentation.api.dependencies import (
     get_accept_invitation,
     get_create_invitation,
     get_current_user,
+    get_list_pending_invitations,
     get_organization_context,
     get_resend_invitation,
     get_revoke_invitation,
@@ -68,6 +72,14 @@ from app.modules.identity_organization.presentation.api.schemas.accept_invitatio
 from app.modules.identity_organization.presentation.api.schemas.invitation_schema import (
     CreateInvitationRequest,
     InvitationResponse,
+)
+from app.modules.identity_organization.presentation.api.schemas.pending_invitation_schema import (
+    InvitationInviterResponse,
+    PendingInvitationResponse,
+)
+from app.modules.identity_organization.presentation.api.schemas.shared.pagination_schema import (
+    PaginatedResponse,
+    PaginationMetadata,
 )
 
 router = APIRouter(
@@ -469,4 +481,76 @@ def accept_invitation(
         role=result.role,
         status=result.status,
         accepted_at=result.accepted_at,
+    )
+
+
+# ============================================================
+# LIST PENDING ORGANIZATION INVITATIONS
+# ============================================================
+
+
+@router.get(
+    "",
+    response_model=PaginatedResponse[PendingInvitationResponse],
+    status_code=status.HTTP_200_OK,
+    dependencies=[
+        Depends(require_permission(Permission.MANAGE_WORKSPACE)),
+    ],
+)
+def list_pending_invitations(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    context: OrganizationContext = Depends(get_organization_context),
+    use_case: ListPendingInvitations = Depends(get_list_pending_invitations),
+):
+    """
+    Retrieve paginated pending invitations belonging
+    to the current organization.
+
+    Requires:
+        - Authentication.
+        - Validated organization context.
+        - MANAGE_WORKSPACE permission.
+
+    Only non-expired pending invitations are returned.
+
+    Raw invitation tokens and token hashes are never exposed.
+    """
+
+    result = use_case.execute(
+        context=context,
+        page=page,
+        page_size=page_size,
+        now=datetime.now(timezone.utc),
+    )
+
+    return PaginatedResponse[PendingInvitationResponse](
+        items=[
+            PendingInvitationResponse(
+                invitation_id=item.invitation_id,
+                invited_email=item.invited_email,
+                assigned_role=item.assigned_role,
+                status=item.status,
+                invited_by=(
+                    InvitationInviterResponse(
+                        user_id=item.invited_by.user_id,
+                        full_name=item.invited_by.full_name,
+                        email=item.invited_by.email,
+                    )
+                    if item.invited_by is not None
+                    else None
+                ),
+                created_at=item.created_at,
+                expires_at=item.expires_at,
+            )
+            for item in result.items
+        ],
+        pagination=PaginationMetadata(
+            page=result.page,
+            page_size=result.page_size,
+            total_items=result.total_items,
+            total_pages=result.total_pages,
+            has_next=result.has_next,
+            has_previous=result.has_previous,
+        ),
     )

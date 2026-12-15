@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, status
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Query, status
 from fastapi.responses import JSONResponse
 
 from app.modules.identity_organization.application.dto.auth_dto import (
@@ -13,13 +15,40 @@ from app.modules.identity_organization.application.exceptions import (
 from app.modules.identity_organization.application.use_cases.create_organization import (
     CreateOrganization,
 )
+from app.modules.identity_organization.application.use_cases.get_organization_member import (
+    GetOrganizationMember,
+)
+from app.modules.identity_organization.application.use_cases.list_organization_members import (
+    ListOrganizationMembers,
+)
+from app.modules.identity_organization.domain.value_objects.organization_context import (
+    OrganizationContext,
+)
+from app.modules.identity_organization.domain.value_objects.permission import (
+    Permission,
+)
+from app.modules.identity_organization.presentation.api.authorization_dependencies import (
+    require_permission,
+)
 from app.modules.identity_organization.presentation.api.dependencies import (
     get_create_organization,
     get_current_user,
+    get_list_organization_members,
+    get_organization_context,
+)
+from app.modules.identity_organization.presentation.api.dependencies import (
+    get_organization_member as get_organization_member_use_case,
 )
 from app.modules.identity_organization.presentation.api.schemas.create_organization_schema import (
     CreateOrganizationRequest,
     CreateOrganizationResponse,
+)
+from app.modules.identity_organization.presentation.api.schemas.organization_member_schema import (
+    OrganizationMemberResponse,
+)
+from app.modules.identity_organization.presentation.api.schemas.shared.pagination_schema import (
+    PaginatedResponse,
+    PaginationMetadata,
 )
 
 router = APIRouter(
@@ -65,4 +94,121 @@ def create_organization(
         slug=result.slug,
         status=result.status,
         role=result.role,
+    )
+
+
+# ============================================================
+# LIST ORGANIZATION MEMBERS
+# ============================================================
+
+
+@router.get(
+    "/members",
+    response_model=PaginatedResponse[OrganizationMemberResponse],
+    status_code=status.HTTP_200_OK,
+    dependencies=[
+        Depends(require_permission(Permission.MANAGE_WORKSPACE)),
+    ],
+)
+def list_organization_members(
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=100),
+    context: OrganizationContext = Depends(get_organization_context),
+    use_case: ListOrganizationMembers = Depends(get_list_organization_members),
+):
+    """
+    Retrieve paginated members of the current organization.
+
+    Requires:
+        - Authentication.
+        - Validated organization context.
+        - MANAGE_WORKSPACE permission.
+
+    Organization ID is obtained exclusively from
+    the validated organization context.
+    """
+
+    result = use_case.execute(
+        context=context,
+        page=page,
+        page_size=page_size,
+    )
+
+    return PaginatedResponse[OrganizationMemberResponse](
+        items=[
+            OrganizationMemberResponse(
+                membership_id=item.membership_id,
+                user_id=item.user_id,
+                full_name=item.full_name,
+                email=item.email,
+                role=item.role,
+                status=item.status,
+                joined_at=item.joined_at,
+            )
+            for item in result.items
+        ],
+        pagination=PaginationMetadata(
+            page=result.page,
+            page_size=result.page_size,
+            total_items=result.total_items,
+            total_pages=result.total_pages,
+            has_next=result.has_next,
+            has_previous=result.has_previous,
+        ),
+    )
+
+
+# ============================================================
+# GET ORGANIZATION MEMBER DETAILS
+# ============================================================
+
+
+@router.get(
+    "/members/{membership_id}",
+    response_model=OrganizationMemberResponse,
+    status_code=status.HTTP_200_OK,
+    dependencies=[
+        Depends(require_permission(Permission.MANAGE_WORKSPACE)),
+    ],
+)
+def get_organization_member(
+    membership_id: UUID,
+    context: OrganizationContext = Depends(get_organization_context),
+    use_case: GetOrganizationMember = Depends(get_organization_member_use_case),
+):
+    """
+    Retrieve an individual member belonging to the current organization.
+
+    Requires:
+        - Authentication.
+        - Validated organization context.
+        - MANAGE_WORKSPACE permission.
+
+    Membership lookup is scoped to the current organization.
+    """
+
+    result = use_case.execute(
+        context=context,
+        membership_id=membership_id,
+    )
+
+    if result is None:
+        return JSONResponse(
+            status_code=status.HTTP_404_NOT_FOUND,
+            content={
+                "error": {
+                    "code": "ORGANIZATION_MEMBER_NOT_FOUND",
+                    "message": "Organization member not found.",
+                }
+            },
+        )
+
+    return OrganizationMemberResponse(
+        membership_id=result.membership_id,
+        user_id=result.user_id,
+        full_name=result.full_name,
+        email=result.email,
+        role=result.role,
+        status=result.status,
+        joined_at=result.joined_at,
     )

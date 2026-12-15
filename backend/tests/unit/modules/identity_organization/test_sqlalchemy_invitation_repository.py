@@ -191,6 +191,42 @@ def create_invitation(
     return invitation
 
 
+def create_invitation_for_organization(
+    session,
+    repository,
+    organization_id,
+    invited_by_membership_id,
+    *,
+    email,
+    created_at=None,
+    expires_at=None,
+    status=InvitationStatus.PENDING,
+):
+
+    now = datetime.now(timezone.utc)
+
+    created_at = created_at or now
+
+    expires_at = expires_at or (created_at + timedelta(days=7))
+
+    invitation = Invitation(
+        id=uuid4(),
+        organization_id=organization_id,
+        invited_email=EmailAddress(email),
+        invited_by_membership_id=invited_by_membership_id,
+        assigned_role=MembershipRole.EDITOR,
+        token_hash=uuid4().hex * 2,
+        status=status,
+        expires_at=expires_at,
+        created_at=created_at,
+        updated_at=created_at,
+    )
+
+    repository.add(invitation)
+
+    return invitation
+
+
 # ============================================================
 # TEST 1: ADD INVITATION
 # ============================================================
@@ -585,3 +621,448 @@ def test_get_by_id_for_update_not_found(db_session):
     )
 
     assert result is None
+
+
+# ============================================================
+# TEST 17: GET PAGINATED PENDING INVITATIONS
+# ============================================================
+
+
+def test_get_pending_page_by_organization(db_session):
+
+    repository = SQLAlchemyInvitationRepository(db_session)
+
+    now = datetime.now(timezone.utc)
+
+    organization_id = create_database_organization(db_session)
+
+    inviter_user_id = create_database_user(db_session)
+
+    inviter_membership_id = create_database_membership(
+        db_session,
+        inviter_user_id,
+        organization_id,
+    )
+
+    first = create_invitation_for_organization(
+        db_session,
+        repository,
+        organization_id,
+        inviter_membership_id,
+        email="first@example.com",
+        created_at=now - timedelta(days=3),
+    )
+
+    second = create_invitation_for_organization(
+        db_session,
+        repository,
+        organization_id,
+        inviter_membership_id,
+        email="second@example.com",
+        created_at=now - timedelta(days=2),
+    )
+
+    # Expired pending invitation.
+    create_invitation_for_organization(
+        db_session,
+        repository,
+        organization_id,
+        inviter_membership_id,
+        email="expired@example.com",
+        created_at=now - timedelta(days=8),
+        expires_at=now - timedelta(days=1),
+    )
+
+    # Accepted invitation.
+    create_invitation_for_organization(
+        db_session,
+        repository,
+        organization_id,
+        inviter_membership_id,
+        email="accepted@example.com",
+        status=InvitationStatus.ACCEPTED,
+    )
+
+    # Revoked invitation.
+    create_invitation_for_organization(
+        db_session,
+        repository,
+        organization_id,
+        inviter_membership_id,
+        email="revoked@example.com",
+        status=InvitationStatus.REVOKED,
+    )
+
+    # Explicitly expired invitation.
+    create_invitation_for_organization(
+        db_session,
+        repository,
+        organization_id,
+        inviter_membership_id,
+        email="expired-status@example.com",
+        status=InvitationStatus.EXPIRED,
+    )
+
+    result = repository.get_pending_page_by_organization(
+        organization_id=organization_id,
+        now=now,
+        offset=0,
+        limit=20,
+    )
+
+    assert len(result) == 2
+
+    assert [invitation.id for invitation in result] == [
+        first.id,
+        second.id,
+    ]
+
+    assert all(invitation.status == InvitationStatus.PENDING for invitation in result)
+
+    assert all(invitation.expires_at > now for invitation in result)
+
+
+# ============================================================
+# TEST 18: PENDING INVITATIONS ARE ORGANIZATION-SCOPED
+# ============================================================
+
+
+def test_get_pending_page_by_organization_excludes_other_organizations(
+    db_session,
+):
+
+    repository = SQLAlchemyInvitationRepository(db_session)
+
+    organization_a = create_database_organization(db_session)
+
+    organization_b = create_database_organization(db_session)
+
+    user_a = create_database_user(db_session)
+
+    user_b = create_database_user(db_session)
+
+    inviter_a = create_database_membership(
+        db_session,
+        user_a,
+        organization_a,
+    )
+
+    inviter_b = create_database_membership(
+        db_session,
+        user_b,
+        organization_b,
+    )
+
+    first = create_invitation_for_organization(
+        db_session,
+        repository,
+        organization_a,
+        inviter_a,
+        email="first@example.com",
+    )
+
+    create_invitation_for_organization(
+        db_session,
+        repository,
+        organization_b,
+        inviter_b,
+        email="second@example.com",
+    )
+
+    result = repository.get_pending_page_by_organization(
+        organization_id=organization_a,
+        now=datetime.now(timezone.utc),
+        offset=0,
+        limit=20,
+    )
+
+    assert len(result) == 1
+
+    assert result[0].id == first.id
+
+    assert result[0].organization_id == organization_a
+
+
+# ============================================================
+# TEST 19: PENDING INVITATION PAGINATION
+# ============================================================
+
+
+def test_get_pending_page_by_organization_returns_different_pages(
+    db_session,
+):
+
+    repository = SQLAlchemyInvitationRepository(db_session)
+
+    organization_id = create_database_organization(db_session)
+
+    user_id = create_database_user(db_session)
+
+    inviter_membership_id = create_database_membership(
+        db_session,
+        user_id,
+        organization_id,
+    )
+
+    now = datetime.now(timezone.utc)
+
+    base_time = now - timedelta(days=2)
+
+    expected_ids = []
+
+    for index in range(5):
+        invitation = create_invitation_for_organization(
+            db_session,
+            repository,
+            organization_id,
+            inviter_membership_id,
+            email=f"user{index}@example.com",
+            created_at=base_time + timedelta(minutes=index),
+        )
+
+        expected_ids.append(invitation.id)
+
+    first_page = repository.get_pending_page_by_organization(
+        organization_id=organization_id,
+        now=now,
+        offset=0,
+        limit=2,
+    )
+
+    second_page = repository.get_pending_page_by_organization(
+        organization_id=organization_id,
+        now=now,
+        offset=2,
+        limit=2,
+    )
+
+    third_page = repository.get_pending_page_by_organization(
+        organization_id=organization_id,
+        now=now,
+        offset=4,
+        limit=2,
+    )
+
+    assert [item.id for item in first_page] == expected_ids[:2]
+
+    assert [item.id for item in second_page] == expected_ids[2:4]
+
+    assert [item.id for item in third_page] == expected_ids[4:]
+
+
+# ============================================================
+# TEST 20: COUNT PENDING INVITATIONS BY ORGANIZATION
+# ============================================================
+
+
+def test_count_pending_by_organization(db_session):
+
+    repository = SQLAlchemyInvitationRepository(db_session)
+
+    organization_id = create_database_organization(db_session)
+
+    user_id = create_database_user(db_session)
+
+    inviter_membership_id = create_database_membership(
+        db_session,
+        user_id,
+        organization_id,
+    )
+
+    now = datetime.now(timezone.utc)
+
+    # Two valid pending invitations.
+    for index in range(2):
+        create_invitation_for_organization(
+            db_session,
+            repository,
+            organization_id,
+            inviter_membership_id,
+            email=f"pending{index}@example.com",
+        )
+
+    # Expired pending invitation.
+    create_invitation_for_organization(
+        db_session,
+        repository,
+        organization_id,
+        inviter_membership_id,
+        email="expired@example.com",
+        created_at=now - timedelta(days=8),
+        expires_at=now - timedelta(days=1),
+    )
+
+    # Accepted invitation.
+    create_invitation_for_organization(
+        db_session,
+        repository,
+        organization_id,
+        inviter_membership_id,
+        email="accepted@example.com",
+        status=InvitationStatus.ACCEPTED,
+    )
+
+    # Revoked invitation.
+    create_invitation_for_organization(
+        db_session,
+        repository,
+        organization_id,
+        inviter_membership_id,
+        email="revoked@example.com",
+        status=InvitationStatus.REVOKED,
+    )
+
+    result = repository.count_pending_by_organization(
+        organization_id=organization_id,
+        now=now,
+    )
+
+    assert result == 2
+
+
+# ============================================================
+# TEST 21: COUNT IS ORGANIZATION-SCOPED
+# ============================================================
+
+
+def test_count_pending_by_organization_excludes_other_organizations(
+    db_session,
+):
+
+    repository = SQLAlchemyInvitationRepository(db_session)
+
+    organization_a = create_database_organization(db_session)
+
+    organization_b = create_database_organization(db_session)
+
+    user_a = create_database_user(db_session)
+
+    user_b = create_database_user(db_session)
+
+    inviter_a = create_database_membership(
+        db_session,
+        user_a,
+        organization_a,
+    )
+
+    inviter_b = create_database_membership(
+        db_session,
+        user_b,
+        organization_b,
+    )
+
+    create_invitation_for_organization(
+        db_session,
+        repository,
+        organization_a,
+        inviter_a,
+        email="a@example.com",
+    )
+
+    create_invitation_for_organization(
+        db_session,
+        repository,
+        organization_b,
+        inviter_b,
+        email="b@example.com",
+    )
+
+    result = repository.count_pending_by_organization(
+        organization_id=organization_a,
+        now=datetime.now(timezone.utc),
+    )
+
+    assert result == 1
+
+
+# ============================================================
+# TEST 22: EMPTY PENDING INVITATION PAGE
+# ============================================================
+
+
+def test_get_pending_page_by_organization_empty(db_session):
+
+    repository = SQLAlchemyInvitationRepository(db_session)
+
+    organization_id = create_database_organization(db_session)
+
+    now = datetime.now(timezone.utc)
+
+    result = repository.get_pending_page_by_organization(
+        organization_id=organization_id,
+        now=now,
+        offset=0,
+        limit=20,
+    )
+
+    assert result == []
+
+
+# ============================================================
+# TEST 23: EMPTY ORGANIZATION PENDING COUNT
+# ============================================================
+
+
+def test_count_pending_by_organization_empty(db_session):
+
+    repository = SQLAlchemyInvitationRepository(db_session)
+
+    organization_id = create_database_organization(db_session)
+
+    result = repository.count_pending_by_organization(
+        organization_id=organization_id,
+        now=datetime.now(timezone.utc),
+    )
+
+    assert result == 0
+
+
+# ============================================================
+# TEST 24: INVITATION EXPIRING EXACTLY NOW IS EXCLUDED
+# ============================================================
+
+
+def test_get_pending_page_excludes_invitation_expiring_now(
+    db_session,
+):
+
+    repository = SQLAlchemyInvitationRepository(db_session)
+
+    organization_id = create_database_organization(db_session)
+
+    user_id = create_database_user(db_session)
+
+    inviter_membership_id = create_database_membership(
+        db_session,
+        user_id,
+        organization_id,
+    )
+
+    now = datetime.now(timezone.utc)
+
+    create_invitation_for_organization(
+        db_session,
+        repository,
+        organization_id,
+        inviter_membership_id,
+        email="boundary@example.com",
+        created_at=now - timedelta(days=7),
+        expires_at=now,
+    )
+
+    result = repository.get_pending_page_by_organization(
+        organization_id=organization_id,
+        now=now,
+        offset=0,
+        limit=20,
+    )
+
+    assert result == []
+
+    assert (
+        repository.count_pending_by_organization(
+            organization_id=organization_id,
+            now=now,
+        )
+        == 0
+    )

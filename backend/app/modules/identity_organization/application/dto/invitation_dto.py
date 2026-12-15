@@ -43,3 +43,32 @@ class AcceptInvitationOutput:
     role: MembershipRole
     status: str
     accepted_at: datetime
+
+
+@dataclass(frozen=True)
+class InvitationInviterOutput:
+    user_id: UUID
+    full_name: str
+    email: str
+
+
+@dataclass(frozen=True)
+class PendingInvitationOutput:
+    invitation_id: UUID
+    invited_email: str
+    assigned_role: MembershipRole
+    status: InvitationStatus
+    invited_by: InvitationInviterOutput | None
+    created_at: datetime
+    expires_at: datetime
+
+
+@dataclass(frozen=True)
+class ListPendingInvitationsOutput:
+    items: list[PendingInvitationOutput]
+    page: int
+    page_size: int
+    total_items: int
+    total_pages: int
+    has_next: bool
+    has_previous: bool
