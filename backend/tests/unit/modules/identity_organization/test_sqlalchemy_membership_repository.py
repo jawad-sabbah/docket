@@ -834,3 +834,132 @@ def test_get_page_by_organization_offset_beyond_records(
     )
 
     assert result == []
+
+
+# ============================================================
+# TEST: GET MEMBERSHIPS BY IDS WITHIN ORGANIZATION
+# ============================================================
+
+
+def test_get_by_ids_for_organization(db_session):
+
+    repository = SQLAlchemyMembershipRepository(db_session)
+
+    user_one = create_database_user(db_session)
+    user_two = create_database_user(db_session)
+    user_three = create_database_user(db_session)
+
+    organization_a = create_database_organization(db_session)
+    organization_b = create_database_organization(db_session)
+
+    membership_one = create_membership(
+        user_one,
+        organization_a,
+        MembershipRole.OWNER,
+    )
+
+    membership_two = create_membership(
+        user_two,
+        organization_a,
+        MembershipRole.EDITOR,
+    )
+
+    membership_three = create_membership(
+        user_three,
+        organization_b,
+        MembershipRole.VIEWER,
+    )
+
+    repository.save(membership_one)
+    repository.save(membership_two)
+    repository.save(membership_three)
+
+    result = repository.get_by_ids_for_organization(
+        membership_ids=[
+            membership_one.id,
+            membership_two.id,
+            membership_three.id,
+        ],
+        organization_id=organization_a,
+    )
+
+    assert len(result) == 2
+
+    assert {membership.id for membership in result} == {
+        membership_one.id,
+        membership_two.id,
+    }
+
+    assert all(membership.organization_id == organization_a for membership in result)
+
+
+def test_get_by_ids_for_organization_prevents_cross_tenant_access(
+    db_session,
+):
+
+    repository = SQLAlchemyMembershipRepository(db_session)
+
+    user_id = create_database_user(db_session)
+
+    organization_a = create_database_organization(db_session)
+
+    organization_b = create_database_organization(db_session)
+
+    membership = create_membership(
+        user_id,
+        organization_b,
+        MembershipRole.EDITOR,
+    )
+
+    repository.save(membership)
+
+    result = repository.get_by_ids_for_organization(
+        membership_ids=[membership.id],
+        organization_id=organization_a,
+    )
+
+    assert result == []
+
+
+def test_get_by_ids_for_organization_empty(db_session):
+
+    repository = SQLAlchemyMembershipRepository(db_session)
+
+    organization_id = create_database_organization(db_session)
+
+    result = repository.get_by_ids_for_organization(
+        membership_ids=[],
+        organization_id=organization_id,
+    )
+
+    assert result == []
+
+
+def test_get_by_ids_for_organization_ignores_unknown_ids(
+    db_session,
+):
+
+    repository = SQLAlchemyMembershipRepository(db_session)
+
+    user_id = create_database_user(db_session)
+
+    organization_id = create_database_organization(db_session)
+
+    membership = create_membership(
+        user_id,
+        organization_id,
+    )
+
+    repository.save(membership)
+
+    result = repository.get_by_ids_for_organization(
+        membership_ids=[
+            membership.id,
+            uuid4(),
+        ],
+        organization_id=organization_id,
+    )
+
+    assert len(result) == 1
+
+    assert result[0].id == membership.id

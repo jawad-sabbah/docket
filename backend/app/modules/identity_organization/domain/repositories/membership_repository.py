@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from typing import Protocol
 from uuid import UUID
 
@@ -50,3 +51,9 @@ class MembershipRepository(Protocol):
         self,
         organization_id: UUID,
     ) -> int: ...
+
+    def get_by_ids_for_organization(
+        self,
+        membership_ids: Sequence[UUID],
+        organization_id: UUID,
+    ) -> list[Membership]: ...

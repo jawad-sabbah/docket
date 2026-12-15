@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from uuid import UUID
 
 from sqlalchemy import select
@@ -95,3 +96,31 @@ class SQLAlchemyUserRepository:
         user_model.email_verified_at = user.email_verified_at
 
         self._session.flush()
+
+    def get_by_ids(
+        self,
+        user_ids: Sequence[UUID],
+    ) -> list[DomainUser]:
+
+        if not user_ids:
+            return []
+
+        statement = (
+            select(UserModel).where(UserModel.id.in_(user_ids)).order_by(UserModel.id)
+        )
+
+        user_models = self._session.scalars(statement).all()
+
+        return [
+            DomainUser(
+                id=user_model.id,
+                full_name=user_model.full_name,
+                email=EmailAddress(user_model.email),
+                password_hash=user_model.password_hash,
+                is_active=user_model.is_active,
+                created_at=user_model.created_at,
+                updated_at=user_model.updated_at,
+                email_verified_at=user_model.email_verified_at,
+            )
+            for user_model in user_models
+        ]
