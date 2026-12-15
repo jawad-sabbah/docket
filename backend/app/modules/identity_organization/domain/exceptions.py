@@ -74,5 +74,37 @@ class InvitationNotFoundError(InvitationError):
     pass
 
 
-class MembershipNotInactiveError(Exception):
-    pass
+class MembershipError(Exception):
+    """Base exception for membership domain errors."""
+
+
+class MembershipNotInactiveError(MembershipError):
+    """Raised when an active membership is reactivated."""
+
+
+class MembershipNotActiveError(MembershipError):
+    """Raised when an inactive or invalid membership is modified."""
+
+
+class MembershipAlreadyInactiveError(MembershipError):
+    """Raised when an inactive membership is removed again."""
+
+
+class OwnerRoleAssignmentNotAllowedError(MembershipError):
+    """
+    Raised when OWNER is assigned through the generic
+    member role update operation.
+    """
+
+
+class OrganizationOwnerModificationNotAllowedError(MembershipError):
+    """
+    Raised when a non-owner attempts to modify an Owner membership.
+    """
+
+
+class LastActiveOrganizationOwnerError(MembershipError):
+    """
+    Raised when an operation would leave the organization
+    without an active Owner.
+    """

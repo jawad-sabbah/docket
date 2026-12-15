@@ -7,7 +7,10 @@ from app.modules.identity_organization.domain.entities.membership import (
     Membership,
 )
 from app.modules.identity_organization.domain.exceptions import (
+    MembershipAlreadyInactiveError,
+    MembershipNotActiveError,
     MembershipNotInactiveError,
+    OwnerRoleAssignmentNotAllowedError,
 )
 from app.modules.identity_organization.domain.value_objects.membership_role import (
     MembershipRole,
@@ -269,3 +272,283 @@ def test_reactivation_rejects_invalid_role():
             role="super_admin",
             now=now,
         )
+
+
+# ============================================================
+# TEST 12: CHANGE ACTIVE MEMBERSHIP ROLE
+# ============================================================
+
+
+def test_change_membership_role():
+
+    membership = create_membership(
+        role=MembershipRole.EDITOR,
+    )
+
+    now = membership.updated_at + timedelta(minutes=5)
+
+    membership.change_role(
+        new_role=MembershipRole.ADMINISTRATOR,
+        now=now,
+    )
+
+    assert membership.role == MembershipRole.ADMINISTRATOR
+
+    assert membership.status == "active"
+
+    assert membership.updated_at == now
+
+
+# ============================================================
+# TEST 13: ROLE CHANGE PRESERVES MEMBERSHIP IDENTITY
+# ============================================================
+
+
+def test_change_role_preserves_membership_identity():
+
+    membership = create_membership(
+        role=MembershipRole.EDITOR,
+    )
+
+    original_id = membership.id
+    original_user_id = membership.user_id
+    original_organization_id = membership.organization_id
+    original_created_at = membership.created_at
+
+    now = membership.updated_at + timedelta(minutes=5)
+
+    membership.change_role(
+        new_role=MembershipRole.CONTRIBUTOR,
+        now=now,
+    )
+
+    assert membership.id == original_id
+
+    assert membership.user_id == original_user_id
+
+    assert membership.organization_id == original_organization_id
+
+    assert membership.created_at == original_created_at
+
+
+# ============================================================
+# TEST 14: ROLE CHANGE ACCEPTS STRING ROLE
+# ============================================================
+
+
+def test_change_role_converts_string_role():
+
+    membership = create_membership()
+
+    now = membership.updated_at + timedelta(minutes=5)
+
+    membership.change_role(
+        new_role="viewer",
+        now=now,
+    )
+
+    assert membership.role == MembershipRole.VIEWER
+
+    assert isinstance(membership.role, MembershipRole)
+
+
+# ============================================================
+# TEST 15: OWNER CANNOT BE ASSIGNED THROUGH ROLE UPDATE
+# ============================================================
+
+
+def test_change_role_rejects_owner_assignment():
+
+    membership = create_membership(
+        role=MembershipRole.EDITOR,
+    )
+
+    now = membership.updated_at + timedelta(minutes=5)
+
+    with pytest.raises(OwnerRoleAssignmentNotAllowedError):
+        membership.change_role(
+            new_role=MembershipRole.OWNER,
+            now=now,
+        )
+
+    assert membership.role == MembershipRole.EDITOR
+
+
+# ============================================================
+# TEST 16: INVALID ROLE IS REJECTED
+# ============================================================
+
+
+def test_change_role_rejects_invalid_role():
+
+    membership = create_membership()
+
+    now = membership.updated_at + timedelta(minutes=5)
+
+    with pytest.raises(
+        ValueError,
+        match="Invalid membership role.",
+    ):
+        membership.change_role(
+            new_role="super_admin",
+            now=now,
+        )
+
+
+# ============================================================
+# TEST 17: INACTIVE MEMBERSHIP CANNOT CHANGE ROLE
+# ============================================================
+
+
+def test_inactive_membership_cannot_change_role():
+
+    membership = create_membership(
+        status="inactive",
+    )
+
+    now = membership.updated_at + timedelta(minutes=5)
+
+    with pytest.raises(MembershipNotActiveError):
+        membership.change_role(
+            new_role=MembershipRole.EDITOR,
+            now=now,
+        )
+
+
+# ============================================================
+# TEST 18: ROLE CHANGE REQUIRES TIMEZONE-AWARE TIMESTAMP
+# ============================================================
+
+
+def test_change_role_rejects_naive_timestamp():
+
+    membership = create_membership()
+
+    original_role = membership.role
+    original_updated_at = membership.updated_at
+
+    with pytest.raises(
+        ValueError,
+        match="Membership modification timestamp must be timezone-aware.",
+    ):
+        membership.change_role(
+            new_role=MembershipRole.EDITOR,
+            now=datetime.now(),
+        )
+
+    assert membership.role == original_role
+
+    assert membership.updated_at == original_updated_at
+
+
+# ============================================================
+# TEST 19: DEACTIVATE ACTIVE MEMBERSHIP
+# ============================================================
+
+
+def test_deactivate_active_membership():
+
+    membership = create_membership(
+        status="active",
+    )
+
+    now = membership.updated_at + timedelta(minutes=5)
+
+    membership.deactivate(now=now)
+
+    assert membership.status == "inactive"
+
+    assert membership.updated_at == now
+
+
+# ============================================================
+# TEST 20: DEACTIVATION PRESERVES MEMBERSHIP IDENTITY
+# ============================================================
+
+
+def test_deactivation_preserves_membership_identity():
+
+    membership = create_membership(
+        role=MembershipRole.EDITOR,
+    )
+
+    original_id = membership.id
+    original_user_id = membership.user_id
+    original_organization_id = membership.organization_id
+    original_created_at = membership.created_at
+    original_role = membership.role
+
+    now = membership.updated_at + timedelta(minutes=5)
+
+    membership.deactivate(now=now)
+
+    assert membership.id == original_id
+
+    assert membership.user_id == original_user_id
+
+    assert membership.organization_id == original_organization_id
+
+    assert membership.created_at == original_created_at
+
+    assert membership.role == original_role
+
+    assert membership.status == "inactive"
+
+
+# ============================================================
+# TEST 21: ALREADY INACTIVE MEMBERSHIP CANNOT BE DEACTIVATED
+# ============================================================
+
+
+def test_deactivate_already_inactive_membership():
+
+    membership = create_membership(
+        status="inactive",
+    )
+
+    now = membership.updated_at + timedelta(minutes=5)
+
+    with pytest.raises(MembershipAlreadyInactiveError):
+        membership.deactivate(now=now)
+
+
+# ============================================================
+# TEST 22: DEACTIVATION REQUIRES TIMEZONE-AWARE TIMESTAMP
+# ============================================================
+
+
+def test_deactivate_rejects_naive_timestamp():
+
+    membership = create_membership()
+
+    original_status = membership.status
+    original_updated_at = membership.updated_at
+
+    with pytest.raises(
+        ValueError,
+        match="Membership modification timestamp must be timezone-aware.",
+    ):
+        membership.deactivate(
+            now=datetime.now(),
+        )
+
+    assert membership.status == original_status
+
+    assert membership.updated_at == original_updated_at
+
+
+# ============================================================
+# TEST 23: INVALID MEMBERSHIP STATUS CANNOT BE DEACTIVATED
+# ============================================================
+
+
+def test_deactivate_rejects_invalid_status():
+
+    membership = create_membership(
+        status="suspended",
+    )
+
+    now = membership.updated_at + timedelta(minutes=5)
+
+    with pytest.raises(MembershipNotActiveError):
+        membership.deactivate(now=now)
