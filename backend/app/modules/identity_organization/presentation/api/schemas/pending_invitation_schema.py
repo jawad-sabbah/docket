@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Literal
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict
@@ -36,7 +37,9 @@ class PendingInvitationResponse(BaseModel):
     invited_email: str
 
     assigned_role: MembershipRole
-    status: InvitationStatus
+    status: Literal[
+        InvitationStatus.PENDING
+    ]  # always and only return status as pending
 
     invited_by: InvitationInviterResponse | None
 
