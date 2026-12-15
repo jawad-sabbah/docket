@@ -39,6 +39,13 @@ class MembershipRepository(Protocol):
         organization_id: UUID,
     ) -> list[Membership]: ...
 
+    def get_page_by_organization(
+        self,
+        organization_id: UUID,
+        offset: int,
+        limit: int,
+    ) -> list[Membership]: ...
+
     def count_by_organization(
         self,
         organization_id: UUID,
