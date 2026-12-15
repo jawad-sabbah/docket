@@ -43,6 +43,15 @@ from app.modules.identity_organization.application.use_cases.create_organization
 from app.modules.identity_organization.application.use_cases.forgot_password import (
     ForgotPassword,
 )
+from app.modules.identity_organization.application.use_cases.get_organization_member import (
+    GetOrganizationMember,
+)
+from app.modules.identity_organization.application.use_cases.list_organization_members import (
+    ListOrganizationMembers,
+)
+from app.modules.identity_organization.application.use_cases.list_pending_invitations import (
+    ListPendingInvitations,
+)
 from app.modules.identity_organization.application.use_cases.login_user import (
     LoginUser,
 )
@@ -593,4 +602,33 @@ def get_accept_invitation() -> AcceptInvitation:
     return AcceptInvitation(
         unit_of_work_factory=SQLAlchemyUnitOfWork,
         token_manager=token_manager,
+    )
+
+
+# ============================================================
+# ORGANIZATION MEMBER MANAGEMENT
+# ============================================================
+
+
+def get_list_organization_members() -> ListOrganizationMembers:
+    """
+    Provide the ListOrganizationMembers use case.
+    """
+
+    return ListOrganizationMembers(
+        unit_of_work_factory=SQLAlchemyUnitOfWork,
+    )
+
+
+def get_organization_member() -> GetOrganizationMember:
+
+    return GetOrganizationMember(
+        unit_of_work_factory=SQLAlchemyUnitOfWork,
+    )
+
+
+def get_list_pending_invitations() -> ListPendingInvitations:
+
+    return ListPendingInvitations(
+        unit_of_work_factory=SQLAlchemyUnitOfWork,
     )
