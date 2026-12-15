@@ -2,7 +2,7 @@ from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 import pytest
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
@@ -963,3 +963,32 @@ def test_get_by_ids_for_organization_ignores_unknown_ids(
     assert len(result) == 1
 
     assert result[0].id == membership.id
+
+
+# ============================================================
+# TEST: ORGANIZATION MEMBERSHIP LISTING INDEX EXISTS
+# ============================================================
+
+
+def test_membership_organization_listing_index_exists(
+    db_session,
+):
+
+    indexes = inspect(db_session.get_bind()).get_indexes("membership")
+
+    index = next(
+        (
+            item
+            for item in indexes
+            if item["name"] == ("ix_membership_organization_created_at_id")
+        ),
+        None,
+    )
+
+    assert index is not None
+
+    assert index["column_names"] == [
+        "organization_id",
+        "created_at",
+        "id",
+    ]
