@@ -56,3 +56,23 @@ class UpdateMemberRoleOutput:
     new_role: MembershipRole
 
     modified_at: datetime
+
+
+@dataclass(frozen=True)
+class RemoveOrganizationMemberOutput:
+    """
+    Represents a successful organization membership removal.
+
+    Contains the information required for future audit integration.
+    """
+
+    acting_user_id: UUID
+    organization_id: UUID
+    membership_id: UUID
+
+    previous_role: MembershipRole
+
+    previous_status: str
+    new_status: str
+
+    removed_at: datetime
