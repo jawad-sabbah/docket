@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, status
@@ -21,6 +22,12 @@ from app.modules.identity_organization.application.use_cases.get_organization_me
 from app.modules.identity_organization.application.use_cases.list_organization_members import (
     ListOrganizationMembers,
 )
+from app.modules.identity_organization.application.use_cases.remove_organization_member import (
+    RemoveOrganizationMember,
+)
+from app.modules.identity_organization.application.use_cases.update_member_role import (
+    UpdateMemberRole,
+)
 from app.modules.identity_organization.domain.value_objects.organization_context import (
     OrganizationContext,
 )
@@ -39,9 +46,20 @@ from app.modules.identity_organization.presentation.api.dependencies import (
 from app.modules.identity_organization.presentation.api.dependencies import (
     get_organization_member as get_organization_member_use_case,
 )
+from app.modules.identity_organization.presentation.api.dependencies import (
+    get_remove_organization_member as get_remove_organization_member_use_case,
+)
+from app.modules.identity_organization.presentation.api.dependencies import (
+    get_update_member_role as get_update_member_role_use_case,
+)
 from app.modules.identity_organization.presentation.api.schemas.create_organization_schema import (
     CreateOrganizationRequest,
     CreateOrganizationResponse,
+)
+from app.modules.identity_organization.presentation.api.schemas.membership_management_schema import (
+    RemoveOrganizationMemberResponse,
+    UpdateMemberRoleRequest,
+    UpdateMemberRoleResponse,
 )
 from app.modules.identity_organization.presentation.api.schemas.organization_member_schema import (
     OrganizationMemberResponse,
@@ -211,4 +229,103 @@ def get_organization_member(
         role=result.role,
         status=result.status,
         joined_at=result.joined_at,
+    )
+
+
+# ============================================================
+# UPDATE ORGANIZATION MEMBER ROLE (DOC-29)
+# ============================================================
+
+
+@router.patch(
+    "/members/{membership_id}/role",
+    response_model=UpdateMemberRoleResponse,
+    status_code=status.HTTP_200_OK,
+    dependencies=[
+        Depends(require_permission(Permission.ASSIGN_ROLES)),
+    ],
+)
+def update_organization_member_role(
+    membership_id: UUID,
+    request: UpdateMemberRoleRequest,
+    context: OrganizationContext = Depends(get_organization_context),
+    use_case: UpdateMemberRole = Depends(get_update_member_role_use_case),
+):
+    """
+    Update the role assigned to an organization member.
+
+    Requires:
+        - Authentication.
+        - Validated organization context.
+        - ASSIGN_ROLES permission.
+
+    OWNER cannot be assigned through this endpoint.
+
+    The membership must belong to the current organization.
+    """
+
+    result = use_case.execute(
+        membership_id=membership_id,
+        new_role=request.new_role,
+        context=context,
+        now=datetime.now(timezone.utc),
+    )
+
+    return UpdateMemberRoleResponse(
+        acting_user_id=result.acting_user_id,
+        organization_id=result.organization_id,
+        membership_id=result.membership_id,
+        previous_role=result.previous_role,
+        new_role=result.new_role,
+        modified_at=result.modified_at,
+    )
+
+
+# ============================================================
+# REMOVE ORGANIZATION MEMBER (DOC-29)
+# ============================================================
+
+
+@router.delete(
+    "/members/{membership_id}",
+    response_model=RemoveOrganizationMemberResponse,
+    status_code=status.HTTP_200_OK,
+    dependencies=[
+        Depends(require_permission(Permission.MANAGE_WORKSPACE)),
+    ],
+)
+def remove_organization_member(
+    membership_id: UUID,
+    context: OrganizationContext = Depends(get_organization_context),
+    use_case: RemoveOrganizationMember = Depends(
+        get_remove_organization_member_use_case
+    ),
+):
+    """
+    Remove an employee from the current organization.
+
+    Requires:
+        - Authentication.
+        - Validated organization context.
+        - MANAGE_WORKSPACE permission.
+
+    The membership is deactivated, not deleted.
+
+    The global Docket user account remains intact.
+    """
+
+    result = use_case.execute(
+        membership_id=membership_id,
+        context=context,
+        now=datetime.now(timezone.utc),
+    )
+
+    return RemoveOrganizationMemberResponse(
+        acting_user_id=result.acting_user_id,
+        organization_id=result.organization_id,
+        membership_id=result.membership_id,
+        previous_role=result.previous_role,
+        previous_status=result.previous_status,
+        new_status=result.new_status,
+        removed_at=result.removed_at,
     )
