@@ -51,3 +51,7 @@ class InvitationEmailMismatchError(Exception):
 
 class InvitationOrganizationUnavailableError(Exception):
     """Raised when the invitation's organization is unavailable."""
+
+
+class MembershipPermissionDeniedError(Exception):
+    """Raised when the actor cannot modify organization member roles."""

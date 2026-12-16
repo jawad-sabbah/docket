@@ -57,3 +57,20 @@ class MembershipRepository(Protocol):
         membership_ids: Sequence[UUID],
         organization_id: UUID,
     ) -> list[Membership]: ...
+
+    def update_for_organization(
+        self,
+        membership: Membership,
+        organization_id: UUID,
+    ) -> None: ...
+
+    def get_by_id_for_update(
+        self,
+        membership_id: UUID,
+        organization_id: UUID,
+    ) -> Membership | None: ...
+
+    def count_active_owners_by_organization(
+        self,
+        organization_id: UUID,
+    ) -> int: ...

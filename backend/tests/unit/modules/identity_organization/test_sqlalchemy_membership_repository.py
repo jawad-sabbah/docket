@@ -992,3 +992,307 @@ def test_membership_organization_listing_index_exists(
         "created_at",
         "id",
     ]
+
+
+# ============================================================
+# TEST: GET MEMBERSHIP BY ID FOR UPDATE
+# ============================================================
+
+
+def test_get_membership_by_id_for_update(db_session):
+
+    repository = SQLAlchemyMembershipRepository(db_session)
+
+    user_id = create_database_user(db_session)
+
+    organization_id = create_database_organization(db_session)
+
+    membership = create_membership(
+        user_id,
+        organization_id,
+        MembershipRole.EDITOR,
+    )
+
+    repository.save(membership)
+
+    result = repository.get_by_id_for_update(
+        membership_id=membership.id,
+        organization_id=organization_id,
+    )
+
+    assert result is not None
+
+    assert result.id == membership.id
+
+    assert result.organization_id == organization_id
+
+    assert result.role == MembershipRole.EDITOR
+
+
+# ============================================================
+# TEST: GET MEMBERSHIP FOR UPDATE WITH WRONG ORGANIZATION
+# ============================================================
+
+
+def test_get_membership_for_update_wrong_organization(
+    db_session,
+):
+
+    repository = SQLAlchemyMembershipRepository(db_session)
+
+    user_id = create_database_user(db_session)
+
+    organization_a = create_database_organization(db_session)
+
+    organization_b = create_database_organization(db_session)
+
+    membership = create_membership(
+        user_id,
+        organization_a,
+    )
+
+    repository.save(membership)
+
+    result = repository.get_by_id_for_update(
+        membership_id=membership.id,
+        organization_id=organization_b,
+    )
+
+    assert result is None
+
+
+# ============================================================
+# TEST: GET NONEXISTENT MEMBERSHIP FOR UPDATE
+# ============================================================
+
+
+def test_get_membership_for_update_not_found(db_session):
+
+    repository = SQLAlchemyMembershipRepository(db_session)
+
+    organization_id = create_database_organization(db_session)
+
+    result = repository.get_by_id_for_update(
+        membership_id=uuid4(),
+        organization_id=organization_id,
+    )
+
+    assert result is None
+
+
+# ============================================================
+# TEST: COUNT ACTIVE ORGANIZATION OWNERS
+# ============================================================
+
+
+def test_count_active_owners_by_organization(db_session):
+
+    repository = SQLAlchemyMembershipRepository(db_session)
+
+    organization_id = create_database_organization(db_session)
+
+    # First active Owner.
+    owner_one = create_membership(
+        create_database_user(db_session),
+        organization_id,
+        MembershipRole.OWNER,
+        status="active",
+    )
+
+    # Second active Owner.
+    owner_two = create_membership(
+        create_database_user(db_session),
+        organization_id,
+        MembershipRole.OWNER,
+        status="active",
+    )
+
+    # Inactive Owner must not be counted.
+    owner_three = create_membership(
+        create_database_user(db_session),
+        organization_id,
+        MembershipRole.OWNER,
+        status="inactive",
+    )
+
+    # Active Editor must not be counted.
+    editor = create_membership(
+        create_database_user(db_session),
+        organization_id,
+        MembershipRole.EDITOR,
+        status="active",
+    )
+
+    repository.save(owner_one)
+    repository.save(owner_two)
+    repository.save(owner_three)
+    repository.save(editor)
+
+    result = repository.count_active_owners_by_organization(organization_id)
+
+    assert result == 2
+
+
+# ============================================================
+# TEST: NO ACTIVE OWNERS
+# ============================================================
+
+
+def test_count_active_owners_empty(db_session):
+
+    repository = SQLAlchemyMembershipRepository(db_session)
+
+    organization_id = create_database_organization(db_session)
+
+    result = repository.count_active_owners_by_organization(organization_id)
+
+    assert result == 0
+
+
+# ============================================================
+# TEST: ACTIVE OWNER COUNT IS ORGANIZATION-SCOPED
+# ============================================================
+
+
+def test_count_active_owners_organization_isolation(db_session):
+
+    repository = SQLAlchemyMembershipRepository(db_session)
+
+    organization_a = create_database_organization(db_session)
+
+    organization_b = create_database_organization(db_session)
+
+    repository.save(
+        create_membership(
+            create_database_user(db_session),
+            organization_a,
+            MembershipRole.OWNER,
+        )
+    )
+
+    repository.save(
+        create_membership(
+            create_database_user(db_session),
+            organization_b,
+            MembershipRole.OWNER,
+        )
+    )
+
+    assert repository.count_active_owners_by_organization(organization_a) == 1
+
+    assert repository.count_active_owners_by_organization(organization_b) == 1
+
+
+# ============================================================
+# TEST: UPDATE MEMBERSHIP WITH ORGANIZATION SCOPE
+# ============================================================
+
+
+def test_update_membership_for_organization(db_session):
+
+    repository = SQLAlchemyMembershipRepository(db_session)
+
+    user_id = create_database_user(db_session)
+
+    organization_id = create_database_organization(db_session)
+
+    membership = create_membership(
+        user_id,
+        organization_id,
+        MembershipRole.EDITOR,
+    )
+
+    repository.save(membership)
+
+    existing = repository.get_by_id_for_organization(
+        membership.id,
+        organization_id,
+    )
+
+    assert existing is not None
+
+    # SQLite may return naive timestamps even when
+    # DateTime(timezone=True) is configured.
+    updated_at = existing.updated_at
+
+    if updated_at.tzinfo is None or updated_at.utcoffset() is None:
+        updated_at = updated_at.replace(tzinfo=timezone.utc)
+
+    updated_at += timedelta(minutes=5)
+
+    existing.change_role(
+        new_role=MembershipRole.CONTRIBUTOR,
+        now=updated_at,
+    )
+
+    repository.update_for_organization(
+        membership=existing,
+        organization_id=organization_id,
+    )
+
+    db_session.expire_all()
+
+    persisted = db_session.get(
+        MembershipModel,
+        membership.id,
+    )
+
+    assert persisted is not None
+
+    assert persisted.role == MembershipRole.CONTRIBUTOR.value
+
+    assert persisted.status == "active"
+
+    assert_same_datetime(
+        persisted.updated_at,
+        updated_at,
+    )
+
+
+# ============================================================
+# TEST: UPDATE REJECTS WRONG ORGANIZATION
+# ============================================================
+
+
+def test_update_membership_for_wrong_organization(
+    db_session,
+):
+
+    repository = SQLAlchemyMembershipRepository(db_session)
+
+    user_id = create_database_user(db_session)
+
+    organization_a = create_database_organization(db_session)
+
+    organization_b = create_database_organization(db_session)
+
+    membership = create_membership(
+        user_id,
+        organization_a,
+        MembershipRole.EDITOR,
+    )
+
+    repository.save(membership)
+
+    existing = repository.get_by_id_for_organization(
+        membership.id,
+        organization_a,
+    )
+
+    assert existing is not None
+
+    with pytest.raises(
+        ValueError,
+        match="Membership organization does not match",
+    ):
+        repository.update_for_organization(
+            membership=existing,
+            organization_id=organization_b,
+        )
+
+    persisted = db_session.get(
+        MembershipModel,
+        membership.id,
+    )
+
+    assert persisted.role == MembershipRole.EDITOR.value

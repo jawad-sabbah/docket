@@ -64,6 +64,9 @@ from app.modules.identity_organization.application.use_cases.refresh_access_toke
 from app.modules.identity_organization.application.use_cases.register_user import (
     RegisterUser,
 )
+from app.modules.identity_organization.application.use_cases.remove_organization_member import (
+    RemoveOrganizationMember,
+)
 from app.modules.identity_organization.application.use_cases.resend_invitation import (
     ResendInvitation,
 )
@@ -81,6 +84,9 @@ from app.modules.identity_organization.application.use_cases.revoke_invitation i
 )
 from app.modules.identity_organization.application.use_cases.send_invitation_email import (
     SendInvitationEmail,
+)
+from app.modules.identity_organization.application.use_cases.update_member_role import (
+    UpdateMemberRole,
 )
 from app.modules.identity_organization.application.use_cases.validate_password_reset_token import (
     ValidatePasswordResetToken,
@@ -631,4 +637,31 @@ def get_list_pending_invitations() -> ListPendingInvitations:
 
     return ListPendingInvitations(
         unit_of_work_factory=SQLAlchemyUnitOfWork,
+    )
+
+
+def get_update_member_role() -> UpdateMemberRole:
+    """
+    Provide the UpdateMemberRole use case.
+    """
+
+    permission_checker = CheckPermission(
+        authorization_service=AuthorizationService(),
+    )
+
+    return UpdateMemberRole(
+        unit_of_work_factory=SQLAlchemyUnitOfWork,
+        permission_checker=permission_checker,
+    )
+
+
+def get_remove_organization_member() -> RemoveOrganizationMember:
+
+    permission_checker = CheckPermission(
+        authorization_service=AuthorizationService(),
+    )
+
+    return RemoveOrganizationMember(
+        unit_of_work_factory=SQLAlchemyUnitOfWork,
+        permission_checker=permission_checker,
     )
