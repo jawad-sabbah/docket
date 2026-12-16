@@ -11,6 +11,8 @@ from app.modules.identity_organization.application.dto.organization_dto import (
     CreateOrganizationInput,
 )
 from app.modules.identity_organization.application.exceptions import (
+    InvalidOrganizationContextError,
+    MembershipPermissionDeniedError,
     OrganizationSlugUnavailableError,
 )
 from app.modules.identity_organization.application.use_cases.create_organization import (
@@ -27,6 +29,15 @@ from app.modules.identity_organization.application.use_cases.remove_organization
 )
 from app.modules.identity_organization.application.use_cases.update_member_role import (
     UpdateMemberRole,
+)
+from app.modules.identity_organization.domain.exceptions import (
+    InvalidMembershipRoleError,
+    LastActiveOrganizationOwnerError,
+    MembershipAlreadyInactiveError,
+    MembershipNotActiveError,
+    MembershipNotFoundError,
+    OrganizationOwnerModificationNotAllowedError,
+    OwnerRoleAssignmentNotAllowedError,
 )
 from app.modules.identity_organization.domain.value_objects.organization_context import (
     OrganizationContext,
@@ -73,6 +84,22 @@ router = APIRouter(
     prefix="/organizations",
     tags=["Organizations"],
 )
+
+
+def membership_error_response(
+    status_code: int,
+    code: str,
+    message: str,
+):
+    return JSONResponse(
+        status_code=status_code,
+        content={
+            "error": {
+                "code": code,
+                "message": message,
+            }
+        },
+    )
 
 
 @router.post(
@@ -253,23 +280,71 @@ def update_organization_member_role(
 ):
     """
     Update the role assigned to an organization member.
-
-    Requires:
-        - Authentication.
-        - Validated organization context.
-        - ASSIGN_ROLES permission.
-
-    OWNER cannot be assigned through this endpoint.
-
-    The membership must belong to the current organization.
     """
 
-    result = use_case.execute(
-        membership_id=membership_id,
-        new_role=request.new_role,
-        context=context,
-        now=datetime.now(timezone.utc),
-    )
+    try:
+        result = use_case.execute(
+            membership_id=membership_id,
+            new_role=request.new_role,
+            context=context,
+            now=datetime.now(timezone.utc),
+        )
+
+    except MembershipNotFoundError:
+        return membership_error_response(
+            status.HTTP_404_NOT_FOUND,
+            "ORGANIZATION_MEMBER_NOT_FOUND",
+            "Organization member not found.",
+        )
+
+    except MembershipPermissionDeniedError:
+        return membership_error_response(
+            status.HTTP_403_FORBIDDEN,
+            "MEMBERSHIP_PERMISSION_DENIED",
+            "You do not have permission to modify member roles.",
+        )
+
+    except OrganizationOwnerModificationNotAllowedError:
+        return membership_error_response(
+            status.HTTP_403_FORBIDDEN,
+            "ORGANIZATION_OWNER_MODIFICATION_NOT_ALLOWED",
+            "You cannot modify this organization Owner.",
+        )
+
+    except LastActiveOrganizationOwnerError:
+        return membership_error_response(
+            status.HTTP_409_CONFLICT,
+            "LAST_ACTIVE_ORGANIZATION_OWNER",
+            "The last active organization Owner cannot be demoted.",
+        )
+
+    except MembershipNotActiveError:
+        return membership_error_response(
+            status.HTTP_409_CONFLICT,
+            "MEMBERSHIP_NOT_ACTIVE",
+            "Only active memberships can have their roles changed.",
+        )
+
+    except OwnerRoleAssignmentNotAllowedError:
+        return membership_error_response(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            "OWNER_ROLE_ASSIGNMENT_NOT_ALLOWED",
+            "The OWNER role cannot be assigned through this endpoint.",
+        )
+
+    except InvalidMembershipRoleError:
+        return membership_error_response(
+            status.HTTP_422_UNPROCESSABLE_ENTITY,
+            "INVALID_MEMBERSHIP_ROLE",
+            "The requested membership role is invalid.",
+        )
+
+    except InvalidOrganizationContextError:
+        return membership_error_response(
+            status.HTTP_403_FORBIDDEN,
+            "ORGANIZATION_ACCESS_DENIED",
+            "Organization access denied.",
+        )
 
     return UpdateMemberRoleResponse(
         acting_user_id=result.acting_user_id,
@@ -304,21 +379,65 @@ def remove_organization_member(
     """
     Remove an employee from the current organization.
 
-    Requires:
-        - Authentication.
-        - Validated organization context.
-        - MANAGE_WORKSPACE permission.
-
     The membership is deactivated, not deleted.
-
-    The global Docket user account remains intact.
+    The global user account remains intact.
     """
 
-    result = use_case.execute(
-        membership_id=membership_id,
-        context=context,
-        now=datetime.now(timezone.utc),
-    )
+    try:
+        result = use_case.execute(
+            membership_id=membership_id,
+            context=context,
+            now=datetime.now(timezone.utc),
+        )
+
+    except MembershipNotFoundError:
+        return membership_error_response(
+            status.HTTP_404_NOT_FOUND,
+            "ORGANIZATION_MEMBER_NOT_FOUND",
+            "Organization member not found.",
+        )
+
+    except MembershipPermissionDeniedError:
+        return membership_error_response(
+            status.HTTP_403_FORBIDDEN,
+            "MEMBERSHIP_PERMISSION_DENIED",
+            "You do not have permission to remove organization members.",
+        )
+
+    except OrganizationOwnerModificationNotAllowedError:
+        return membership_error_response(
+            status.HTTP_403_FORBIDDEN,
+            "ORGANIZATION_OWNER_MODIFICATION_NOT_ALLOWED",
+            "You cannot remove this organization Owner.",
+        )
+
+    except LastActiveOrganizationOwnerError:
+        return membership_error_response(
+            status.HTTP_409_CONFLICT,
+            "LAST_ACTIVE_ORGANIZATION_OWNER",
+            "The last active organization Owner cannot be removed.",
+        )
+
+    except MembershipAlreadyInactiveError:
+        return membership_error_response(
+            status.HTTP_409_CONFLICT,
+            "MEMBERSHIP_ALREADY_INACTIVE",
+            "This organization membership is already inactive.",
+        )
+
+    except MembershipNotActiveError:
+        return membership_error_response(
+            status.HTTP_409_CONFLICT,
+            "MEMBERSHIP_NOT_ACTIVE",
+            "Only active memberships can be removed.",
+        )
+
+    except InvalidOrganizationContextError:
+        return membership_error_response(
+            status.HTTP_403_FORBIDDEN,
+            "ORGANIZATION_ACCESS_DENIED",
+            "Organization access denied.",
+        )
 
     return RemoveOrganizationMemberResponse(
         acting_user_id=result.acting_user_id,
