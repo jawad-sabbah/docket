@@ -3,10 +3,10 @@ from uuid import uuid4
 
 import pytest
 
-from app.modules.identity_organization.domain.value_objects.resource_ownership import (
+from app.modules.identity_organization.domain.value_objects.resource.resource_ownership import (
     ResourceOwnership,
 )
-from app.modules.identity_organization.domain.value_objects.resource_type import (
+from app.modules.identity_organization.domain.value_objects.resource.resource_type import (
     ResourceType,
 )
 

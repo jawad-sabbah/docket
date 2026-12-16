@@ -1,9 +1,9 @@
 import pytest
 
-from app.modules.identity_organization.domain.value_objects.resource_action import (
+from app.modules.identity_organization.domain.value_objects.resource.resource_action import (
     ResourceAction,
 )
-from app.modules.identity_organization.domain.value_objects.resource_type import (
+from app.modules.identity_organization.domain.value_objects.resource.resource_type import (
     ResourceType,
 )
 

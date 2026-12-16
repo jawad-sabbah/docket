@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from uuid import UUID
 
-from app.modules.identity_organization.domain.value_objects.resource_type import (
+from app.modules.identity_organization.domain.value_objects.resource.resource_type import (
     ResourceType,
 )
 
