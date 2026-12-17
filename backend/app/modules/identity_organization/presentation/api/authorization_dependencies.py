@@ -2,6 +2,9 @@ from collections.abc import Callable
 
 from fastapi import Depends, HTTPException, status
 
+from app.modules.identity_organization.application.services.resource_authorization_service import (
+    ResourceAuthorizationService,
+)
 from app.modules.identity_organization.application.use_cases.check_permission import (
     CheckPermission,
 )
@@ -34,6 +37,15 @@ def get_check_permission(
     """
     return CheckPermission(
         authorization_service=authorization_service,
+    )
+
+
+def get_resource_authorization_service(
+    check_permission: CheckPermission = Depends(get_check_permission),
+) -> ResourceAuthorizationService:
+
+    return ResourceAuthorizationService(
+        check_permission=check_permission,
     )
 
 
