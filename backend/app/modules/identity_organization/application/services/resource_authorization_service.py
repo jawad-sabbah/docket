@@ -1,3 +1,5 @@
+from uuid import UUID
+
 from app.modules.identity_organization.application.exceptions import (
     ResourcePermissionDeniedError,
 )
@@ -6,6 +8,9 @@ from app.modules.identity_organization.application.use_cases.check_permission im
 )
 from app.modules.identity_organization.domain.services.resource_authorization_policy import (
     required_resource_permission,
+)
+from app.modules.identity_organization.domain.value_objects.membership_role import (
+    MembershipRole,
 )
 from app.modules.identity_organization.domain.value_objects.organization_context import (
     OrganizationContext,
@@ -29,6 +34,20 @@ class ResourceAuthorizationService:
     ):
         self._check_permission = check_permission
 
+    def _validate_context(
+        self,
+        context: OrganizationContext,
+    ) -> None:
+
+        if not (
+            isinstance(context, OrganizationContext)
+            and isinstance(context.user_id, UUID)
+            and isinstance(context.organization_id, UUID)
+            and isinstance(context.membership_id, UUID)
+            and isinstance(context.role, MembershipRole)
+        ):
+            raise ResourcePermissionDeniedError("Insufficient permissions.")
+
     def authorize_creation(
         self,
         *,
@@ -49,6 +68,8 @@ class ResourceAuthorizationService:
         resource_type: ResourceType,
         action: ResourceAction,
     ) -> None:
+
+        self._validate_context(context)
 
         permission = required_resource_permission(
             resource_type=resource_type,
