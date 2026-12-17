@@ -55,3 +55,11 @@ class InvitationOrganizationUnavailableError(Exception):
 
 class MembershipPermissionDeniedError(Exception):
     """Raised when the actor cannot modify organization member roles."""
+
+
+class ResourcePermissionDeniedError(Exception):
+    """Raised when a member cannot perform a resource action."""
+
+
+class ResourceNotFoundError(Exception):
+    """Raised when a resource is missing or inaccessible."""

@@ -1,7 +1,18 @@
 from collections.abc import Callable
+from uuid import UUID
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Path, status
 
+from app.modules.identity_organization.application.exceptions import (
+    ResourceNotFoundError,
+    ResourcePermissionDeniedError,
+)
+from app.modules.identity_organization.application.interfaces.resource_ownership_reader import (
+    ResourceOwnershipReader,
+)
+from app.modules.identity_organization.application.services.resource_authorization_service import (
+    ResourceAuthorizationService,
+)
 from app.modules.identity_organization.application.use_cases.check_permission import (
     CheckPermission,
 )
@@ -13,6 +24,15 @@ from app.modules.identity_organization.domain.value_objects.organization_context
 )
 from app.modules.identity_organization.domain.value_objects.permission import (
     Permission,
+)
+from app.modules.identity_organization.domain.value_objects.resource.resource_action import (
+    ResourceAction,
+)
+from app.modules.identity_organization.domain.value_objects.resource.resource_ownership import (
+    ResourceOwnership,
+)
+from app.modules.identity_organization.domain.value_objects.resource.resource_type import (
+    ResourceType,
 )
 from app.modules.identity_organization.presentation.api.dependencies import (
     get_organization_context,
@@ -34,6 +54,15 @@ def get_check_permission(
     """
     return CheckPermission(
         authorization_service=authorization_service,
+    )
+
+
+def get_resource_authorization_service(
+    check_permission: CheckPermission = Depends(get_check_permission),
+) -> ResourceAuthorizationService:
+
+    return ResourceAuthorizationService(
+        check_permission=check_permission,
     )
 
 
@@ -68,3 +97,71 @@ def require_permission(
             )
 
     return permission_dependency
+
+
+def require_resource_creation(
+    resource_type: ResourceType,
+) -> Callable[..., OrganizationContext]:
+
+    def creation_dependency(
+        context: OrganizationContext = Depends(get_organization_context),
+        service: ResourceAuthorizationService = Depends(
+            get_resource_authorization_service
+        ),
+    ) -> OrganizationContext:
+
+        try:
+            service.authorize_creation(
+                context=context,
+                resource_type=resource_type,
+            )
+
+        except ResourcePermissionDeniedError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Insufficient permissions.",
+            ) from exc
+
+        return context
+
+    return creation_dependency
+
+
+def require_resource_permission(
+    resource_type: ResourceType,
+    action: ResourceAction,
+    *,
+    ownership_reader_provider: Callable[..., ResourceOwnershipReader],
+) -> Callable[..., ResourceOwnership]:
+
+    def resource_dependency(
+        resource_id: UUID = Path(...),
+        context: OrganizationContext = Depends(get_organization_context),
+        service: ResourceAuthorizationService = Depends(
+            get_resource_authorization_service
+        ),
+        ownership_reader: ResourceOwnershipReader = Depends(ownership_reader_provider),
+    ) -> ResourceOwnership:
+
+        try:
+            return service.authorize_existing(
+                context=context,
+                resource_type=resource_type,
+                action=action,
+                resource_id=resource_id,
+                ownership_reader=ownership_reader,
+            )
+
+        except ResourcePermissionDeniedError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Insufficient permissions.",
+            ) from exc
+
+        except ResourceNotFoundError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Resource not found.",
+            ) from exc
+
+    return resource_dependency
