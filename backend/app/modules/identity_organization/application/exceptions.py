@@ -59,3 +59,7 @@ class MembershipPermissionDeniedError(Exception):
 
 class ResourcePermissionDeniedError(Exception):
     """Raised when a member cannot perform a resource action."""
+
+
+class ResourceNotFoundError(Exception):
+    """Raised when a resource is missing or inaccessible."""
