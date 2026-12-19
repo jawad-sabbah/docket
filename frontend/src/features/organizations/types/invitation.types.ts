@@ -9,6 +9,17 @@ export type InvitationRole =
   | "contributor"
   | "viewer";
 
+
+// =========================================================
+// INVITATION STATUS
+// =========================================================
+
+export type InvitationStatus =
+  | "pending"
+  | "accepted"
+  | "revoked"
+  | "expired";
+
 // =========================================================
 // ROLE DISPLAY LABELS
 // =========================================================
@@ -35,6 +46,28 @@ export interface InvitationDetails {
 }
 
 // =========================================================
+// CREATE INVITATION REQUEST — DOC-26
+// =========================================================
+
+export interface CreateInvitationRequest {
+  invited_email: string;
+  assigned_role: InvitationRole;
+}
+
+
+// =========================================================
+// INVITATION RESPONSE — DOC-26
+// =========================================================
+
+export interface InvitationResponse
+  extends CreateInvitationRequest {
+  id: string;
+  organization_id: string;
+  status: InvitationStatus;
+  expires_at: string;
+}
+
+// =========================================================
 // ACCEPT INVITATION REQUEST
 // =========================================================
 
@@ -54,4 +87,41 @@ export interface AcceptInvitationResponse {
   role: InvitationRole;
   status: string;
   accepted_at: string;
+}
+
+
+// =========================================================
+// PENDING INVITATION RESPONSE — DOC-26
+// =========================================================
+
+export interface PendingInvitationResponse
+  extends CreateInvitationRequest {
+  invitation_id: string;
+  status: "pending";
+
+  invited_by: {
+    user_id: string;
+    full_name: string | null;
+    email: string;
+  } | null;
+
+  created_at: string;
+  expires_at: string;
+}
+
+// =========================================================
+// PAGINATED PENDING INVITATIONS RESPONSE
+// =========================================================
+
+export interface PendingInvitationsPage {
+  items: PendingInvitationResponse[];
+
+  pagination: {
+    page: number;
+    page_size: number;
+    total_items: number;
+    total_pages: number;
+    has_next: boolean;
+    has_previous: boolean;
+  };
 }
