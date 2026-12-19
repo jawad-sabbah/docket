@@ -1,18 +1,26 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 
 import DocketLogo from "./DocketLogo";
 import { resendVerificationEmail } from "../services/verification.service";
 import { ApiError } from "@/lib/api/api-client";
 
+// =========================================================
+// COMPONENT PROPS
+// =========================================================
+
 interface VerificationEmailSentProps {
   email: string;
   emailSent: boolean;
   isExistingAccount?: boolean;
 }
+
+// =========================================================
+// ENVELOPE ILLUSTRATION
+// =========================================================
 
 function EnvelopeIllustration() {
   return (
@@ -49,12 +57,14 @@ function EnvelopeIllustration() {
       </defs>
 
       {/* Envelope back */}
+
       <path
         d="M35 76L120 22L205 76V145C205 153 198 160 190 160H50C42 160 35 153 35 145V76Z"
         fill="url(#envelope-back)"
       />
 
       {/* Letter */}
+
       <rect
         x="74"
         y="35"
@@ -66,6 +76,7 @@ function EnvelopeIllustration() {
       />
 
       {/* Docket mark */}
+
       <path
         d="M110 55H120C130 55 135 61 135 70S130 85 120 85H110V55Z"
         stroke="#C49A55"
@@ -79,6 +90,7 @@ function EnvelopeIllustration() {
       />
 
       {/* Letter lines */}
+
       <rect
         x="91"
         y="99"
@@ -98,6 +110,7 @@ function EnvelopeIllustration() {
       />
 
       {/* Envelope front */}
+
       <path
         d="M35 78L120 135L205 78V145C205 153 198 160 190 160H50C42 160 35 153 35 145V78Z"
         fill="url(#envelope-front)"
@@ -110,6 +123,7 @@ function EnvelopeIllustration() {
       />
 
       {/* Decorative lines */}
+
       <path
         d="M185 22L189 9M200 30L210 20M203 45L217 41"
         stroke="#C49A55"
@@ -120,15 +134,51 @@ function EnvelopeIllustration() {
   );
 }
 
+// =========================================================
+// VERIFICATION EMAIL SENT
+// =========================================================
+
 export default function VerificationEmailSent({
   email,
   emailSent,
   isExistingAccount = false,
 }: VerificationEmailSentProps) {
-  const [isResending, setIsResending] = useState(false);
+
+  // =======================================================
+  // INVITATION CONTEXT — DOC-31
+  // =======================================================
+
+  const searchParams = useSearchParams();
+
+  const fromInvitation =
+    searchParams.get("from") === "invitation";
+
+  // Preserve invitation navigation during authentication.
+
+  const loginHref = fromInvitation
+    ? "/login?from=invitation"
+    : "/login";
+
+  const registerHref = fromInvitation
+    ? "/register?from=invitation"
+    : "/register";
+
+  // =======================================================
+  // COMPONENT STATES
+  // =======================================================
+
+  const [isResending, setIsResending] =
+    useState(false);
+
   const [cooldown, setCooldown] = useState(0);
+
   const [message, setMessage] = useState("");
+
   const [error, setError] = useState("");
+
+  // =======================================================
+  // RESEND COOLDOWN TIMER
+  // =======================================================
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -140,6 +190,10 @@ export default function VerificationEmailSent({
     return () => window.clearTimeout(timer);
   }, [cooldown]);
 
+  // =======================================================
+  // RESEND VERIFICATION EMAIL
+  // =======================================================
+
   async function handleResend() {
     if (isResending || cooldown > 0) return;
 
@@ -148,7 +202,9 @@ export default function VerificationEmailSent({
     setError("");
 
     try {
-      const result = await resendVerificationEmail({ email });
+      const result = await resendVerificationEmail({
+        email,
+      });
 
       setMessage(
         result.message ||
@@ -174,40 +230,54 @@ export default function VerificationEmailSent({
     }
   }
 
+  // =======================================================
+  // MAIN RENDER
+  // =======================================================
+
   return (
     <div className="mx-auto flex w-full max-w-[540px] flex-col items-center text-center">
 
       {/* Docket logo */}
+
       <div className="mb-7">
         <DocketLogo variant="dark" size="lg" />
       </div>
 
       {/* Envelope illustration */}
+
       <div className="mb-3">
         <EnvelopeIllustration />
       </div>
 
       {/* Heading */}
+
       <h1 className="font-serif text-[34px] font-bold tracking-[-0.035em] text-[#173e30] sm:text-[42px]">
         {isExistingAccount ? (
           <>
             Verify your{" "}
-            <span className="text-[#c49a55]">email</span>
+            <span className="text-[#c49a55]">
+              email
+            </span>
           </>
         ) : emailSent ? (
           <>
             Check your{" "}
-            <span className="text-[#c49a55]">inbox</span>
+            <span className="text-[#c49a55]">
+              inbox
+            </span>
           </>
         ) : (
           <>
             Account{" "}
-            <span className="text-[#c49a55]">created</span>
+            <span className="text-[#c49a55]">
+              created
+            </span>
           </>
         )}
       </h1>
 
       {/* Description */}
+
       <p className="mt-3 max-w-[470px] font-sans text-[15px] leading-relaxed text-[#69645e] sm:text-[17px]">
         {isExistingAccount
           ? "An account already exists with this email address. If you haven't verified it yet, request a new verification link below. If you've already verified it, you can sign in."
@@ -217,6 +287,7 @@ export default function VerificationEmailSent({
       </p>
 
       {/* Email address */}
+
       <div className="mt-7 flex min-h-[56px] w-full max-w-[320px] items-center justify-center gap-3 rounded-[13px] border border-[#e5d6bd] bg-[#f5eee3] px-4">
         <svg
           width="22"
@@ -229,7 +300,14 @@ export default function VerificationEmailSent({
           strokeLinejoin="round"
           aria-hidden="true"
         >
-          <rect x="2" y="4" width="20" height="16" rx="2" />
+          <rect
+            x="2"
+            y="4"
+            width="20"
+            height="16"
+            rx="2"
+          />
+
           <path d="m22 7-10 7L2 7" />
         </svg>
 
@@ -239,6 +317,7 @@ export default function VerificationEmailSent({
       </div>
 
       {/* Open Gmail */}
+
       <a
         href="https://mail.google.com/"
         target="_blank"
@@ -265,6 +344,7 @@ export default function VerificationEmailSent({
       </a>
 
       {/* Resend verification email */}
+
       <div className="mt-7 flex flex-wrap items-center justify-center gap-2 font-sans text-[14px]">
         <span className="text-[#827d73]">
           {isExistingAccount
@@ -288,6 +368,7 @@ export default function VerificationEmailSent({
       </div>
 
       {/* Resend success */}
+
       {message && (
         <p
           role="status"
@@ -299,6 +380,7 @@ export default function VerificationEmailSent({
       )}
 
       {/* Resend error */}
+
       {error && (
         <p
           role="alert"
@@ -308,12 +390,16 @@ export default function VerificationEmailSent({
         </p>
       )}
 
-      {/* Sign in for existing accounts */}
-      {isExistingAccount && (
-        <p className="mt-5 font-sans text-[14px] text-[#827d73]">
-          Already verified?{" "}
+      {/* Sign in after verification — DOC-31 */}
+
+      {(isExistingAccount || fromInvitation) && (
+        <p className="mt-5 max-w-[405px] font-sans text-[14px] text-[#69645e]">
+          {fromInvitation
+            ? "After verifying your email, return to this tab to continue with your invitation."
+            : "Already verified?"}{" "}
+
           <Link
-            href="/login"
+            href={loginHref}
             className="font-semibold text-[#173e30] underline underline-offset-4 hover:text-[#c49a55]"
           >
             Sign in
@@ -321,13 +407,15 @@ export default function VerificationEmailSent({
         </p>
       )}
 
-      {/* Use another email */}
+      {/* Use another email — preserve invitation context */}
+
       <Link
-        href="/register"
+        href={registerHref}
         className="mt-5 font-sans text-[14px] font-semibold text-[#173e30] underline underline-offset-4 hover:text-[#c49a55]"
       >
         Use another email
       </Link>
+
     </div>
   );
 }

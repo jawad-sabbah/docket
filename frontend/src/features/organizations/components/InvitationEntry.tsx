@@ -1,6 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+
+import {
+  useAuth,
+} from "@/features/authentication/providers/AuthProvider";
 
 import InvitationAcceptance from "./InvitationAcceptance";
 
@@ -23,6 +28,14 @@ type InvitationEntryState =
 // =========================================================
 
 export default function InvitationEntry() {
+  const router = useRouter();
+
+  const {
+    status,
+    user,
+    restoreSession,
+  } = useAuth();
+
   const [state, setState] =
     useState<InvitationEntryState>("loading");
 
@@ -32,8 +45,6 @@ export default function InvitationEntry() {
 
   useEffect(() => {
     let isActive = true;
-
-    // Temporary development preview.
 
     const isPreview =
       process.env.NODE_ENV === "development" &&
@@ -63,7 +74,20 @@ export default function InvitationEntry() {
   }, []);
 
   // =======================================================
-  // DEVELOPMENT UI PREVIEW
+  // REDIRECT UNAUTHENTICATED EMPLOYEES
+  // =======================================================
+
+  useEffect(() => {
+    if (
+      state === "ready" &&
+      status === "unauthenticated"
+    ) {
+      router.replace("/login?from=invitation");
+    }
+  }, [state, status, router]);
+
+  // =======================================================
+  // DEVELOPMENT PREVIEW
   // =======================================================
 
   if (state === "preview") {
@@ -71,7 +95,7 @@ export default function InvitationEntry() {
   }
 
   // =======================================================
-  // INVITATION ENTRY INTERFACE
+  // MAIN RENDER
   // =======================================================
 
   return (
@@ -101,19 +125,81 @@ export default function InvitationEntry() {
           Docket Invitation
         </h1>
 
-        <p
-          className="mt-3 text-[#505050]"
-          role={state === "missing" ? "alert" : "status"}
+        <div
+          className="mt-3 break-words text-[#505050]"
+          role="status"
         >
-          {state === "loading" &&
-            "Reading invitation..."}
+          {/* Reading invitation */}
 
-          {state === "missing" &&
-            "This invitation link is missing or incomplete. Please reopen the invitation email."}
+          {state === "loading" && (
+            <p>Reading invitation...</p>
+          )}
+
+          {/* Missing invitation */}
+
+          {state === "missing" && (
+            <p>
+              This invitation link is missing or
+              incomplete. Please reopen the original
+              invitation email.
+            </p>
+          )}
+
+          {/* Checking authentication */}
 
           {state === "ready" &&
-            "Invitation link received. Acceptance is not yet enabled."}
-        </p>
+            status === "loading" && (
+              <p>Checking your session...</p>
+            )}
+
+          {/* Redirecting to login */}
+
+          {state === "ready" &&
+            status === "unauthenticated" && (
+              <p>Redirecting you to sign in...</p>
+            )}
+
+          {/* Session restoration error */}
+
+          {state === "ready" &&
+            status === "error" && (
+              <div>
+                <p>
+                  Unable to check your session.
+                </p>
+
+                <button
+                  type="button"
+                  onClick={() => void restoreSession()}
+                  className="
+                    mt-4 rounded-xl
+                    bg-[#003F27]
+                    px-6 py-3
+                    text-white
+                    hover:bg-[#075B39]
+                  "
+                >
+                  Try Again
+                </button>
+              </div>
+            )}
+
+          {/* Authenticated employee */}
+
+          {state === "ready" &&
+            status === "authenticated" && (
+              <div>
+                <p>
+                  Signed in as{" "}
+                  <strong>{user?.email}</strong>
+                </p>
+
+                <p className="mt-3">
+                  Invitation acceptance is pending.
+                </p>
+              </div>
+            )}
+        </div>
       </section>
     </main>
   );
