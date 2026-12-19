@@ -14,16 +14,6 @@ import {
 } from "../services/invitation-token";
 
 // =========================================================
-// INVITATION ENTRY STATES
-// =========================================================
-
-type InvitationEntryState =
-  | "loading"
-  | "missing"
-  | "ready"
-  | "preview";
-
-// =========================================================
 // INVITATION ENTRY
 // =========================================================
 
@@ -36,8 +26,8 @@ export default function InvitationEntry() {
     restoreSession,
   } = useAuth();
 
-  const [state, setState] =
-    useState<InvitationEntryState>("loading");
+  const [hasInvitation, setHasInvitation] =
+    useState<boolean | null>(null);
 
   // =======================================================
   // CAPTURE INVITATION TOKEN
@@ -46,26 +36,12 @@ export default function InvitationEntry() {
   useEffect(() => {
     let isActive = true;
 
-    const isPreview =
-      process.env.NODE_ENV === "development" &&
-      window.location.search === "?preview=1";
-
     const hasToken = captureInvitationToken();
 
     queueMicrotask(() => {
-      if (!isActive) return;
-
-      if (hasToken) {
-        setState("ready");
-        return;
+      if (isActive) {
+        setHasInvitation(hasToken);
       }
-
-      if (isPreview) {
-        setState("preview");
-        return;
-      }
-
-      setState("missing");
     });
 
     return () => {
@@ -79,23 +55,32 @@ export default function InvitationEntry() {
 
   useEffect(() => {
     if (
-      state === "ready" &&
+      hasInvitation &&
       status === "unauthenticated"
     ) {
       router.replace("/login?from=invitation");
     }
-  }, [state, status, router]);
+  }, [hasInvitation, status, router]);
 
   // =======================================================
-  // DEVELOPMENT PREVIEW
+  // AUTHENTICATED EMPLOYEE
   // =======================================================
 
-  if (state === "preview") {
-    return <InvitationAcceptance />;
+  if (
+    hasInvitation &&
+    status === "authenticated" &&
+    user
+  ) {
+    return (
+      <InvitationAcceptance
+        key={user.id}
+        email={user.email}
+      />
+    );
   }
 
   // =======================================================
-  // MAIN RENDER
+  // LOADING AND ERROR STATES
   // =======================================================
 
   return (
@@ -118,88 +103,32 @@ export default function InvitationEntry() {
       >
         <h1
           className="
-            font-serif text-3xl
-            font-bold text-[#003F27]
+            mb-3 font-serif
+            text-3xl font-bold
+            text-[#003F27]
           "
         >
           Docket Invitation
         </h1>
 
-        <div
-          className="mt-3 break-words text-[#505050]"
-          role="status"
-        >
-          {/* Reading invitation */}
-
-          {state === "loading" && (
-            <p>Reading invitation...</p>
-          )}
-
-          {/* Missing invitation */}
-
-          {state === "missing" && (
-            <p>
-              This invitation link is missing or
-              incomplete. Please reopen the original
-              invitation email.
-            </p>
-          )}
-
-          {/* Checking authentication */}
-
-          {state === "ready" &&
-            status === "loading" && (
-              <p>Checking your session...</p>
-            )}
-
-          {/* Redirecting to login */}
-
-          {state === "ready" &&
-            status === "unauthenticated" && (
-              <p>Redirecting you to sign in...</p>
-            )}
-
-          {/* Session restoration error */}
-
-          {state === "ready" &&
-            status === "error" && (
-              <div>
-                <p>
-                  Unable to check your session.
-                </p>
-
-                <button
-                  type="button"
-                  onClick={() => void restoreSession()}
-                  className="
-                    mt-4 rounded-xl
-                    bg-[#003F27]
-                    px-6 py-3
-                    text-white
-                    hover:bg-[#075B39]
-                  "
-                >
-                  Try Again
-                </button>
-              </div>
-            )}
-
-          {/* Authenticated employee */}
-
-          {state === "ready" &&
-            status === "authenticated" && (
-              <div>
-                <p>
-                  Signed in as{" "}
-                  <strong>{user?.email}</strong>
-                </p>
-
-                <p className="mt-3">
-                  Invitation acceptance is pending.
-                </p>
-              </div>
-            )}
-        </div>
+        {hasInvitation === false ? (
+          <p role="alert">
+            Reopen the original invitation email
+            to continue.
+          </p>
+        ) : status === "error" ? (
+          <button
+            type="button"
+            onClick={() => void restoreSession()}
+            className="underline"
+          >
+            Couldn’t check your session. Try again
+          </button>
+        ) : (
+          <p role="status">
+            Checking your session...
+          </p>
+        )}
       </section>
     </main>
   );

@@ -40,7 +40,7 @@ export default function DashboardPage() {
             </p>
 
             <h2 className="mt-3 font-serif text-2xl font-bold text-[#075037]">
-              {organization.name}
+              {organization.name ?? "Organization workspace"}
             </h2>
 
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -51,7 +51,7 @@ export default function DashboardPage() {
                 </p>
 
                 <p className="mt-1 break-all text-sm text-[#173e30]">
-                  {organization.slug}
+                  {organization.slug ?? organization.id}
                 </p>
               </div>
 

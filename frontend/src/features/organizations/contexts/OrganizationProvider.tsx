@@ -20,7 +20,15 @@ import type {
 // TYPES
 // =========================================================
 
-export type Organization = CreateOrganizationResponse;
+export type Organization =
+  | CreateOrganizationResponse
+  | {
+      id: string;
+      name: null;
+      slug: null;
+      status: null;
+      role: string;
+    };
 
 interface OrganizationContextValue {
   organization: Organization | null;
@@ -56,6 +64,23 @@ function isValidOrganization(
   }
 
   const organization = value as Record<string, unknown>;
+
+  // Organization received through invitation acceptance.
+
+  if (
+    organization.name === null &&
+    organization.slug === null &&
+    organization.status === null
+  ) {
+    return (
+      typeof organization.id === "string" &&
+      organization.id.length > 0 &&
+      typeof organization.role === "string" &&
+      organization.role.length > 0
+    );
+  }
+
+  // Organization received through organization creation.
 
   return (
     typeof organization.id === "string" &&
