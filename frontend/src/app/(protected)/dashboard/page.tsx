@@ -1,5 +1,8 @@
 "use client";
 
+import { useState } from "react";
+
+import PendingInvitations from "@/features/organizations/components/PendingInvitations";
 import LogoutButton from "@/features/authentication/components/LogoutButton";
 
 import InvitationForm from "@/features/organizations/components/InvitationForm";
@@ -18,14 +21,32 @@ export default function DashboardPage() {
     isOrganizationLoading,
   } = useOrganization();
 
-  // =======================================================
-  // INVITATION UI PERMISSION
-  // =======================================================
 
-  const canInviteEmployees =
-    !isOrganizationLoading &&
-    organization?.role === "owner";
+  // =========================================================
+// INVITATION REFRESH STATE
+// =========================================================
 
+const [invitationRevision, setInvitationRevision] =
+  useState(0);
+
+function handleInvitationCreated() {
+  setInvitationRevision((previous) => previous + 1);
+}
+
+// =========================================================
+// INVITATION UI PERMISSIONS
+// =========================================================
+
+const canInviteEmployees =
+  !isOrganizationLoading &&
+  organization?.role === "owner";
+
+const canViewInvitations =
+  !isOrganizationLoading &&
+  (
+    organization?.role === "owner" ||
+    organization?.role === "administrator"
+  );
   // =======================================================
   // MAIN RENDER
   // =======================================================
@@ -204,9 +225,25 @@ export default function DashboardPage() {
 
         {/* Employee invitation form — DOC-31 */}
 
+        {/* =======================================================
+            EMPLOYEE INVITATION FORM — DOC-31
+        ======================================================= */}
+
         {canInviteEmployees && organization && (
           <InvitationForm
             key={organization.id}
+            organizationId={organization.id}
+            onInvitationCreated={handleInvitationCreated}
+          />
+        )}
+
+        {/* =======================================================
+            PENDING INVITATIONS — DOC-31
+        ======================================================= */}
+
+        {canViewInvitations && organization && (
+          <PendingInvitations
+            key={`${organization.id}:${invitationRevision}`}
             organizationId={organization.id}
           />
         )}

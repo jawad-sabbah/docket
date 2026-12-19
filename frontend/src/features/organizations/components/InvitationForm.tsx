@@ -1,6 +1,7 @@
 "use client";
 
 import * as Select from "@radix-ui/react-select";
+
 import {
   useRef,
   useState,
@@ -24,6 +25,7 @@ import {
 
 interface InvitationFormProps {
   organizationId: string;
+  onInvitationCreated: () => void;
 }
 
 // =========================================================
@@ -57,6 +59,7 @@ const fieldClass = `
 
 export default function InvitationForm({
   organizationId,
+  onInvitationCreated,
 }: InvitationFormProps) {
 
   // =======================================================
@@ -91,6 +94,21 @@ export default function InvitationForm({
   function clearFeedback() {
     setSuccess("");
     setError("");
+  }
+
+  // =======================================================
+  // RESET FORM AND REFRESH PENDING INVITATIONS
+  // =======================================================
+
+  function finishCreation() {
+    // Reset the invitation form.
+
+    setEmail("");
+    setRole("");
+
+    // Notify the dashboard to refresh pending invitations.
+
+    onInvitationCreated();
   }
 
   // =======================================================
@@ -169,7 +187,7 @@ export default function InvitationForm({
         result.status !== "pending"
       ) {
         setError(
-          "Couldn’t confirm the invitation. Check pending invitations before retrying."
+          "Couldn’t confirm the invitation. Check pending invitations before retrying.",
         );
 
         return;
@@ -182,13 +200,12 @@ export default function InvitationForm({
       setSuccess(
         `Invitation sent to ${result.invited_email} as ${
           INVITATION_ROLE_LABELS[result.assigned_role]
-        }.`
+        }.`,
       );
 
-      // Reset form after successful creation.
+      // Reset the form and refresh pending invitations.
 
-      setEmail("");
-      setRole("");
+      finishCreation();
 
     } catch (err) {
       // ===================================================
@@ -197,7 +214,7 @@ export default function InvitationForm({
 
       if (!(err instanceof ApiError)) {
         setError(
-          "Connection interrupted. Check pending invitations before retrying."
+          "Connection interrupted. Check pending invitations before retrying.",
         );
 
         return;
@@ -219,56 +236,56 @@ export default function InvitationForm({
       switch (err.code) {
         case "ACTIVE_ORGANIZATION_MEMBERSHIP_EXISTS":
           setEmailError(
-            "This employee already belongs to this workspace."
+            "This employee already belongs to this workspace.",
           );
           break;
 
         case "PENDING_INVITATION_ALREADY_EXISTS":
           setEmailError(
-            "This address already has a pending invitation."
+            "This address already has a pending invitation.",
           );
           break;
 
         case "INVALID_EMAIL_ADDRESS":
           setEmailError(
-            "Enter a valid email address."
+            "Enter a valid email address.",
           );
           break;
 
         case "INVALID_INVITATION_ROLE":
           setRoleError(
-            "Select a permitted role."
+            "Select a permitted role.",
           );
           break;
 
         case "INVITATION_EMAIL_DELIVERY_FAILED":
           setError(
-            "Invitation created, but delivery failed. Resend it from pending invitations."
+            "Invitation created, but delivery failed. You can find it in pending invitations.",
           );
 
           // The invitation already exists in the database.
+          // Refresh the list even though email delivery failed.
 
-          setEmail("");
-          setRole("");
+          finishCreation();
 
           break;
 
         default:
           if (err.status === 422) {
             setError(
-              "Check the employee email and organization role."
+              "Check the employee email and organization role.",
             );
           } else if (err.status === 429) {
             setError(
-              "Too many requests. Please wait before trying again."
+              "Too many requests. Please wait before trying again.",
             );
           } else if (err.status === 401) {
             setError(
-              "Please sign in again."
+              "Please sign in again.",
             );
           } else {
             setError(
-              "Delivery couldn’t be confirmed. Check pending invitations before retrying."
+              "Delivery couldn’t be confirmed. Check pending invitations before retrying.",
             );
           }
       }
@@ -401,6 +418,7 @@ export default function InvitationForm({
         </div>
 
         {/* Organization role */}
+
         <div className="min-w-0">
           <label
             htmlFor="invite-role"
@@ -423,6 +441,7 @@ export default function InvitationForm({
             }}
           >
             {/* Dropdown trigger */}
+
             <Select.Trigger
               id="invite-role"
               aria-invalid={!!roleError}
@@ -448,6 +467,7 @@ export default function InvitationForm({
               <Select.Value placeholder="Select a role" />
 
               {/* Animated arrow */}
+
               <Select.Icon asChild>
                 <svg
                   width="18"
@@ -471,6 +491,7 @@ export default function InvitationForm({
             </Select.Trigger>
 
             {/* Dropdown menu */}
+
             <Select.Portal>
               <Select.Content
                 position="popper"
@@ -516,11 +537,13 @@ export default function InvitationForm({
                       "
                     >
                       {/* Role name */}
+
                       <Select.ItemText>
                         {INVITATION_ROLE_LABELS[item]}
                       </Select.ItemText>
 
                       {/* Selected role indicator */}
+
                       <Select.ItemIndicator
                         className="text-[#075037]"
                       >
@@ -533,7 +556,8 @@ export default function InvitationForm({
             </Select.Portal>
           </Select.Root>
 
-          {/* Validation error */}
+          {/* Role validation error */}
+
           {roleError && (
             <p
               id="invite-role-error"
