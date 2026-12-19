@@ -26,7 +26,13 @@ import {
 
 interface PendingInvitationsProps {
   organizationId: string;
+
   canManage: boolean;
+
+  onAccessError: (
+    err: unknown,
+    operation: "list" | "write",
+  ) => boolean;
 }
 
 // =========================================================
@@ -73,14 +79,6 @@ const buttonClass = `
 
 function getActionError(err: unknown): string {
   if (err instanceof ApiError) {
-    if (err.status === 403) {
-      return "You no longer have permission to manage invitations.";
-    }
-
-    if (err.status === 401) {
-      return "Please sign in again.";
-    }
-
     if (err.status === 429) {
       return "Too many requests. Wait before trying again.";
     }
@@ -114,6 +112,7 @@ function getActionError(err: unknown): string {
 export default function PendingInvitations({
   organizationId,
   canManage,
+  onAccessError,
 }: PendingInvitationsProps) {
 
   // =======================================================
@@ -136,8 +135,6 @@ export default function PendingInvitations({
   const [notice, setNotice] =
     useState<InvitationNotice | null>(null);
 
-  const [denied, setDenied] = useState(false);
-
   const [busy, setBusy] =
     useState<ActiveAction | null>(null);
 
@@ -159,8 +156,6 @@ export default function PendingInvitations({
   const loading = !data && !error;
 
   const pager = data?.pagination;
-
-  const allowed = canManage && !denied;
 
   // =======================================================
   // REFRESH OR CHANGE PAGE
@@ -210,31 +205,30 @@ export default function PendingInvitations({
       .catch((err: unknown) => {
         if (!active) return;
 
-        if (
-          err instanceof ApiError &&
-          err.status === 403
-        ) {
-          setError(
-            "You don’t have permission to view invitations.",
-          );
-        } else if (
-          err instanceof ApiError &&
-          err.status === 401
-        ) {
-          setError(
-            "Please sign in again to view invitations.",
-          );
-        } else {
-          setError(
-            "Couldn’t load invitations. Select Refresh to try again.",
-          );
+        // =================================================
+        // AUTHENTICATION AND AUTHORIZATION ERRORS
+        // =================================================
+
+        if (onAccessError(err, "list")) {
+          return;
         }
+
+        // =================================================
+        // RATE LIMITING AND GENERAL ERRORS
+        // =================================================
+
+        setError(
+          err instanceof ApiError &&
+            err.status === 429
+            ? "Too many requests. Wait before refreshing."
+            : "Couldn’t load invitations. Select Refresh to try again.",
+        );
       });
 
     return () => {
       active = false;
     };
-  }, [organizationId, request]);
+  }, [organizationId, request, onAccessError]);
 
   // =======================================================
   // HANDLE RESEND AND REVOKE
@@ -247,7 +241,7 @@ export default function PendingInvitations({
     // Prevent unauthorized and duplicate operations.
 
     if (
-      !allowed ||
+      !canManage ||
       actionLock.current ||
       loading ||
       item.status !== "pending"
@@ -317,7 +311,15 @@ export default function PendingInvitations({
 
     } catch (err) {
       // ===================================================
-      // HANDLE ACTION ERRORS
+      // AUTHENTICATION AND AUTHORIZATION ERRORS
+      // ===================================================
+
+      if (onAccessError(err, "write")) {
+        return;
+      }
+
+      // ===================================================
+      // INVITATION OPERATION ERRORS
       // ===================================================
 
       const feedback: InvitationNotice = {
@@ -327,14 +329,9 @@ export default function PendingInvitations({
 
       if (
         err instanceof ApiError &&
-        [401, 403, 429].includes(err.status)
+        err.status === 429
       ) {
-        // Hide management controls after authentication
-        // or authorization failure.
-
-        if (err.status !== 429) {
-          setDenied(true);
-        }
+        // Avoid another API request while rate limited.
 
         setNotice(feedback);
 
@@ -346,7 +343,9 @@ export default function PendingInvitations({
       }
 
     } finally {
-      // Release the operation lock.
+      // ===================================================
+      // RELEASE OPERATION LOCK
+      // ===================================================
 
       actionLock.current = false;
 
@@ -362,7 +361,7 @@ export default function PendingInvitations({
     item: PendingInvitationResponse,
   ) {
     if (
-      !allowed ||
+      !canManage ||
       actionLock.current ||
       item.status !== "pending"
     ) {
@@ -387,7 +386,11 @@ export default function PendingInvitations({
   // =======================================================
 
   function confirmRevoke() {
-    if (!target || !allowed || actionLock.current) {
+    if (
+      !target ||
+      !canManage ||
+      actionLock.current
+    ) {
       return;
     }
 
@@ -631,7 +634,7 @@ export default function PendingInvitations({
                   INVITATION ACTIONS
               ========================================== */}
 
-              {allowed && item.status === "pending" && (
+              {canManage && item.status === "pending" && (
                 <div
                   role="group"
                   aria-label={`Actions for ${item.invited_email}`}
@@ -794,7 +797,7 @@ export default function PendingInvitations({
           <button
             type="button"
             disabled={
-              !allowed ||
+              !canManage ||
               !target ||
               Boolean(busy)
             }

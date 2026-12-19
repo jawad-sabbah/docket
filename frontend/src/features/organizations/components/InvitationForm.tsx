@@ -25,7 +25,13 @@ import {
 
 interface InvitationFormProps {
   organizationId: string;
+
   onInvitationCreated: () => void;
+
+  onAccessError: (
+    err: unknown,
+    operation: "write",
+  ) => boolean;
 }
 
 // =========================================================
@@ -60,6 +66,7 @@ const fieldClass = `
 export default function InvitationForm({
   organizationId,
   onInvitationCreated,
+  onAccessError,
 }: InvitationFormProps) {
 
   // =======================================================
@@ -80,8 +87,6 @@ export default function InvitationForm({
   const [success, setSuccess] = useState("");
 
   const [busy, setBusy] = useState(false);
-
-  const [denied, setDenied] = useState(false);
 
   // Prevent duplicate submission before React re-renders.
 
@@ -106,7 +111,7 @@ export default function InvitationForm({
     setEmail("");
     setRole("");
 
-    // Notify the dashboard to refresh pending invitations.
+    // Notify InvitationManagement to refresh the list.
 
     onInvitationCreated();
   }
@@ -120,9 +125,9 @@ export default function InvitationForm({
   ) {
     event.preventDefault();
 
-    // Prevent unauthorized or duplicate submissions.
+    // Prevent duplicate submissions.
 
-    if (submissionLock.current || denied) {
+    if (submissionLock.current) {
       return;
     }
 
@@ -180,7 +185,9 @@ export default function InvitationForm({
         },
       );
 
-      // Confirm the response belongs to this organization.
+      // ===================================================
+      // VALIDATE API RESPONSE
+      // ===================================================
 
       if (
         result.organization_id !== organizationId ||
@@ -221,11 +228,12 @@ export default function InvitationForm({
       }
 
       // ===================================================
-      // AUTHORIZATION ERRORS
+      // AUTHENTICATION AND AUTHORIZATION ERRORS
       // ===================================================
 
-      if (err.status === 403) {
-        setDenied(true);
+      // InvitationManagement handles 401 and 403 errors.
+
+      if (onAccessError(err, "write")) {
         return;
       }
 
@@ -264,7 +272,7 @@ export default function InvitationForm({
           );
 
           // The invitation already exists in the database.
-          // Refresh the list even though email delivery failed.
+          // Refresh the list even though delivery failed.
 
           finishCreation();
 
@@ -278,10 +286,6 @@ export default function InvitationForm({
           } else if (err.status === 429) {
             setError(
               "Too many requests. Please wait before trying again.",
-            );
-          } else if (err.status === 401) {
-            setError(
-              "Please sign in again.",
             );
           } else {
             setError(
@@ -299,27 +303,6 @@ export default function InvitationForm({
 
       setBusy(false);
     }
-  }
-
-  // =======================================================
-  // BACKEND ACCESS DENIED
-  // =======================================================
-
-  if (denied) {
-    return (
-      <div
-        role="alert"
-        className="
-          mt-6 rounded-xl
-          border border-red-200
-          bg-red-50 p-5
-          text-sm text-red-700
-        "
-      >
-        You don’t have permission to invite
-        employees here.
-      </div>
-    );
   }
 
   // =======================================================
@@ -357,7 +340,9 @@ export default function InvitationForm({
         Send an email invitation to join this workspace.
       </p>
 
-      {/* Invitation form */}
+      {/* ==================================================
+          INVITATION FORM
+      ================================================== */}
 
       <form
         onSubmit={handleSubmit}
@@ -417,7 +402,9 @@ export default function InvitationForm({
           )}
         </div>
 
-        {/* Organization role */}
+        {/* =================================================
+            ORGANIZATION ROLE
+        ================================================= */}
 
         <div className="min-w-0">
           <label
@@ -446,7 +433,9 @@ export default function InvitationForm({
               id="invite-role"
               aria-invalid={!!roleError}
               aria-describedby={
-                roleError ? "invite-role-error" : undefined
+                roleError
+                  ? "invite-role-error"
+                  : undefined
               }
               className={`
                 ${fieldClass}
@@ -466,7 +455,7 @@ export default function InvitationForm({
             >
               <Select.Value placeholder="Select a role" />
 
-              {/* Animated arrow */}
+              {/* Animated dropdown arrow */}
 
               <Select.Icon asChild>
                 <svg
@@ -569,7 +558,9 @@ export default function InvitationForm({
           )}
         </div>
 
-        {/* Send invitation button */}
+        {/* =================================================
+            SEND INVITATION BUTTON
+        ================================================= */}
 
         <button
           type="submit"
@@ -588,6 +579,8 @@ export default function InvitationForm({
             lg:mt-8
           "
         >
+          {/* Loading indicator */}
+
           {busy && (
             <span
               aria-hidden="true"
@@ -608,7 +601,9 @@ export default function InvitationForm({
         </button>
       </form>
 
-      {/* Success notification */}
+      {/* ==================================================
+          SUCCESS NOTIFICATION
+      ================================================== */}
 
       {success && (
         <p
@@ -628,7 +623,9 @@ export default function InvitationForm({
         </p>
       )}
 
-      {/* General error notification */}
+      {/* ==================================================
+          GENERAL ERROR NOTIFICATION
+      ================================================== */}
 
       {error && (
         <p
