@@ -552,11 +552,19 @@ export default function CreateOrganizationOnboarding() {
   // maintaining a separate local organization state.
 
   const {
-    organization,
-    setOrganization,
-  } = useOrganization();
+  organization: activeOrganization,
+  setOrganization,
+} = useOrganization();
 
-  const currentStep = organization ? 2 : 1;
+// Only display creation success when the complete
+// organization information is available.
+
+const organization =
+  activeOrganization?.slug === null
+    ? null
+    : activeOrganization;
+
+const currentStep = organization ? 2 : 1;
 
   // =======================================================
   // CONTINUE TO WORKSPACE

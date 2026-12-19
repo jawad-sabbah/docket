@@ -1,6 +1,9 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import {
+  useRouter,
+  useSearchParams,
+} from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 
@@ -68,6 +71,10 @@ function ArrowRightIcon() {
 
 export default function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+
+const fromInvitation =
+  searchParams.get("from") === "invitation";
   const { establishSession } = useAuth();
 
   const [email, setEmail] = useState("");
@@ -196,7 +203,6 @@ export default function LoginForm() {
       // Establish the session after the loading animation.
       pendingSession = result;
 
-      nextPath = "/dashboard";
 
     } catch (error) {
       // Existing account that has not verified its email.
@@ -208,6 +214,10 @@ export default function LoginForm() {
           email: normalizedEmail,
           reason: "existing",
         });
+     
+        if (fromInvitation) {
+        params.set("from", "invitation");
+        }
 
         nextPath = `/verify-email?${params.toString()}`;
 
@@ -245,7 +255,6 @@ export default function LoginForm() {
           pendingSession.user,
         );
 
-        router.replace("/dashboard");
         return;
       }
 
@@ -283,6 +292,27 @@ export default function LoginForm() {
 
           <div className="mt-4 h-[2px] w-12 rounded-full bg-[#c49a55]" />
         </header>
+
+        {fromInvitation && (
+          <div
+            className="
+              mb-5 rounded-xl
+              border border-[#E6DDD1]
+              bg-[#F7F0E6]
+              px-4 py-3
+            "
+          >
+            <p
+              className="
+                text-sm font-medium
+                text-[#304633]
+              "
+            >
+              Use the email address that received
+              your organization invitation.
+            </p>
+          </div>
+        )}
 
         {/* Login form */}
         <form
@@ -463,7 +493,11 @@ export default function LoginForm() {
         <p className="mt-7 text-center font-sans text-[14px] text-[#827d73]">
           Don&apos;t have an account?{" "}
           <Link
-            href="/register"
+            href={
+              fromInvitation
+                ? "/register?from=invitation"
+                : "/register"
+            }
             className="font-semibold text-[#304633] hover:text-[#c49a55]"
           >
             Create account

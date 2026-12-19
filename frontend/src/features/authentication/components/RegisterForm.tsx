@@ -1,7 +1,6 @@
-
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 
@@ -11,6 +10,10 @@ import PasswordInput from "./PasswordInput";
 import { registerUser } from "../services/registration.service";
 import type { RegisterUserResponse } from "../types/registration.types";
 import { ApiError } from "@/lib/api/api-client";
+
+// =========================================================
+// FORM TYPES
+// =========================================================
 
 type FormValues = {
   firstName: string;
@@ -32,6 +35,10 @@ interface TextFieldProps {
   autoComplete: string;
   error?: string;
 }
+
+// =========================================================
+// TEXT FIELD
+// =========================================================
 
 function TextField({
   id,
@@ -81,6 +88,10 @@ function TextField({
   );
 }
 
+// =========================================================
+// ARROW ICON
+// =========================================================
+
 function ArrowRightIcon() {
   return (
     <svg
@@ -100,6 +111,10 @@ function ArrowRightIcon() {
   );
 }
 
+// =========================================================
+// INITIAL FORM VALUES
+// =========================================================
+
 const initialValues: FormValues = {
   firstName: "",
   lastName: "",
@@ -108,20 +123,54 @@ const initialValues: FormValues = {
   confirmPassword: "",
 };
 
+// =========================================================
+// REGISTER FORM
+// =========================================================
+
 export default function RegisterForm() {
   const router = useRouter();
 
-  const [values, setValues] = useState<FormValues>(initialValues);
-  const [errors, setErrors] = useState<FormErrors>({});
+  // =======================================================
+  // INVITATION CONTEXT — DOC-31
+  // =======================================================
+
+  const searchParams = useSearchParams();
+
+  const fromInvitation =
+    searchParams.get("from") === "invitation";
+
+  // =======================================================
+  // FORM STATES
+  // =======================================================
+
+  const [values, setValues] =
+    useState<FormValues>(initialValues);
+
+  const [errors, setErrors] =
+    useState<FormErrors>({});
+
   const [formError, setFormError] = useState("");
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isRedirectingToVerification, setIsRedirectingToVerification] =
+
+  const [isSubmitting, setIsSubmitting] =
     useState(false);
 
+  const [
+    isRedirectingToVerification,
+    setIsRedirectingToVerification,
+  ] = useState(false);
+
   // Prevent duplicate submissions before React re-renders.
+
   const submissionLock = useRef(false);
 
-  function updateField(field: keyof FormValues, value: string) {
+  // =======================================================
+  // UPDATE FORM FIELD
+  // =======================================================
+
+  function updateField(
+    field: keyof FormValues,
+    value: string,
+  ) {
     setValues((previous) => ({
       ...previous,
       [field]: value,
@@ -134,6 +183,10 @@ export default function RegisterForm() {
 
     setFormError("");
   }
+
+  // =======================================================
+  // FORM VALIDATION
+  // =======================================================
 
   function validate(): FormErrors {
     const nextErrors: FormErrors = {};
@@ -160,9 +213,11 @@ export default function RegisterForm() {
     if (!email) {
       nextErrors.email = "Email address is required.";
     } else if (email.length > 255) {
-      nextErrors.email = "Email must not exceed 255 characters.";
+      nextErrors.email =
+        "Email must not exceed 255 characters.";
     } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      nextErrors.email = "Please enter a valid email address.";
+      nextErrors.email =
+        "Please enter a valid email address.";
     }
 
     if (
@@ -177,38 +232,49 @@ export default function RegisterForm() {
       nextErrors.confirmPassword =
         "Please confirm your password.";
     } else if (values.password !== values.confirmPassword) {
-      nextErrors.confirmPassword = "Passwords do not match.";
+      nextErrors.confirmPassword =
+        "Passwords do not match.";
     }
 
     return nextErrors;
   }
 
+  // =======================================================
+  // API ERROR HANDLING
+  // =======================================================
+
   function handleApiError(error: unknown) {
     if (error instanceof ApiError) {
       // Registration rate limit.
+
       if (error.status === 429) {
         setFormError(
           "You've reached the registration limit. Please wait 15 minutes before trying again."
         );
+
         return;
       }
 
       // Server errors.
+
       if (error.status >= 500) {
         setFormError(
           "Our server is temporarily unavailable. Please try again later."
         );
+
         return;
       }
 
       switch (error.code) {
         // Existing account with verified email.
+
         case "EMAIL_ALREADY_REGISTERED":
           setErrors((previous) => ({
             ...previous,
             email:
               "An account with this email already exists. Please sign in.",
           }));
+
           return;
 
         case "INVALID_EMAIL":
@@ -216,6 +282,7 @@ export default function RegisterForm() {
             ...previous,
             email: error.message,
           }));
+
           return;
 
         case "INVALID_PASSWORD":
@@ -223,22 +290,28 @@ export default function RegisterForm() {
             ...previous,
             password: error.message,
           }));
+
           return;
 
         case "INVALID_FULL_NAME":
           setFormError(error.message);
+
           return;
       }
 
       // Standard FastAPI validation errors.
+
       const firstIssue = error.details?.[0];
-      const field = firstIssue?.loc?.[firstIssue.loc.length - 1];
+
+      const field =
+        firstIssue?.loc?.[firstIssue.loc.length - 1];
 
       if (field === "email") {
         setErrors((previous) => ({
           ...previous,
           email: error.message,
         }));
+
         return;
       }
 
@@ -247,10 +320,12 @@ export default function RegisterForm() {
           ...previous,
           password: error.message,
         }));
+
         return;
       }
 
       setFormError(error.message);
+
       return;
     }
 
@@ -261,12 +336,22 @@ export default function RegisterForm() {
     );
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  // =======================================================
+  // HANDLE REGISTRATION SUBMISSION
+  // =======================================================
+
+  async function handleSubmit(
+    event: FormEvent<HTMLFormElement>,
+  ) {
     event.preventDefault();
+
+    // Prevent duplicate submissions.
 
     if (submissionLock.current) {
       return;
     }
+
+    // Validate form.
 
     const validationErrors = validate();
 
@@ -284,47 +369,51 @@ export default function RegisterForm() {
     setIsSubmitting(true);
     setIsRedirectingToVerification(false);
 
-    let verificationPath: string | null = null;
+    let verificationParams: URLSearchParams | null = null;
 
     try {
       const fullName =
         `${values.firstName.trim()} ${values.lastName.trim()}`.trim();
 
-      const result: RegisterUserResponse = await registerUser({
-        full_name: fullName,
-        email: values.email.trim(),
-        password: values.password,
-      });
+      // Call the existing registration API.
+
+      const result: RegisterUserResponse =
+        await registerUser({
+          full_name: fullName,
+          email: values.email.trim(),
+          password: values.password,
+        });
 
       // Successful new registration.
-      const params = new URLSearchParams({
+
+      verificationParams = new URLSearchParams({
         email: result.email,
         sent: result.verification_email_sent ? "1" : "0",
       });
 
-      verificationPath = `/verify-email?${params.toString()}`;
-
     } catch (error) {
       // Existing account with an unverified email.
+
       if (
         error instanceof ApiError &&
         error.code === "EMAIL_VERIFICATION_REQUIRED"
       ) {
-        const params = new URLSearchParams({
+        verificationParams = new URLSearchParams({
           email: values.email.trim(),
           reason: "existing",
         });
 
-        verificationPath = `/verify-email?${params.toString()}`;
-
         setIsRedirectingToVerification(true);
+
       } else {
         // Verified duplicate account and other errors.
+
         handleApiError(error);
       }
 
     } finally {
       // Keep loader visible for at least 1.5 seconds.
+
       const elapsed = Date.now() - startTime;
       const remaining = Math.max(0, 1500 - elapsed);
 
@@ -337,26 +426,43 @@ export default function RegisterForm() {
       setIsSubmitting(false);
       submissionLock.current = false;
 
-      // Navigate only when a verification redirect is required.
-      if (verificationPath) {
-        router.push(verificationPath);
+      // ===================================================
+      // PRESERVE INVITATION NAVIGATION — DOC-31
+      // ===================================================
+
+      if (verificationParams) {
+        if (fromInvitation) {
+          verificationParams.set("from", "invitation");
+        }
+
+        router.push(
+          `/verify-email?${verificationParams.toString()}`,
+        );
       }
     }
   }
+
+  // =======================================================
+  // MAIN RENDER
+  // =======================================================
 
   return (
     <div className="mx-auto w-full max-w-none lg:max-w-[440px]">
 
       {/* Mobile logo */}
+
       <div className="mb-7 flex justify-center lg:hidden">
         <DocketLogo variant="dark" size="lg" />
       </div>
 
       {/* Heading */}
+
       <header className="mb-7 text-center lg:text-left">
         <h1 className="font-serif text-[30px] font-bold leading-tight tracking-[-0.035em] text-[#263e31] sm:text-[34px]">
           Create your{" "}
-          <span className="text-[#c49a55]">account</span>
+          <span className="text-[#c49a55]">
+            account
+          </span>
         </h1>
 
         <p className="mt-2 font-sans text-[16px] text-[#827d73]">
@@ -370,7 +476,26 @@ export default function RegisterForm() {
         <div className="mx-auto mt-4 h-[2px] w-12 rounded-full bg-[#c49a55] lg:mx-0" />
       </header>
 
+      {/* Invitation message — DOC-31 */}
+
+      {fromInvitation && (
+        <p
+          className="
+            mb-5 rounded-xl
+            border border-[#E6DDD1]
+            bg-[#F7F0E6]
+            px-4 py-3
+            text-sm font-medium
+            text-[#304633]
+          "
+        >
+          Use the email address that received your
+          organization invitation.
+        </p>
+      )}
+
       {/* Registration form */}
+
       <form
         onSubmit={handleSubmit}
         noValidate
@@ -378,6 +503,7 @@ export default function RegisterForm() {
       >
 
         {/* General error */}
+
         {formError && (
           <div
             role="alert"
@@ -388,6 +514,7 @@ export default function RegisterForm() {
         )}
 
         {/* First and last name */}
+
         <div className="grid grid-cols-1 gap-[19px] sm:grid-cols-2">
           <TextField
             id="firstName"
@@ -395,7 +522,9 @@ export default function RegisterForm() {
             placeholder="Enter your first name"
             type="text"
             value={values.firstName}
-            onChange={(value) => updateField("firstName", value)}
+            onChange={(value) =>
+              updateField("firstName", value)
+            }
             autoComplete="given-name"
             error={errors.firstName}
           />
@@ -406,35 +535,44 @@ export default function RegisterForm() {
             placeholder="Enter your last name"
             type="text"
             value={values.lastName}
-            onChange={(value) => updateField("lastName", value)}
+            onChange={(value) =>
+              updateField("lastName", value)
+            }
             autoComplete="family-name"
             error={errors.lastName}
           />
         </div>
 
         {/* Email */}
+
         <TextField
           id="email"
           label="Email"
           placeholder="Enter your email"
           type="email"
           value={values.email}
-          onChange={(value) => updateField("email", value)}
+          onChange={(value) =>
+            updateField("email", value)
+          }
           autoComplete="email"
           error={errors.email}
         />
 
         {/* Password */}
+
         <PasswordInput
           id="password"
           label="Password"
           placeholder="Create a password"
           value={values.password}
-          onChange={(value) => updateField("password", value)}
+          onChange={(value) =>
+            updateField("password", value)
+          }
           error={errors.password}
         />
 
         {/* Confirm password */}
+
         <PasswordInput
           id="confirmPassword"
           label="Confirm Password"
@@ -447,6 +585,7 @@ export default function RegisterForm() {
         />
 
         {/* Submit */}
+
         <button
           type="submit"
           disabled={isSubmitting}
@@ -466,6 +605,7 @@ export default function RegisterForm() {
         </button>
 
         {/* Loading animation */}
+
         {isSubmitting && (
           <div
             role="status"
@@ -498,11 +638,17 @@ export default function RegisterForm() {
         )}
       </form>
 
-      {/* Sign in */}
+      {/* Sign in — preserve invitation navigation */}
+
       <p className="mt-7 text-center font-sans text-[14px] text-[#827d73]">
         Already have an account?{" "}
+
         <Link
-          href="/login"
+          href={
+            fromInvitation
+              ? "/login?from=invitation"
+              : "/login"
+          }
           className="font-semibold text-[#304633] hover:text-[#c49a55]"
         >
           Sign in

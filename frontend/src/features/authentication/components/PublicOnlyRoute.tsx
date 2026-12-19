@@ -1,6 +1,10 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import {
+  Suspense,
+  useEffect,
+  type ReactNode,
+} from "react";
 import { useRouter } from "next/navigation";
 
 import { useAuth } from "../providers/AuthProvider";
@@ -16,12 +20,24 @@ export default function PublicOnlyRoute({
 
   const { status } = useAuth();
 
-  // Redirect authenticated users to the dashboard.
-  useEffect(() => {
-    if (status === "authenticated") {
-      router.replace("/dashboard");
-    }
-  }, [status, router]);
+  // Redirect authenticated users .
+  
+useEffect(() => {
+  if (status !== "authenticated") return;
+
+  const searchParams = new URLSearchParams(
+    window.location.search,
+  );
+
+  const fromInvitation =
+    searchParams.get("from") === "invitation";
+
+  router.replace(
+    fromInvitation
+      ? "/accept-invitation"
+      : "/dashboard",
+  );
+}, [status, router]);
 
   // Wait until the authentication check finishes.
   if (status === "loading" || status === "authenticated") {
@@ -36,7 +52,7 @@ export default function PublicOnlyRoute({
 
           <p className="font-sans text-[14px] font-medium text-[#827d73]">
             {status === "authenticated"
-              ? "Redirecting to your dashboard..."
+              ? "Redirecting..."
               : "Checking your session..."}
           </p>
         </div>
@@ -47,5 +63,15 @@ export default function PublicOnlyRoute({
   // Unauthenticated users can access public pages.
   // If session restoration has a network error, allow
   // the login/register page to remain accessible.
-  return <>{children}</>;
+  return (
+  <Suspense
+    fallback={
+      <p role="status">
+        Loading...
+      </p>
+    }
+  >
+    {children}
+  </Suspense>
+);
 }
