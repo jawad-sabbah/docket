@@ -245,6 +245,7 @@ const canViewInvitations =
           <PendingInvitations
             key={`${organization.id}:${invitationRevision}`}
             organizationId={organization.id}
+            canManage={organization.role === "owner"}
           />
         )}
 
