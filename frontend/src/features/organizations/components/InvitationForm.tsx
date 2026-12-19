@@ -1,5 +1,6 @@
 "use client";
 
+import * as Select from "@radix-ui/react-select";
 import {
   useRef,
   useState,
@@ -400,58 +401,139 @@ export default function InvitationForm({
         </div>
 
         {/* Organization role */}
-
-        <div>
+        <div className="min-w-0">
           <label
             htmlFor="invite-role"
-            className="
-              text-sm font-semibold
-              text-[#263E31]
-            "
+            className="text-sm font-semibold text-[#263e31]"
           >
             Organization role
           </label>
 
-          <select
-            id="invite-role"
-            required
-            disabled={busy}
+          <Select.Root
             value={role}
-            className={fieldClass}
-            aria-invalid={Boolean(roleError)}
-            aria-describedby={
-              roleError
-                ? "invite-role-error"
-                : undefined
-            }
-            onChange={(event) => {
-              const selectedRole = roles.find(
-                (item) => item === event.target.value,
+            disabled={busy}
+            required
+            onValueChange={(value) => {
+              setRole(
+                roles.find((item) => item === value) ?? "",
               );
 
-              setRole(selectedRole ?? "");
-
               setRoleError("");
-
               clearFeedback();
             }}
           >
-            <option value="">
-              Select a role
-            </option>
+            {/* Dropdown trigger */}
+            <Select.Trigger
+              id="invite-role"
+              aria-invalid={!!roleError}
+              aria-describedby={
+                roleError ? "invite-role-error" : undefined
+              }
+              className={`
+                ${fieldClass}
+                group
+                flex
+                items-center
+                justify-between
+                gap-2
+                text-left
+                text-[#173e30]
+                data-[placeholder]:text-[#746e65]
+                data-[state=open]:border-[#304633]
+                data-[state=open]:ring-4
+                data-[state=open]:ring-[#304633]/10
+                disabled:opacity-60
+              `}
+            >
+              <Select.Value placeholder="Select a role" />
 
-            {roles.map((item) => (
-              <option
-                key={item}
-                value={item}
+              {/* Animated arrow */}
+              <Select.Icon asChild>
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="
+                    shrink-0
+                    transition-transform
+                    duration-200
+                    group-data-[state=open]:rotate-180
+                  "
+                >
+                  <path d="m6 9 6 6 6-6" />
+                </svg>
+              </Select.Icon>
+            </Select.Trigger>
+
+            {/* Dropdown menu */}
+            <Select.Portal>
+              <Select.Content
+                position="popper"
+                sideOffset={6}
+                collisionPadding={12}
+                className="
+                  z-50
+                  max-h-[var(--radix-select-content-available-height)]
+                  w-[var(--radix-select-trigger-width)]
+                  overflow-hidden
+                  rounded-2xl
+                  border
+                  border-[#e6ddd1]
+                  bg-white
+                  shadow-[0_12px_32px_rgba(23,62,48,0.14)]
+                "
               >
-                {INVITATION_ROLE_LABELS[item]}
-              </option>
-            ))}
-          </select>
+                <Select.Viewport className="p-1.5">
+                  {roles.map((item) => (
+                    <Select.Item
+                      key={item}
+                      value={item}
+                      className="
+                        flex
+                        min-h-11
+                        cursor-pointer
+                        select-none
+                        items-center
+                        justify-between
+                        gap-2
+                        rounded-xl
+                        px-3
+                        py-2
+                        text-[15px]
+                        text-[#263e31]
+                        outline-none
+                        data-[highlighted]:bg-[#faf3e7]
+                        data-[highlighted]:ring-1
+                        data-[highlighted]:ring-inset
+                        data-[highlighted]:ring-[#c49a55]
+                        data-[state=checked]:bg-[#e8f3ec]
+                        data-[state=checked]:font-semibold
+                      "
+                    >
+                      {/* Role name */}
+                      <Select.ItemText>
+                        {INVITATION_ROLE_LABELS[item]}
+                      </Select.ItemText>
 
-          {/* Role validation error */}
+                      {/* Selected role indicator */}
+                      <Select.ItemIndicator
+                        className="text-[#075037]"
+                      >
+                        ✓
+                      </Select.ItemIndicator>
+                    </Select.Item>
+                  ))}
+                </Select.Viewport>
+              </Select.Content>
+            </Select.Portal>
+          </Select.Root>
 
+          {/* Validation error */}
           {roleError && (
             <p
               id="invite-role-error"
