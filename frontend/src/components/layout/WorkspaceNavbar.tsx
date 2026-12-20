@@ -69,19 +69,22 @@ export default function WorkspaceNavbar({
   return (
     <header
       className="
-        sticky top-0 z-50
+        relative z-50
         w-full border-b border-[#eee4d8]
         bg-white
+        lg:sticky lg:top-0
       "
     >
       <div
         className="
-          relative mx-auto flex
-          min-h-[72px] w-full max-w-[1600px]
-          flex-wrap items-center
-          justify-between gap-x-4
-          px-4 sm:px-6 lg:px-8
-        "
+        relative mx-auto flex
+        min-h-[72px] w-full max-w-[1600px]
+        flex-wrap items-center
+        justify-between gap-x-4
+        px-4 py-3
+        sm:px-6
+        lg:px-8
+      "
       >
 
         {/* ================================================
@@ -111,11 +114,14 @@ export default function WorkspaceNavbar({
           aria-label="Workspace navigation"
           className="
             order-3 flex w-full
-            items-center justify-center gap-8
+            items-center justify-center
+            gap-10 border-t border-[#f0ede6]
+            md:gap-12
             lg:order-none lg:absolute
             lg:left-1/2 lg:top-1/2
             lg:w-auto lg:-translate-x-1/2
             lg:-translate-y-1/2
+            lg:border-0
           "
         >
 
