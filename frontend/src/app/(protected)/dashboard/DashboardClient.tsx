@@ -3,9 +3,6 @@
 import { useCallback, useEffect } from "react";
 import Link from "next/link";
 
-import DocketLogo from "@/features/authentication/components/DocketLogo";
-import LogoutButton from "@/features/authentication/components/LogoutButton";
-
 import { useAuth } from "@/features/authentication/providers/AuthProvider";
 
 import {
@@ -30,6 +27,9 @@ import {
   MEMBERSHIP_ROLE_LABELS,
   type MembershipRole,
 } from "@/features/organizations/types/membership.types";
+
+
+import WorkspaceNavbar from "@/components/layout/WorkspaceNavbar";
 
 // =========================================================
 // SHARED DASHBOARD CARD
@@ -287,16 +287,6 @@ export default function DashboardClient() {
     user?.full_name?.trim().split(/\s+/)[0]
     || "there";
 
-  const initials =
-    user?.full_name
-      ?.trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((part) => part.charAt(0))
-      .join("")
-      .toUpperCase()
-    || user?.email?.charAt(0).toUpperCase()
-    || "U";
 
   const config = organization
     ? getDashboardConfig(organization.role)
@@ -309,103 +299,17 @@ export default function DashboardClient() {
   return (
     <div className="min-h-screen bg-[#fcf7f0]">
 
-      {/* =================================================
-    MAIN NAVIGATION
-================================================= */}
-
-<header className="sticky top-0 z-50 border-b border-[#eee4d8] bg-white">
-  <div
-    className="
-      mx-auto grid w-full max-w-[1600px]
-      grid-cols-[1fr_auto_1fr]
-      items-center gap-4
-      px-4 py-3
-      sm:px-6 lg:px-8
-    "
-  >
-    {/* LEFT: LOGO */}
-
-    <Link
-      href="/dashboard"
-      className="justify-self-start"
-      aria-label="Docket home"
-    >
-      <DocketLogo variant="dark" size="sm" />
-    </Link>
-
-    {/* CENTER: NAVIGATION */}
-
-    <nav
-      aria-label="Main navigation"
-      className="hidden items-center gap-8 md:flex"
-    >
-      <Link
-        href="/dashboard"
-        aria-current="page"
-        className="
-          border-b-2 border-[#075037]
-          py-3 text-sm font-semibold
-          text-[#173e30]
-        "
-      >
-        Overview
-      </Link>
-
-      {canManageWorkspace && (
-        <Link
-          href="/dashboard/members"
-          className="
-            border-b-2 border-transparent
-            py-3 text-sm font-medium
-            text-[#827d73]
-            transition-colors
-            hover:border-[#075037]
-            hover:text-[#075037]
-          "
-        >
-          Members
-        </Link>
-      )}
-    </nav>
-
-    {/* RIGHT: ORGANIZATION, PROFILE AND LOGOUT */}
-
-    <div
-      className="
-        flex min-w-0 items-center
-        justify-self-end gap-3
-      "
-    >
-      <span
-        className="
-          hidden max-w-40 truncate
-          text-sm font-medium text-[#173e30]
-          lg:block
-        "
-      >
-        {organization?.name ?? "Workspace"}
-      </span>
-
-      {/* PROFILE */}
-
-      <div
-        title={user?.full_name || "Profile"}
-        className="
-          flex h-10 w-10 shrink-0
-          items-center justify-center
-          rounded-full bg-[#173e30]
-          text-sm font-semibold text-white
-        "
-      >
-        {initials}
-      </div>
-
-      {/* SIGN OUT */}
-
-      <LogoutButton />
-    </div>
-  </div>
-</header>
+     <WorkspaceNavbar
+          activePage="overview"
+          organizationName={organization?.name ?? "Workspace"}
+          userName={user?.full_name ?? user?.email ?? "User"}
+          userEmail={user?.email}
+          canViewMembers={
+            organization
+              ? canViewOrganizationMembers(organization.role)
+              : false
+          }
+        />
 
       <main
           className="

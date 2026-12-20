@@ -1,3 +1,4 @@
+
 "use client";
 
 import {
@@ -13,7 +14,6 @@ import MembershipStatusBadge from "./MembershipStatusBadge";
 
 interface MembersListProps {
   members: OrganizationMemberResponse[];
-
   currentUserId: string;
 
   page: number;
@@ -85,6 +85,38 @@ function getMemberInitials(
 }
 
 // =========================================================
+// MEMBER ROLE BADGE
+// =========================================================
+
+function MemberRoleBadge({
+  role,
+}: {
+  role: OrganizationMemberResponse["role"];
+}) {
+  const roleStyles = {
+    owner: "bg-[#f5eee3] text-[#84652f] border-[#e8d9b9]",
+    administrator: "bg-[#e8eee4] text-[#075037] border-[#d4dfd1]",
+    editor: "bg-[#edf1f7] text-[#425d80] border-[#dbe3ef]",
+    contributor: "bg-[#f4eee9] text-[#87634b] border-[#e9ddd2]",
+    viewer: "bg-[#f3f3f0] text-[#77776c] border-[#e4e4dc]",
+  };
+
+  return (
+    <span
+      className={`
+        inline-flex items-center
+        whitespace-nowrap rounded-full
+        border px-3 py-1.5
+        text-xs font-semibold
+        ${roleStyles[role]}
+      `}
+    >
+      {MEMBERSHIP_ROLE_LABELS[role] ?? "Unknown role"}
+    </span>
+  );
+}
+
+// =========================================================
 // MEMBERS LIST
 // =========================================================
 
@@ -105,6 +137,7 @@ export default function MembersList({
   onPreviousPage,
   onRetry,
 }: MembersListProps) {
+
   // =======================================================
   // PAGINATION RANGE
   // =======================================================
@@ -129,28 +162,97 @@ export default function MembersList({
       aria-busy={isLoading}
       className="
         overflow-hidden rounded-2xl
-        border border-[#eee4d8]
+        border border-[#e8e1d6]
         bg-white shadow-sm
+        transition-shadow duration-200
       "
     >
+
       {/* ================================================
           MEMBERS HEADER
       ================================================ */}
 
-      <header className="border-b border-[#eee4d8] p-6">
-        <h2
-          id="organization-members-heading"
+      <header
+        className="
+          flex flex-wrap items-center
+          justify-between gap-4
+          border-b border-[#eee8de]
+          px-5 py-5 sm:px-7 sm:py-6
+        "
+      >
+
+        <div className="flex min-w-0 items-center gap-3">
+
+          <div
+            className="
+              flex h-12 w-12 shrink-0
+              items-center justify-center
+              rounded-xl bg-[#e8eee4]
+              text-[#075037]
+            "
+          >
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M19 8v6" />
+              <path d="M22 11h-6" />
+            </svg>
+          </div>
+
+          <div className="min-w-0">
+
+            <h2
+              id="organization-members-heading"
+              className="
+                font-serif text-xl
+                font-bold tracking-tight
+                text-[#173e30]
+                sm:text-2xl
+              "
+            >
+              Your team
+            </h2>
+
+            <p className="
+              mt-1 text-sm
+              leading-relaxed text-[#827d73]
+            ">
+              Manage the people who belong to your workspace.
+            </p>
+
+          </div>
+        </div>
+
+        {/* MEMBER COUNT */}
+
+        <span
           className="
-            font-serif text-2xl
-            font-bold text-[#173e30]
+            inline-flex shrink-0
+            items-center gap-2
+            rounded-full bg-[#e8eee4]
+            px-3 py-2
+            text-xs font-semibold
+            text-[#075037]
           "
         >
-          Organization members
-        </h2>
+          <span className="
+            h-2 w-2 rounded-full bg-[#075037]
+          " />
 
-        <p className="mt-2 text-sm text-[#827d73]">
-          View the employees and roles in your workspace.
-        </p>
+          {totalItems}{" "}
+          {totalItems === 1 ? "member" : "members"}
+        </span>
+
       </header>
 
       {/* ================================================
@@ -158,26 +260,39 @@ export default function MembersList({
       ================================================ */}
 
       {isLoading ? (
+
         <div
           role="status"
           className="
-            flex min-h-48 flex-col
-            items-center justify-center gap-3 p-6
+            flex min-h-56 flex-col
+            items-center justify-center
+            gap-4 p-6
           "
         >
           <span
             aria-hidden="true"
             className="
-              h-8 w-8 animate-spin rounded-full
-              border-[3px] border-[#eee4d8]
+              h-9 w-9 animate-spin
+              rounded-full border-[3px]
+              border-[#e8eee4]
               border-t-[#075037]
               motion-reduce:animate-none
             "
           />
 
-          <p className="text-sm text-[#827d73]">
-            Loading organization members...
-          </p>
+          <div className="text-center">
+            <p className="
+              text-sm font-semibold text-[#173e30]
+            ">
+              Loading your team
+            </p>
+
+            <p className="
+              mt-1 text-xs text-[#827d73]
+            ">
+              Retrieving organization members...
+            </p>
+          </div>
         </div>
 
       ) : error ? (
@@ -186,16 +301,46 @@ export default function MembersList({
            ERROR STATE
         ============================================== */
 
-        <div className="p-6">
+        <div className="p-6 sm:p-8">
+
           <div
             role="alert"
             className="
+              flex items-start gap-3
               rounded-xl border border-red-200
               bg-red-50 p-4
-              text-sm text-red-700
             "
           >
-            {error}
+            <svg
+              className="mt-0.5 shrink-0 text-red-700"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 8v4" />
+              <path d="M12 16h.01" />
+            </svg>
+
+            <div className="min-w-0">
+              <p className="
+                text-sm font-semibold text-red-800
+              ">
+                Unable to load organization members
+              </p>
+
+              <p className="
+                mt-1 text-sm leading-relaxed text-red-700
+              ">
+                {error}
+              </p>
+            </div>
           </div>
 
           <button
@@ -203,14 +348,20 @@ export default function MembersList({
             disabled={isMutating}
             onClick={onRetry}
             className="
-              mt-4 rounded-lg bg-[#075037]
-              px-4 py-2 text-sm font-medium
-              text-white hover:bg-[#173e30]
+              mt-4 inline-flex items-center
+              justify-center gap-2
+              rounded-xl bg-[#075037]
+              px-5 py-2.5
+              text-sm font-semibold text-white
+              transition-colors
+              hover:bg-[#173e30]
+              disabled:cursor-not-allowed
               disabled:opacity-50
             "
           >
             Try again
           </button>
+
         </div>
 
       ) : members.length === 0 ? (
@@ -219,14 +370,50 @@ export default function MembersList({
            EMPTY STATE
         ============================================== */
 
-        <div className="px-6 py-12 text-center">
-          <h3 className="font-semibold text-[#173e30]">
-            No organization members
+        <div className="
+          flex min-h-64 flex-col
+          items-center justify-center
+          px-6 py-12 text-center
+        ">
+
+          <div className="
+            flex h-16 w-16 items-center
+            justify-center rounded-2xl
+            bg-[#e8eee4] text-[#075037]
+          ">
+            <svg
+              width="30"
+              height="30"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+              <circle cx="9" cy="7" r="4" />
+              <path d="M19 8v6" />
+              <path d="M22 11h-6" />
+            </svg>
+          </div>
+
+          <h3 className="
+            mt-5 font-serif text-xl
+            font-bold text-[#173e30]
+          ">
+            Your team starts here
           </h3>
 
-          <p className="mt-2 text-sm text-[#827d73]">
-            Organization members will appear here.
+          <p className="
+            mt-2 max-w-sm text-sm
+            leading-relaxed text-[#827d73]
+          ">
+            There are currently no organization members
+            to display.
           </p>
+
         </div>
 
       ) : (
@@ -241,28 +428,30 @@ export default function MembersList({
             aria-hidden="true"
             className="
               hidden items-center gap-4
-              border-b border-[#eee4d8]
-              bg-[#fcf7f0] px-6 py-3
-              text-xs font-semibold
-              uppercase tracking-wide
+              border-b border-[#eee8de]
+              bg-[#faf8f3] px-6 py-3.5
+              text-[11px] font-semibold
+              uppercase tracking-[0.12em]
               text-[#827d73]
               lg:grid
               lg:grid-cols-[minmax(0,2fr)_minmax(0,1.4fr)_minmax(0,0.8fr)_minmax(0,1fr)_auto]
             "
           >
             <span>Member</span>
-            <span>Role</span>
+            <span>Organization role</span>
             <span>Status</span>
             <span>Joined</span>
-            <span>Actions</span>
+            <span className="text-right">Actions</span>
           </div>
 
           {/* ============================================
-              MEMBERS LIST
+              MEMBERS
           ============================================ */}
 
-          <ul className="divide-y divide-[#eee4d8]">
+          <ul className="divide-y divide-[#eee8de]">
+
             {members.map((member) => {
+
               const isCurrentUser =
                 member.user_id === currentUserId;
 
@@ -270,149 +459,209 @@ export default function MembersList({
                 <li
                   key={member.membership_id}
                   className="
-                    grid gap-4 p-6
-                    sm:grid-cols-2
+                    grid gap-4 p-5
+                    transition-colors duration-200
+                    hover:bg-[#faf9f5]
+                    sm:grid-cols-2 sm:p-6
                     lg:grid-cols-[minmax(0,2fr)_minmax(0,1.4fr)_minmax(0,0.8fr)_minmax(0,1fr)_auto]
                     lg:items-center
-                    transition-colors hover:bg-[#fcf7f0]
                   "
                 >
-                  {/* ================================
+
+                  {/* ==================================
                       MEMBER IDENTITY
-                  ================================ */}
+                  ================================== */}
 
                   <div
                     className="
-                      flex min-w-0 items-center gap-3
+                      flex min-w-0 items-center gap-4
                       sm:col-span-2 lg:col-span-1
                     "
                   >
+
+                    {/* AVATAR */}
+
                     <div
                       aria-hidden="true"
                       className="
-                        flex h-11 w-11 shrink-0
+                        flex h-12 w-12 shrink-0
                         items-center justify-center
-                        rounded-full bg-[#e8f3ec]
-                        text-sm font-semibold
+                        rounded-2xl bg-[#e8eee4]
+                        text-sm font-bold
                         text-[#075037]
+                        ring-2 ring-white
+                        shadow-sm
                       "
                     >
                       {getMemberInitials(member)}
                     </div>
 
+                    {/* MEMBER NAME AND EMAIL */}
+
                     <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p
-                          className="
-                            break-words text-sm
-                            font-semibold text-[#173e30]
-                          "
-                        >
+
+                      <div className="
+                        flex flex-wrap
+                        items-center gap-2
+                      ">
+                        <p className="
+                          break-words text-sm
+                          font-semibold text-[#173e30]
+                        ">
                           {getMemberName(member)}
                         </p>
 
                         {isCurrentUser && (
-                          <span
-                            className="
-                              rounded-full
-                              bg-[#f5eee3]
-                              px-2 py-0.5
-                              text-[11px] font-medium
-                              text-[#827d73]
-                            "
-                          >
+                          <span className="
+                            rounded-full
+                            bg-[#f5eee3]
+                            px-2.5 py-1
+                            text-[10px] font-semibold
+                            text-[#72552c]
+                          ">
                             You
                           </span>
                         )}
+
                       </div>
 
-                      <p
-                        className="
-                          mt-1 break-all
-                          text-xs text-[#827d73]
-                        "
-                      >
+                      <p className="
+                        mt-1 break-all
+                        text-xs text-[#827d73]
+                      ">
                         {member.email}
                       </p>
+
                     </div>
                   </div>
 
-                  {/* ================================
-                      MEMBER ROLE
-                  ================================ */}
+                  {/* ==================================
+                      ORGANIZATION ROLE
+                  ================================== */}
 
-                  <div>
-                    <p className="mb-1 text-xs text-[#827d73] lg:sr-only">
-                      Role
+                  <div className="min-w-0">
+
+                    <p className="
+                      mb-2 text-[11px]
+                      font-medium text-[#a19b91]
+                      lg:sr-only
+                    ">
+                      Organization role
                     </p>
 
-                    <p className="text-sm text-[#173e30]">
-                      {MEMBERSHIP_ROLE_LABELS[member.role]
-                        ?? "Unknown role"}
-                    </p>
+                    <MemberRoleBadge
+                      role={member.role}
+                    />
+
                   </div>
 
-                  {/* ================================
+                  {/* ==================================
                       MEMBERSHIP STATUS
-                  ================================ */}
+                  ================================== */}
 
                   <div>
-                    <p className="mb-1 text-xs text-[#827d73] lg:sr-only">
-                      Status
+
+                    <p className="
+                      mb-2 text-[11px]
+                      font-medium text-[#a19b91]
+                      lg:sr-only
+                    ">
+                      Membership status
                     </p>
 
                     <MembershipStatusBadge
                       status={member.status}
                     />
+
                   </div>
 
-                  {/* ================================
-                      MEMBERSHIP JOINED DATE
-                  ================================ */}
+                  {/* ==================================
+                      JOINED DATE
+                  ================================== */}
 
                   <div>
-                    <p className="mb-1 text-xs text-[#827d73] lg:sr-only">
+
+                    <p className="
+                      mb-2 text-[11px]
+                      font-medium text-[#a19b91]
+                      lg:sr-only
+                    ">
                       Joined
                     </p>
 
-                    <p className="text-sm text-[#827d73]">
+                    <p className="
+                      text-sm font-medium
+                      text-[#52644b]
+                    ">
                       {formatJoinedDate(member.joined_at)}
                     </p>
+
                   </div>
 
-                  {/* ================================
-                      MEMBER DETAILS ACTION
-                  ================================ */}
+                  {/* ==================================
+                      MEMBER ACTION
+                  ================================== */}
 
-                  <div>
+                  <div className="
+                    sm:col-span-2
+                    lg:col-span-1
+                  ">
+
                     <button
                       type="button"
                       disabled={isMutating}
-                      aria-label={`View details for ${getMemberName(member)}`}
+                      aria-label={
+                        `View profile for ${getMemberName(member)}`
+                      }
                       onClick={() =>
                         onSelectMember(
                           member.membership_id,
                         )
                       }
                       className="
-                        w-full rounded-lg
-                        border border-[#ded8ce]
-                        px-4 py-2
-                        text-sm font-medium
+                        inline-flex w-full
+                        items-center justify-center
+                        gap-2 rounded-xl
+                        border border-[#d9e2d5]
+                        bg-white px-4 py-2.5
+                        text-sm font-semibold
                         text-[#075037]
-                        transition-colors
-                        hover:bg-[#e8f3ec]
+                        transition-all duration-200
+                        hover:border-[#075037]
+                        hover:bg-[#e8eee4]
+                        focus-visible:outline-2
+                        focus-visible:outline-offset-2
+                        focus-visible:outline-[#075037]
                         disabled:cursor-not-allowed
                         disabled:opacity-50
                         sm:w-auto
                       "
                     >
-                      View details
+                      View profile
+
+                      <svg
+                        width="15"
+                        height="15"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M7 17 17 7" />
+                        <path d="M7 7h10v10" />
+                      </svg>
+
                     </button>
+
                   </div>
+
                 </li>
               );
             })}
+
           </ul>
 
           {/* ============================================
@@ -422,34 +671,59 @@ export default function MembersList({
           <footer
             className="
               flex flex-col gap-4
-              border-t border-[#eee4d8]
-              px-6 py-4
+              border-t border-[#eee8de]
+              bg-[#fffefd]
+              px-5 py-4
               sm:flex-row sm:items-center
               sm:justify-between
+              sm:px-7
             "
           >
+
+            {/* RESULTS INFORMATION */}
+
             <p
               aria-live="polite"
-              className="text-sm text-[#827d73]"
+              className="
+                text-xs font-medium
+                text-[#827d73]
+              "
             >
-              Showing {firstItem}–{lastItem} of{" "}
-              {totalItems} members
+              Showing{" "}
+              <span className="text-[#173e30]">
+                {firstItem}–{lastItem}
+              </span>{" "}
+              of{" "}
+              <span className="text-[#173e30]">
+                {totalItems}
+              </span>{" "}
+              {totalItems === 1 ? "member" : "members"}
             </p>
+
+            {/* PAGINATION CONTROLS */}
 
             <nav
               aria-label="Organization members pagination"
               className="
-                flex flex-wrap items-center gap-3
+                flex flex-wrap
+                items-center gap-2
               "
             >
+
               <button
                 type="button"
-                disabled={!hasPreviousPage || isMutating}
+                disabled={
+                  !hasPreviousPage || isMutating
+                }
                 onClick={onPreviousPage}
                 className="
-                  rounded-lg border border-[#eee4d8]
-                  px-3 py-2 text-sm text-[#173e30]
-                  hover:bg-[#fcf7f0]
+                  rounded-xl border
+                  border-[#e5e0d5]
+                  bg-white px-4 py-2.5
+                  text-xs font-semibold
+                  text-[#52644b]
+                  transition-colors
+                  hover:bg-[#f8f6f1]
                   disabled:cursor-not-allowed
                   disabled:opacity-40
                 "
@@ -457,28 +731,42 @@ export default function MembersList({
                 Previous
               </button>
 
-              <span className="text-xs text-[#827d73]">
+              <span className="
+                min-w-20 text-center
+                text-xs font-medium
+                text-[#827d73]
+              ">
                 Page {page} of {totalPages}
               </span>
 
               <button
                 type="button"
-                disabled={!hasNextPage || isMutating}
+                disabled={
+                  !hasNextPage || isMutating
+                }
                 onClick={onNextPage}
                 className="
-                  rounded-lg border border-[#eee4d8]
-                  px-3 py-2 text-sm text-[#173e30]
-                  hover:bg-[#fcf7f0]
+                  rounded-xl border
+                  border-[#e5e0d5]
+                  bg-white px-4 py-2.5
+                  text-xs font-semibold
+                  text-[#52644b]
+                  transition-colors
+                  hover:bg-[#f8f6f1]
                   disabled:cursor-not-allowed
                   disabled:opacity-40
                 "
               >
                 Next
               </button>
+
             </nav>
+
           </footer>
+
         </>
       )}
+
     </section>
   );
 }

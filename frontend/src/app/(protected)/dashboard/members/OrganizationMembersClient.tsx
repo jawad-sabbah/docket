@@ -23,6 +23,7 @@ import {
 import type {
   MembershipRole,
 } from "@/features/organizations/types/membership.types";
+import WorkspaceNavbar from "@/components/layout/WorkspaceNavbar";
 
 // =========================================================
 // ORGANIZATION MEMBERS PAGE
@@ -152,6 +153,25 @@ export default function OrganizationMembersPage() {
   // =======================================================
 
   return (
+  <>
+    {/* ================================================
+        SHARED WORKSPACE NAVBAR
+    ================================================ */}
+
+    <WorkspaceNavbar
+      activePage="members"
+      organizationName={organization.name ?? "Workspace"}
+      userName={user.full_name ?? user.email}
+      userEmail={user.email}
+      canViewMembers={canViewOrganizationMembers(
+        organization.role,
+      )}
+    />
+
+    {/* ================================================
+        MEMBERS PAGE
+    ================================================ */}
+
     <main
       className="
         min-h-screen bg-[#fcf7f0]
@@ -163,50 +183,52 @@ export default function OrganizationMembersPage() {
     >
       <div className="mx-auto w-full max-w-[1600px]">
 
-        {/* ==============================================
-            PAGE NAVIGATION
-        ============================================== */}
+        {/* PAGE HEADER */}
 
-        <Link
-          href="/dashboard"
-          className="
-            inline-flex items-center gap-2
-            text-sm font-medium text-[#075037]
-            hover:underline
-          "
-        >
-          <span aria-hidden="true">←</span>
-          Back to dashboard
-        </Link>
+                
+        <header className="mb-8 mt-8">
+          <div className="flex flex-wrap items-center gap-3">
+            <span
+              className="
+                inline-flex items-center gap-2
+                rounded-full bg-[#e8eee4]
+                px-3 py-1.5 text-xs
+                font-semibold text-[#075037]
+              "
+            >
+              <span className="h-2 w-2 rounded-full bg-[#075037]" />
+              TEAM & ACCESS
+            </span>
 
-        {/* ==============================================
-            PAGE HEADER
-        ============================================== */}
+            <span className="text-xs text-[#a19b91]">
+              {organization.name ?? "Organization workspace"}
+            </span>
+          </div>
 
-        <header className="mb-8 mt-6">
-          <p className="text-sm font-medium text-[#827d73]">
-            {organization.name ?? "Organization workspace"}
-          </p>
+          <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h1
+                className="
+                  font-serif text-3xl
+                  font-bold tracking-tight
+                  text-[#173e30]
+                  sm:text-4xl
+                "
+              >
+                Members & roles
+              </h1>
 
-          <h1
-            className="
-              mt-2 font-serif text-3xl
-              font-bold text-[#173e30]
-              sm:text-4xl
-            "
-          >
-            Members &amp; roles
-          </h1>
-
-          <p className="mt-3 text-sm text-[#827d73]">
-            View organization memberships and manage
-            employee access to your workspace.
-          </p>
+              <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#827d73]">
+                Your team makes the workspace work.
+                Manage organization members, review their roles,
+                and control access to your Docket workspace.
+              </p>
+            </div>
+          </div>
         </header>
 
-        {/* ==============================================
-            MEMBERS MANAGEMENT
-        ============================================== */}
+
+        {/* MEMBERS MANAGEMENT */}
 
         <MembersManagement
           key={`${organization.id}:${user.id}`}
@@ -218,7 +240,9 @@ export default function OrganizationMembersPage() {
             handleCurrentMembershipRemoved
           }
         />
+
       </div>
     </main>
-  );
+  </>
+);
 }

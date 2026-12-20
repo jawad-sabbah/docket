@@ -1,4 +1,7 @@
+
 "use client";
+
+import type { ReactNode } from "react";
 
 import {
   MEMBERSHIP_ROLE_LABELS,
@@ -61,6 +64,160 @@ function formatJoinedDate(value: string): string {
 }
 
 // =========================================================
+// MEMBER DISPLAY NAME
+// =========================================================
+
+function getMemberName(
+  member: OrganizationMemberResponse,
+): string {
+  return member.full_name?.trim() || member.email;
+}
+
+// =========================================================
+// MEMBER INITIALS
+// =========================================================
+
+function getMemberInitials(
+  member: OrganizationMemberResponse,
+): string {
+  const name = member.full_name?.trim();
+
+  if (!name) {
+    return member.email.slice(0, 2).toUpperCase();
+  }
+
+  return name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0))
+    .join("")
+    .toUpperCase();
+}
+
+// =========================================================
+// INFORMATION CARD
+// =========================================================
+
+function InformationCard({
+  label,
+  description,
+  icon,
+  children,
+}: {
+  label: string;
+  description: string;
+  icon: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className="
+        min-w-0 rounded-xl
+        border border-[#eee8de]
+        bg-[#fcfaf6] p-4
+        transition-colors duration-200
+        hover:border-[#ded8ca]
+      "
+    >
+      <div className="flex items-center gap-2.5">
+
+        <div
+          className="
+            flex h-9 w-9 shrink-0
+            items-center justify-center
+            rounded-lg bg-[#e8eee4]
+            text-[#075037]
+          "
+        >
+          {icon}
+        </div>
+
+        <p className="
+          text-xs font-semibold
+          text-[#827d73]
+        ">
+          {label}
+        </p>
+
+      </div>
+
+      <div className="mt-4 min-h-7">
+        {children}
+      </div>
+
+      <p className="
+        mt-2 text-xs leading-relaxed
+        text-[#a19b91]
+      ">
+        {description}
+      </p>
+
+    </div>
+  );
+}
+
+// =========================================================
+// INFORMATION ICONS
+// =========================================================
+
+function RoleIcon() {
+  return (
+    <svg
+      width="19"
+      height="19"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z" />
+      <path d="m9 12 2 2 4-4" />
+    </svg>
+  );
+}
+
+function CalendarIcon() {
+  return (
+    <svg
+      width="19"
+      height="19"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="3" y="4" width="18" height="17" rx="2" />
+      <path d="M16 2v4M8 2v4M3 10h18" />
+    </svg>
+  );
+}
+
+function StatusIcon() {
+  return (
+    <svg
+      width="19"
+      height="19"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <circle cx="12" cy="12" r="9" />
+      <path d="m8 12 2.5 2.5L16 9" />
+    </svg>
+  );
+}
+
+// =========================================================
 // MEMBER DETAILS
 // =========================================================
 
@@ -76,18 +233,15 @@ export default function MemberDetails({
   onRequestRoleChange,
   onRequestRemove,
 }: MemberDetailsProps) {
+
   // =======================================================
-  // VIEW PERMISSION
+  // PERMISSION VALIDATION
   // =======================================================
 
   const canView =
     currentMember !== null &&
     currentMember.status === "active" &&
     canViewOrganizationMembers(currentMember.role);
-
-  // =======================================================
-  // MEMBER ROLE MODIFICATION PERMISSION
-  // =======================================================
 
   const canChangeRole =
     currentMember !== null &&
@@ -97,10 +251,6 @@ export default function MemberDetails({
       member,
       activeOwnerCount,
     );
-
-  // =======================================================
-  // MEMBER REMOVAL PERMISSION
-  // =======================================================
 
   const canRemove =
     currentMember !== null &&
@@ -121,22 +271,32 @@ export default function MemberDetails({
     currentMember.user_id === member.user_id;
 
   // =======================================================
-  // LAST ACTIVE OWNER PROTECTION
+  // OWNER PROTECTION
   // =======================================================
+
+  const isActiveOwner =
+    member?.role === "owner" &&
+    member.status === "active";
 
   const isLastActiveOwner =
-    member?.role === "owner" &&
-    member.status === "active" &&
+    isActiveOwner &&
     activeOwnerCount === 1;
 
+  const isOwnerCountUnavailable =
+    isActiveOwner &&
+    activeOwnerCount === null;
+
+  const isAdministratorViewingOwner =
+    currentMember?.role === "administrator" &&
+    member?.role === "owner";
+
   // =======================================================
-  // OWNER COUNT UNAVAILABLE
+  // MEMBER NAME
   // =======================================================
 
-  const isOwnerCountUnavailable =
-    member?.role === "owner" &&
-    member.status === "active" &&
-    activeOwnerCount === null;
+  const memberName = member
+    ? getMemberName(member)
+    : "";
 
   // =======================================================
   // MAIN RENDER
@@ -146,47 +306,76 @@ export default function MemberDetails({
     <section
       aria-labelledby="member-details-heading"
       aria-busy={isLoading}
-      className="
-        overflow-hidden rounded-2xl
-        border border-[#eee4d8]
-        bg-white shadow-sm
-      "
+      className="bg-white"
     >
+
       {/* ================================================
-          HEADER
+          POPUP HEADER
       ================================================ */}
 
       <header
         className="
-          flex flex-wrap items-center
-          justify-between gap-4
-          border-b border-[#eee4d8] p-6
+          sticky top-0 z-10
+          flex items-center justify-between
+          gap-4 border-b border-[#eee8de]
+          bg-white px-5 py-5
+          sm:px-7 sm:py-6
         "
       >
-        <h2
-          id="member-details-heading"
-          className="
-            font-serif text-2xl font-bold
-            text-[#173e30]
-          "
-        >
-          Member details
-        </h2>
+
+        <div>
+          <p className="
+            text-[10px] font-semibold
+            uppercase tracking-[0.16em]
+            text-[#a18b60]
+          ">
+            TEAM MEMBER PROFILE
+          </p>
+
+          <h2
+            id="member-details-heading"
+            className="
+              mt-1 font-serif text-xl
+              font-bold text-[#173e30]
+              sm:text-2xl
+            "
+          >
+            Member details
+          </h2>
+        </div>
 
         <button
           type="button"
           onClick={onClose}
           disabled={isMutating}
+          aria-label="Close member details"
           className="
-            rounded-lg border border-[#eee4d8]
-            px-4 py-2 text-sm font-medium
-            text-[#173e30]
-            hover:bg-[#fcf7f0]
+            flex h-10 w-10 shrink-0
+            items-center justify-center
+            rounded-xl border border-[#e5e0d5]
+            bg-white text-[#52644b]
+            transition-colors
+            hover:bg-[#f8f6f1]
+            disabled:cursor-not-allowed
             disabled:opacity-50
           "
         >
-          Close
+          <svg
+            width="19"
+            height="19"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m18 6-12 12" />
+            <path d="m6 6 12 12" />
+          </svg>
         </button>
+
       </header>
 
       {/* ================================================
@@ -198,24 +387,36 @@ export default function MemberDetails({
         <div
           role="status"
           className="
-            flex min-h-40 flex-col
+            flex min-h-64 flex-col
             items-center justify-center
-            gap-3 p-6
+            gap-4 p-8
           "
         >
           <span
             aria-hidden="true"
             className="
-              h-8 w-8 animate-spin rounded-full
-              border-[3px] border-[#eee4d8]
+              h-9 w-9 animate-spin
+              rounded-full border-[3px]
+              border-[#e8eee4]
               border-t-[#075037]
               motion-reduce:animate-none
             "
           />
 
-          <p className="text-sm text-[#827d73]">
-            Loading member details...
-          </p>
+          <div className="text-center">
+            <p className="
+              text-sm font-semibold
+              text-[#173e30]
+            ">
+              Loading member profile
+            </p>
+
+            <p className="
+              mt-1 text-xs text-[#827d73]
+            ">
+              Retrieving membership information...
+            </p>
+          </div>
         </div>
 
       ) : error ? (
@@ -224,31 +425,66 @@ export default function MemberDetails({
            ERROR STATE
         ============================================== */
 
-        <div className="p-6">
+        <div className="p-5 sm:p-7">
+
           <div
             role="alert"
             className="
+              flex items-start gap-3
               rounded-xl border border-red-200
               bg-red-50 p-4
-              text-sm text-red-700
             "
           >
-            {error}
+            <svg
+              className="mt-0.5 shrink-0 text-red-700"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 8v4" />
+              <path d="M12 16h.01" />
+            </svg>
+
+            <div className="min-w-0">
+              <p className="
+                text-sm font-semibold
+                text-red-800
+              ">
+                Unable to load member details
+              </p>
+
+              <p className="
+                mt-1 text-sm leading-relaxed
+                text-red-700
+              ">
+                {error}
+              </p>
+            </div>
           </div>
 
           <button
             type="button"
-            onClick={onRetry}
             disabled={isMutating}
+            onClick={onRetry}
             className="
-              mt-4 rounded-lg bg-[#075037]
-              px-4 py-2 text-sm font-medium
-              text-white hover:bg-[#173e30]
+              mt-4 rounded-xl
+              bg-[#075037] px-5 py-2.5
+              text-sm font-semibold text-white
+              transition-colors
+              hover:bg-[#173e30]
               disabled:opacity-50
             "
           >
             Try again
           </button>
+
         </div>
 
       ) : !canView ? (
@@ -257,17 +493,17 @@ export default function MemberDetails({
            UNAUTHORIZED STATE
         ============================================== */
 
-        <div className="p-6">
-          <p
+        <div className="p-5 sm:p-7">
+          <div
             role="alert"
             className="
-              rounded-xl bg-red-50 p-4
-              text-sm text-red-700
+              rounded-xl border border-red-200
+              bg-red-50 p-4 text-sm text-red-700
             "
           >
-            You do not have permission to view this
-            member&apos;s details.
-          </p>
+            You do not have permission to view
+            organization member details.
+          </div>
         </div>
 
       ) : !member ? (
@@ -276,130 +512,224 @@ export default function MemberDetails({
            MEMBER UNAVAILABLE
         ============================================== */
 
-        <p className="p-6 text-sm text-[#827d73]">
+        <div className="
+          p-8 text-center
+          text-sm text-[#827d73]
+        ">
           Member information is unavailable.
-        </p>
+        </div>
 
       ) : (
 
-        <div className="space-y-6 p-6">
+        <div className="
+          space-y-6 p-5
+          sm:space-y-7 sm:p-7
+        ">
 
           {/* ============================================
-              MEMBER IDENTITY
+              MEMBER PROFILE
           ============================================ */}
 
-          <div>
-            <div className="flex flex-wrap items-center gap-3">
-              <h3
+          <div
+            className="
+              flex flex-col gap-4
+              sm:flex-row sm:items-center
+              sm:justify-between
+            "
+          >
+
+            <div className="
+              flex min-w-0 items-center gap-4
+            ">
+
+              {/* AVATAR */}
+
+              <div
+                aria-hidden="true"
                 className="
-                  break-words font-serif
-                  text-xl font-bold text-[#173e30]
+                  flex h-16 w-16 shrink-0
+                  items-center justify-center
+                  rounded-2xl bg-[#e8eee4]
+                  text-xl font-bold text-[#075037]
+                  ring-4 ring-[#f5f7f1]
                 "
               >
-                {member.full_name?.trim() || member.email}
-              </h3>
+                {getMemberInitials(member)}
+              </div>
 
-              {isCurrentUser && (
-                <span
-                  className="
-                    rounded-full bg-[#f5eee3]
-                    px-3 py-1 text-xs font-medium
-                    text-[#827d73]
-                  "
-                >
-                  You
-                </span>
-              )}
+              {/* IDENTITY */}
+
+              <div className="min-w-0">
+
+                <div className="
+                  flex flex-wrap
+                  items-center gap-2
+                ">
+                  <h3 className="
+                    break-words font-serif
+                    text-xl font-bold
+                    text-[#173e30]
+                    sm:text-2xl
+                  ">
+                    {memberName}
+                  </h3>
+
+                  {isCurrentUser && (
+                    <span className="
+                      rounded-full
+                      bg-[#f5eee3]
+                      px-2.5 py-1
+                      text-[10px] font-semibold
+                      text-[#72552c]
+                    ">
+                      YOU
+                    </span>
+                  )}
+                </div>
+
+                <p className="
+                  mt-1 break-all text-sm
+                  text-[#827d73]
+                ">
+                  {member.email}
+                </p>
+
+                <div className="mt-2">
+                  <MembershipStatusBadge
+                    status={member.status}
+                  />
+                </div>
+
+              </div>
+
             </div>
 
-            <p className="mt-2 break-all text-sm text-[#827d73]">
-              {member.email}
-            </p>
+            <span className="
+              hidden shrink-0
+              rounded-xl bg-[#faf8f3]
+              px-4 py-3
+              text-xs font-medium
+              text-[#827d73]
+              sm:block
+            ">
+              Organization member
+            </span>
+
           </div>
 
           {/* ============================================
               MEMBERSHIP INFORMATION
           ============================================ */}
 
-          <dl
-            className="
-              grid gap-4 rounded-xl
-              border border-[#eee4d8]
-              bg-[#fcf7f0] p-5
-              sm:grid-cols-2
-            "
-          >
-            {/* Current role */}
+          <div>
 
-            <div>
-              <dt className="text-xs font-semibold text-[#827d73]">
-                Current role
-              </dt>
+            <div className="mb-4">
+              <h3 className="
+                text-sm font-semibold
+                text-[#173e30]
+              ">
+                Membership information
+              </h3>
 
-              <dd className="mt-2 text-sm font-medium text-[#173e30]">
-                {MEMBERSHIP_ROLE_LABELS[member.role]
-                  ?? "Unknown role"}
-              </dd>
+              <p className="
+                mt-1 text-xs text-[#827d73]
+              ">
+                Details about this employee&apos;s
+                organization access.
+              </p>
             </div>
 
-            {/* Membership status */}
+            <div className="
+              grid grid-cols-1 gap-3
+              sm:grid-cols-2
+              lg:grid-cols-3
+            ">
 
-            <div>
-              <dt className="text-xs font-semibold text-[#827d73]">
-                Membership status
-              </dt>
+              {/* ROLE */}
 
-              <dd className="mt-2">
+              <InformationCard
+                label="Organization role"
+                description="Assigned workspace permissions"
+                icon={<RoleIcon />}
+              >
+                <p className="
+                  break-words text-sm
+                  font-semibold text-[#173e30]
+                ">
+                  {MEMBERSHIP_ROLE_LABELS[member.role]
+                    ?? "Unknown role"}
+                </p>
+              </InformationCard>
+
+              {/* JOINED DATE */}
+
+              <InformationCard
+                label="Member since"
+                description="Organization membership date"
+                icon={<CalendarIcon />}
+              >
+                <p className="
+                  text-sm font-semibold
+                  text-[#173e30]
+                ">
+                  {formatJoinedDate(member.joined_at)}
+                </p>
+              </InformationCard>
+
+              {/* MEMBERSHIP STATUS */}
+
+              <InformationCard
+                label="Workspace access"
+                description="Current membership status"
+                icon={<StatusIcon />}
+              >
                 <MembershipStatusBadge
                   status={member.status}
                 />
-              </dd>
+              </InformationCard>
+
             </div>
-
-            {/* Joined date */}
-
-            <div>
-              <dt className="text-xs font-semibold text-[#827d73]">
-                Date joined
-              </dt>
-
-              <dd className="mt-2 text-sm text-[#173e30]">
-                {formatJoinedDate(member.joined_at)}
-              </dd>
-            </div>
-
-            {/* Email address */}
-
-            <div>
-              <dt className="text-xs font-semibold text-[#827d73]">
-                Email address
-              </dt>
-
-              <dd className="mt-2 break-all text-sm text-[#173e30]">
-                {member.email}
-              </dd>
-            </div>
-          </dl>
+          </div>
 
           {/* ============================================
-              LAST OWNER PROTECTION
+              LAST ACTIVE OWNER PROTECTION
           ============================================ */}
 
           {isLastActiveOwner && (
             <div
               className="
+                flex items-start gap-3
                 rounded-xl border border-[#e5d6bd]
                 bg-[#f5eee3] p-4
               "
             >
-              <p className="text-sm font-semibold text-[#72552c]">
-                Organization owner protected
-              </p>
+              <div className="
+                flex h-10 w-10 shrink-0
+                items-center justify-center
+                rounded-xl bg-white/70
+                text-[#92703c]
+              ">
+                <RoleIcon />
+              </div>
 
-              <p className="mt-1 text-sm text-[#72552c]">
-                The last active organization owner cannot
-                be demoted or removed.
-              </p>
+              <div>
+                <p className="
+                  text-sm font-semibold
+                  text-[#72552c]
+                ">
+                  Primary ownership protection
+                </p>
+
+                <p className="
+                  mt-1 text-xs leading-relaxed
+                  text-[#806b49]
+                ">
+                  This is the organization&apos;s last active
+                  owner. To preserve workspace ownership,
+                  this membership cannot be demoted
+                  or removed.
+                </p>
+              </div>
             </div>
           )}
 
@@ -408,15 +738,48 @@ export default function MemberDetails({
           ============================================ */}
 
           {isOwnerCountUnavailable && (
-            <p
-              className="
-                rounded-xl bg-[#f5eee3] p-4
-                text-sm text-[#72552c]
-              "
-            >
-              Owner management actions are unavailable
-              until active owner information is verified.
-            </p>
+            <div className="
+              flex items-start gap-3
+              rounded-xl border border-[#e5d6bd]
+              bg-[#f5eee3] p-4
+            ">
+              <StatusIcon />
+
+              <p className="
+                text-sm leading-relaxed
+                text-[#72552c]
+              ">
+                Owner information is currently unavailable.
+                Management actions remain disabled until
+                ownership information is verified.
+              </p>
+            </div>
+          )}
+
+          {/* ============================================
+              ADMINISTRATOR OWNER RESTRICTION
+          ============================================ */}
+
+          {isAdministratorViewingOwner && (
+            <div className="
+              rounded-xl border border-[#e5d6bd]
+              bg-[#f5eee3] p-4
+            ">
+              <p className="
+                text-sm font-semibold
+                text-[#72552c]
+              ">
+                Owner management is restricted
+              </p>
+
+              <p className="
+                mt-1 text-xs leading-relaxed
+                text-[#806b49]
+              ">
+                Only an authorized organization owner
+                can modify or remove another owner.
+              </p>
+            </div>
           )}
 
           {/* ============================================
@@ -424,36 +787,88 @@ export default function MemberDetails({
           ============================================ */}
 
           {member.status !== "active" && (
-            <p
-              className="
-                rounded-xl bg-[#f3efea] p-4
-                text-sm text-[#827d73]
-              "
-            >
-              This membership is not active.
-              Role modification and removal actions
-              are unavailable.
-            </p>
+            <div className="
+              rounded-xl border border-[#e5e0d5]
+              bg-[#f8f6f1] p-4
+            ">
+              <p className="
+                text-sm font-semibold
+                text-[#52644b]
+              ">
+                Membership is inactive
+              </p>
+
+              <p className="
+                mt-1 text-xs leading-relaxed
+                text-[#827d73]
+              ">
+                This employee no longer has active access
+                to the current organization. Management
+                operations are unavailable.
+              </p>
+            </div>
           )}
 
           {/* ============================================
-              PERMITTED MANAGEMENT ACTIONS
+              SELF-MANAGEMENT INFORMATION
+          ============================================ */}
+
+          {isCurrentUser &&
+            (canChangeRole || canRemove) && (
+              <div className="
+                rounded-xl border border-[#d4dfd1]
+                bg-[#e8eee4] p-4
+              ">
+                <p className="
+                  text-sm font-semibold
+                  text-[#075037]
+                ">
+                  Managing your own membership
+                </p>
+
+                <p className="
+                  mt-1 text-xs leading-relaxed
+                  text-[#52644b]
+                ">
+                  Changes to your own role or membership
+                  may affect your access to this workspace.
+                  Your global Docket account will remain intact.
+                </p>
+              </div>
+            )}
+
+          {/* ============================================
+              MEMBERSHIP MANAGEMENT
           ============================================ */}
 
           {(canChangeRole || canRemove) && (
-            <div
-              className="
-                space-y-4 border-t
-                border-[#eee4d8] pt-6
-              "
-            >
-              <h3 className="font-semibold text-[#173e30]">
-                Membership management
-              </h3>
+            <div className="
+              border-t border-[#eee8de]
+              pt-6
+            ">
 
-              <div className="flex flex-col gap-3 sm:flex-row">
+              <div className="mb-5">
+                <h3 className="
+                  text-sm font-semibold
+                  text-[#173e30]
+                ">
+                  Manage membership
+                </h3>
 
-                {/* Change member role */}
+                <p className="
+                  mt-1 text-xs text-[#827d73]
+                ">
+                  Available actions depend on your
+                  organization permissions.
+                </p>
+              </div>
+
+              <div className="
+                flex flex-col gap-3
+                sm:flex-row
+              ">
+
+                {/* CHANGE ROLE */}
 
                 {canChangeRole && (
                   <button
@@ -463,20 +878,39 @@ export default function MemberDetails({
                       onRequestRoleChange(member)
                     }
                     className="
-                      rounded-lg bg-[#075037]
-                      px-5 py-3
-                      text-sm font-semibold text-white
-                      transition-colors
+                      inline-flex flex-1
+                      items-center justify-center
+                      gap-2 rounded-xl
+                      bg-[#075037] px-5 py-3
+                      text-sm font-semibold
+                      text-white shadow-sm
+                      transition-all duration-200
                       hover:bg-[#173e30]
+                      hover:shadow-md
                       disabled:cursor-not-allowed
                       disabled:opacity-50
                     "
                   >
+                    <svg
+                      width="17"
+                      height="17"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M12 20h9" />
+                      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z" />
+                    </svg>
+
                     Change role
                   </button>
                 )}
 
-                {/* Remove member */}
+                {/* REMOVE MEMBER */}
 
                 {canRemove && (
                   <button
@@ -486,22 +920,48 @@ export default function MemberDetails({
                       onRequestRemove(member)
                     }
                     className="
-                      rounded-lg border border-red-200
-                      px-5 py-3 text-sm font-medium
-                      text-red-700
-                      transition-colors hover:bg-red-50
+                      inline-flex flex-1
+                      items-center justify-center
+                      gap-2 rounded-xl
+                      border border-[#e6caca]
+                      bg-white px-5 py-3
+                      text-sm font-semibold
+                      text-[#a43d3d]
+                      transition-all duration-200
+                      hover:border-red-300
+                      hover:bg-red-50
                       disabled:cursor-not-allowed
                       disabled:opacity-50
                     "
                   >
+                    <svg
+                      width="17"
+                      height="17"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M3 6h18" />
+                      <path d="M8 6V4h8v2" />
+                      <path d="m19 6-1 14H6L5 6" />
+                      <path d="M10 11v5M14 11v5" />
+                    </svg>
+
                     Remove member
                   </button>
                 )}
+
               </div>
             </div>
           )}
+
         </div>
       )}
+
     </section>
   );
 }

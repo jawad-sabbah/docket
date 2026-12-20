@@ -10,6 +10,8 @@ import {
   useOrganizationMembers,
 } from "../hooks/useOrganizationMembers";
 
+import MemberDetailsDialog from "./MemberDetailsDialog";
+
 import {
   MEMBERSHIP_ROLE_LABELS,
   type MembershipRole,
@@ -282,60 +284,174 @@ export default function MembersManagement({
     <div className="space-y-6">
 
       {/* ================================================
-          CURRENT USER MEMBERSHIP
-      ================================================ */}
+              YOUR ORGANIZATION MEMBERSHIP
+          ================================================ */}
 
-      {membership.currentMember && (
-        <section
-          className="
-            rounded-2xl border border-[#eee4d8]
-            bg-white p-6 shadow-sm
-          "
-        >
-          <h2 className="font-serif text-xl font-bold text-[#173e30]">
-            Your organization membership
-          </h2>
+          {membership.currentMember && (
+            <section
+              className="
+                relative overflow-hidden
+                rounded-2xl border border-[#e5e0d5]
+                bg-white shadow-sm
+              "
+            >
+              {/* Premium top accent */}
 
-          <dl className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <div>
-              <dt className="text-xs font-semibold text-[#827d73]">
-                Member
-              </dt>
+              <div className="h-1 bg-gradient-to-r from-[#075037] via-[#b99755] to-[#e8eee4]" />
 
-              <dd className="mt-2 break-words text-sm text-[#173e30]">
-                {membership.currentMember.full_name?.trim()
-                  || membership.currentMember.email}
-              </dd>
-            </div>
+              <div className="p-5 sm:p-7">
 
-            <div>
-              <dt className="text-xs font-semibold text-[#827d73]">
-                Your role
-              </dt>
+                {/* Member identity */}
 
-              <dd className="mt-2 text-sm text-[#173e30]">
-                {
-                  MEMBERSHIP_ROLE_LABELS[
-                    membership.currentMember.role
-                  ] ?? "Unknown role"
-                }
-              </dd>
-            </div>
+                <div className="flex flex-wrap items-center justify-between gap-4">
 
-            <div>
-              <dt className="text-xs font-semibold text-[#827d73]">
-                Membership status
-              </dt>
+                  <div className="flex min-w-0 items-center gap-4">
 
-              <dd className="mt-2">
-                <MembershipStatusBadge
-                  status={membership.currentMember.status}
-                />
-              </dd>
-            </div>
-          </dl>
-        </section>
-      )}
+                    <div
+                      className="
+                        flex h-14 w-14 shrink-0
+                        items-center justify-center
+                        rounded-2xl bg-[#e8eee4]
+                        text-lg font-bold text-[#075037]
+                        ring-4 ring-[#f5f7f1]
+                      "
+                    >
+                      {(membership.currentMember.full_name?.trim()
+                        || membership.currentMember.email)
+                        .split(/\s+/)
+                        .slice(0, 2)
+                        .map((part) => part.charAt(0))
+                        .join("")
+                        .toUpperCase()}
+                    </div>
+
+                    <div className="min-w-0">
+
+                      <p className="
+                        text-[11px] font-semibold
+                        uppercase tracking-[0.15em]
+                        text-[#a18b60]
+                      ">
+                        Your membership
+                      </p>
+
+                      <h2 className="
+                        mt-1 break-words
+                        font-serif text-xl font-bold
+                        text-[#173e30]
+                        sm:text-2xl
+                      ">
+                        {membership.currentMember.full_name?.trim()
+                          || "Your account"}
+                      </h2>
+
+                      <p className="
+                        mt-1 break-all text-sm
+                        text-[#827d73]
+                      ">
+                        {membership.currentMember.email}
+                      </p>
+
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+
+                    <span className="
+                      rounded-full bg-[#f5eee3]
+                      px-3 py-1.5 text-xs
+                      font-semibold text-[#72552c]
+                    ">
+                      Your account
+                    </span>
+
+                    <MembershipStatusBadge
+                      status={membership.currentMember.status}
+                    />
+
+                  </div>
+                </div>
+
+                {/* Membership information */}
+
+                <div className="
+                  mt-7 grid gap-3
+                  border-t border-[#eee8de] pt-5
+                  sm:grid-cols-3
+                ">
+
+                  <div className="
+                    rounded-xl bg-[#fcf7f0]
+                    p-4
+                  ">
+                    <p className="text-xs font-medium text-[#827d73]">
+                      Organization role
+                    </p>
+
+                    <p className="
+                      mt-2 text-sm font-semibold
+                      text-[#173e30]
+                    ">
+                      {MEMBERSHIP_ROLE_LABELS[
+                        membership.currentMember.role
+                      ] ?? "Unknown role"}
+                    </p>
+
+                    <p className="mt-1 text-xs text-[#a19b91]">
+                      Your assigned permissions
+                    </p>
+                  </div>
+
+                  <div className="
+                    rounded-xl bg-[#fcf7f0]
+                    p-4
+                  ">
+                    <p className="text-xs font-medium text-[#827d73]">
+                      Member since
+                    </p>
+
+                    <p className="
+                      mt-2 text-sm font-semibold
+                      text-[#173e30]
+                    ">
+                      {new Date(
+                        membership.currentMember.joined_at
+                      ).toLocaleDateString("en-GB", {
+                        day: "numeric",
+                        month: "long",
+                        year: "numeric",
+                        timeZone: "UTC",
+                      })}
+                    </p>
+
+                    <p className="mt-1 text-xs text-[#a19b91]">
+                      Organization membership date
+                    </p>
+                  </div>
+
+                  <div className="
+                    rounded-xl bg-[#fcf7f0]
+                    p-4
+                  ">
+                    <p className="text-xs font-medium text-[#827d73]">
+                      Workspace access
+                    </p>
+
+                    <div className="mt-2">
+                      <MembershipStatusBadge
+                        status={membership.currentMember.status}
+                      />
+                    </div>
+
+                    <p className="mt-2 text-xs text-[#a19b91]">
+                      Current membership status
+                    </p>
+                  </div>
+
+                </div>
+              </div>
+            </section>
+          )}
 
       {/* ================================================
           SUCCESS NOTIFICATION
@@ -393,27 +509,32 @@ export default function MembersManagement({
       />
 
       {/* ================================================
-          SELECTED MEMBER DETAILS
-      ================================================ */}
+    SELECTED MEMBER DETAILS — POPUP
+================================================ */}
 
-      {membership.selectedMembershipId &&
-        !membership.error && (
-          <MemberDetails
-            member={membership.selectedMember}
-            currentMember={membership.currentMember}
-            activeOwnerCount={membership.activeOwnerCount}
-            isLoading={
-              membership.isLoading ||
-              membership.isDetailsLoading
-            }
-            isMutating={membership.isMutating}
-            error={membership.detailsError}
-            onClose={closeMemberDetails}
-            onRetry={handleRefresh}
-            onRequestRoleChange={handleRequestRoleChange}
-            onRequestRemove={handleRequestRemove}
-          />
-        )}
+{membership.selectedMembershipId &&
+  !membership.error && (
+    <MemberDetailsDialog
+      onClose={closeMemberDetails}
+      isMutating={membership.isMutating}
+    >
+      <MemberDetails
+        member={membership.selectedMember}
+        currentMember={membership.currentMember}
+        activeOwnerCount={membership.activeOwnerCount}
+        isLoading={
+          membership.isLoading ||
+          membership.isDetailsLoading
+        }
+        isMutating={membership.isMutating}
+        error={membership.detailsError}
+        onClose={closeMemberDetails}
+        onRetry={handleRefresh}
+        onRequestRoleChange={handleRequestRoleChange}
+        onRequestRemove={handleRequestRemove}
+      />
+    </MemberDetailsDialog>
+  )}
 
       {/* ================================================
           ROLE CHANGE CONFIRMATION
