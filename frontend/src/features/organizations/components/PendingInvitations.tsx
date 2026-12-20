@@ -1,7 +1,9 @@
+
 "use client";
 
 import {
   useEffect,
+  useId,
   useRef,
   useState,
 } from "react";
@@ -42,7 +44,8 @@ interface PendingInvitationsProps {
 type InvitationAction = "resend" | "revoke";
 
 interface InvitationNotice {
-  kind: "success" | "error";
+  kind: "success" | "error" | "warning";
+  title: string;
   text: string;
 }
 
@@ -58,51 +61,335 @@ interface ActiveAction {
 const PAGE_SIZE = 10;
 
 const dateFormatter = new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "medium",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
 });
 
+// =========================================================
+// BUTTON STYLES
+// =========================================================
+
 const buttonClass = `
-  min-h-11
-  rounded-xl
-  border border-[#ded9cf]
-  px-4 py-2
+  inline-flex min-h-11
+  items-center justify-center gap-2
+  rounded-xl border border-[#ded9cf]
+  bg-white px-4 py-2
   text-sm font-semibold
-  transition-colors
+  text-[#52644b]
+  transition-all duration-200
+  hover:border-[#c8bda9]
   hover:bg-[#faf6ee]
+  focus-visible:outline-2
+  focus-visible:outline-offset-2
+  focus-visible:outline-[#075037]
   disabled:cursor-not-allowed
   disabled:opacity-50
 `;
 
 // =========================================================
-// INVITATION ACTION ERROR MESSAGES
+// FORMAT DATE
+// =========================================================
+
+function formatDate(value: string): string {
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "Unavailable";
+  }
+
+  return dateFormatter.format(date);
+}
+
+// =========================================================
+// CHECK INVITATION EXPIRATION
+// =========================================================
+
+function isInvitationExpired(
+  item: PendingInvitationResponse,
+): boolean {
+  if (item.status !== "pending") {
+    return false;
+  }
+
+  const expiration = new Date(item.expires_at);
+
+  if (Number.isNaN(expiration.getTime())) {
+    return false;
+  }
+
+  return expiration.getTime() <= Date.now();
+}
+
+// =========================================================
+// INVITATION STATUS PRESENTATION
+// =========================================================
+
+function getStatusPresentation(
+  item: PendingInvitationResponse,
+) {
+  if (isInvitationExpired(item)) {
+    return {
+      label: "Expired",
+      className:
+        "border-red-200 bg-red-50 text-red-700",
+      dotClass: "bg-red-600",
+    };
+  }
+
+  return {
+    label: "Pending",
+    className:
+      "border-[#eadcbf] bg-[#f8f0df] text-[#84652f]",
+    dotClass: "bg-[#b99755]",
+  };
+}
+
+// =========================================================
+// INVITATION ROLE BADGE
+// =========================================================
+
+function InvitationRoleBadge({
+  role,
+}: {
+  role: PendingInvitationResponse["assigned_role"];
+}) {
+  return (
+    <span
+      className="
+        inline-flex items-center
+        rounded-full border border-[#d4dfd1]
+        bg-[#e8eee4] px-3 py-1
+        text-xs font-semibold
+        text-[#075037]
+      "
+    >
+      {INVITATION_ROLE_LABELS[role] ?? "Unknown role"}
+    </span>
+  );
+}
+
+// =========================================================
+// INVITATION STATUS BADGE
+// =========================================================
+
+function InvitationStatusBadge({
+  item,
+}: {
+  item: PendingInvitationResponse;
+}) {
+  const status = getStatusPresentation(item);
+
+  return (
+    <span
+      className={`
+        inline-flex items-center gap-2
+        rounded-full border px-3 py-1
+        text-xs font-semibold
+        ${status.className}
+      `}
+    >
+      <span
+        className={`
+          h-1.5 w-1.5 rounded-full
+          ${status.dotClass}
+        `}
+      />
+
+      {status.label}
+    </span>
+  );
+}
+
+// =========================================================
+// DATE INFORMATION
+// =========================================================
+
+function InvitationDate({
+  label,
+  value,
+  expired = false,
+}: {
+  label: string;
+  value: string;
+  expired?: boolean;
+}) {
+  return (
+    <div className="min-w-0">
+
+      <p className="
+        text-[11px] font-medium
+        uppercase tracking-wide
+        text-[#a19b91]
+      ">
+        {label}
+      </p>
+
+      <time
+        dateTime={value}
+        className={`
+          mt-1 block text-sm
+          font-semibold
+          ${
+            expired
+              ? "text-red-700"
+              : "text-[#173e30]"
+          }
+        `}
+      >
+        {formatDate(value)}
+      </time>
+
+    </div>
+  );
+}
+
+// =========================================================
+// ACTION ERROR MESSAGES
 // =========================================================
 
 function getActionError(err: unknown): string {
   if (err instanceof ApiError) {
+
+    if (err.status === 401) {
+      return "Your session has expired. Please sign in again.";
+    }
+
     if (err.status === 429) {
-      return "Too many requests. Wait before trying again.";
+      return "Too many requests. Please wait before trying again.";
     }
 
     if (
       err.code === "INVITATION_EMAIL_DELIVERY_FAILED"
     ) {
-      return "The link changed, but email delivery failed. The old link no longer works.";
+      return "The invitation link was renewed, but email delivery failed. The previous link is no longer valid. Check the invitation and try again.";
     }
 
     if (err.code === "INVITATION_EXPIRED") {
-      return "This invitation has expired.";
+      return "This invitation has expired. Review its status before trying another action.";
     }
 
     if (err.status === 404) {
-      return "This invitation could not be found.";
+      return "This invitation could not be found. It may have already been removed.";
+    }
+
+    if (err.status === 403) {
+      return "You no longer have permission to manage this invitation.";
     }
 
     if (err.status === 409) {
-      return "This invitation is no longer pending.";
+      return "This invitation is no longer pending. Refresh the list to see its current status.";
+    }
+
+    if (err.status === 422) {
+      return "This invitation cannot be modified in its current state.";
+    }
+
+    if (err.status >= 500) {
+      return "The Docket service is temporarily unavailable. Refresh the list before trying again.";
     }
   }
 
-  return "Couldn’t confirm the change. Check the list before trying again.";
+  return "We couldn't confirm the change. Refresh the invitation list before trying again.";
+}
+
+// =========================================================
+// INVITATION NOTICE
+// =========================================================
+
+function Notice({
+  notice,
+  onDismiss,
+}: {
+  notice: InvitationNotice;
+  onDismiss: () => void;
+}) {
+  const styles = {
+    success: {
+      container: "border-[#d4dfd1] bg-[#e8eee4]",
+      icon: "text-[#075037]",
+      title: "text-[#075037]",
+      text: "text-[#52644b]",
+    },
+
+    warning: {
+      container: "border-[#e5d6bd] bg-[#f5eee3]",
+      icon: "text-[#92703c]",
+      title: "text-[#72552c]",
+      text: "text-[#806b49]",
+    },
+
+    error: {
+      container: "border-red-200 bg-red-50",
+      icon: "text-red-700",
+      title: "text-red-800",
+      text: "text-red-700",
+    },
+  };
+
+  const style = styles[notice.kind];
+
+  return (
+    <div
+      role={notice.kind === "success" ? "status" : "alert"}
+      aria-live="polite"
+      className={`
+        flex items-start gap-3
+        rounded-xl border p-4
+        ${style.container}
+      `}
+    >
+
+      <svg
+        className={`mt-0.5 shrink-0 ${style.icon}`}
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        {notice.kind === "success" ? (
+          <path d="m5 12 4 4L19 6" />
+        ) : (
+          <>
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 8v4" />
+            <path d="M12 16h.01" />
+          </>
+        )}
+      </svg>
+
+      <div className="min-w-0 flex-1">
+
+        <p className={`text-sm font-semibold ${style.title}`}>
+          {notice.title}
+        </p>
+
+        <p className={`mt-1 text-xs leading-relaxed ${style.text}`}>
+          {notice.text}
+        </p>
+
+      </div>
+
+      <button
+        type="button"
+        aria-label="Dismiss notification"
+        onClick={onDismiss}
+        className="
+          shrink-0 rounded-lg p-1
+          text-[#827d73]
+          transition-colors hover:bg-black/5
+        "
+      >
+        ×
+      </button>
+
+    </div>
+  );
 }
 
 // =========================================================
@@ -114,6 +401,15 @@ export default function PendingInvitations({
   canManage,
   onAccessError,
 }: PendingInvitationsProps) {
+
+  // =======================================================
+  // ACCESSIBLE IDS
+  // =======================================================
+
+  const id = useId();
+
+  const revokeTitleId = `${id}-revoke-title`;
+  const revokeDescriptionId = `${id}-revoke-description`;
 
   // =======================================================
   // LIST STATES
@@ -129,7 +425,7 @@ export default function PendingInvitations({
   const [error, setError] = useState("");
 
   // =======================================================
-  // INVITATION ACTION STATES
+  // ACTION STATES
   // =======================================================
 
   const [notice, setNotice] =
@@ -157,6 +453,9 @@ export default function PendingInvitations({
 
   const pager = data?.pagination;
 
+  const pendingCount =
+    pager?.total_items ?? 0;
+
   // =======================================================
   // REFRESH OR CHANGE PAGE
   // =======================================================
@@ -166,9 +465,7 @@ export default function PendingInvitations({
     feedback: InvitationNotice | null = null,
   ) {
     setNotice(feedback);
-
     setError("");
-
     setData(null);
 
     setRequest({ page });
@@ -205,30 +502,30 @@ export default function PendingInvitations({
       .catch((err: unknown) => {
         if (!active) return;
 
-        // =================================================
-        // AUTHENTICATION AND AUTHORIZATION ERRORS
-        // =================================================
+        // Authentication and authorization.
 
         if (onAccessError(err, "list")) {
           return;
         }
 
-        // =================================================
-        // RATE LIMITING AND GENERAL ERRORS
-        // =================================================
+        // General errors.
 
         setError(
           err instanceof ApiError &&
             err.status === 429
-            ? "Too many requests. Wait before refreshing."
-            : "Couldn’t load invitations. Select Refresh to try again.",
+            ? "Too many requests. Please wait before refreshing."
+            : "We couldn't load pending invitations. Please refresh and try again.",
         );
       });
 
     return () => {
       active = false;
     };
-  }, [organizationId, request, onAccessError]);
+  }, [
+    organizationId,
+    request,
+    onAccessError,
+  ]);
 
   // =======================================================
   // HANDLE RESEND AND REVOKE
@@ -238,13 +535,10 @@ export default function PendingInvitations({
     action: InvitationAction,
     item: PendingInvitationResponse,
   ) {
-    // Prevent unauthorized and duplicate operations.
-
     if (
       !canManage ||
       actionLock.current ||
-      loading ||
-      item.status !== "pending"
+      loading
     ) {
       return;
     }
@@ -261,6 +555,7 @@ export default function PendingInvitations({
     setNotice(null);
 
     try {
+
       // ===================================================
       // CALL EXISTING DOC-26 SERVICE
       // ===================================================
@@ -277,7 +572,7 @@ export default function PendingInvitations({
       );
 
       // ===================================================
-      // VALIDATE API RESPONSE
+      // VALIDATE RESPONSE
       // ===================================================
 
       const expectedStatus = isResend
@@ -291,7 +586,8 @@ export default function PendingInvitations({
       ) {
         load(request.page, {
           kind: "error",
-          text: "Unexpected response. Check the updated list.",
+          title: "Unexpected server response",
+          text: "We couldn't verify the invitation update. Refresh the list to confirm its current status.",
         });
 
         return;
@@ -303,15 +599,19 @@ export default function PendingInvitations({
 
       load(request.page, {
         kind: "success",
+        title: isResend
+          ? "Invitation resent successfully"
+          : "Invitation revoked successfully",
 
         text: isResend
-          ? `Invitation resent to ${item.invited_email}.`
-          : `Invitation revoked for ${item.invited_email}.`,
+          ? `A new invitation email has been sent to ${item.invited_email}.`
+          : `The invitation for ${item.invited_email} has been revoked.`,
       });
 
     } catch (err) {
+
       // ===================================================
-      // AUTHENTICATION AND AUTHORIZATION ERRORS
+      // AUTHENTICATION AND AUTHORIZATION
       // ===================================================
 
       if (onAccessError(err, "write")) {
@@ -319,11 +619,15 @@ export default function PendingInvitations({
       }
 
       // ===================================================
-      // INVITATION OPERATION ERRORS
+      // OPERATION ERRORS
       // ===================================================
 
       const feedback: InvitationNotice = {
         kind: "error",
+        title:
+          action === "resend"
+            ? "Unable to resend invitation"
+            : "Unable to revoke invitation",
         text: getActionError(err),
       };
 
@@ -331,24 +635,18 @@ export default function PendingInvitations({
         err instanceof ApiError &&
         err.status === 429
       ) {
-        // Avoid another API request while rate limited.
+        // Avoid another request while rate limited.
 
         setNotice(feedback);
 
       } else {
-        // Refresh after delivery failure, expiration,
-        // missing invitations or uncertain operations.
+        // Refresh after uncertain operations.
 
         load(request.page, feedback);
       }
 
     } finally {
-      // ===================================================
-      // RELEASE OPERATION LOCK
-      // ===================================================
-
       actionLock.current = false;
-
       setBusy(null);
     }
   }
@@ -361,16 +659,18 @@ export default function PendingInvitations({
     item: PendingInvitationResponse,
   ) {
     if (
-      !canManage ||
-      actionLock.current ||
-      item.status !== "pending"
-    ) {
-      return;
-    }
+    !canManage ||
+    actionLock.current ||
+    loading
+  ) {
+    return;
+  }
 
     setTarget(item);
 
-    dialog.current?.showModal();
+    if (!dialog.current?.open) {
+      dialog.current?.showModal();
+    }
   }
 
   // =======================================================
@@ -378,7 +678,13 @@ export default function PendingInvitations({
   // =======================================================
 
   function closeRevokeDialog() {
-    dialog.current?.close();
+    if (actionLock.current) {
+      return;
+    }
+
+    if (dialog.current?.open) {
+      dialog.current.close();
+    }
   }
 
   // =======================================================
@@ -394,9 +700,11 @@ export default function PendingInvitations({
       return;
     }
 
+    const invitation = target;
+
     closeRevokeDialog();
 
-    void handleAction("revoke", target);
+    void handleAction("revoke", invitation);
   }
 
   // =======================================================
@@ -405,418 +713,861 @@ export default function PendingInvitations({
 
   return (
     <section
-      aria-labelledby="pending-title"
+      aria-labelledby={`${id}-pending-title`}
       aria-busy={loading || Boolean(busy)}
       className="
-        mt-6 rounded-2xl
-        border border-[#eee4d8]
-        bg-white p-5
-        text-[#173e30]
-        shadow-sm sm:p-8
+        mt-6 overflow-hidden
+        rounded-2xl border border-[#e8e1d6]
+        bg-white text-[#173e30]
+        shadow-sm
       "
     >
-      {/* ==================================================
+
+      {/* ================================================
           SECTION HEADER
-      ================================================== */}
+      ================================================ */}
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2
-          id="pending-title"
-          className="font-serif text-2xl font-bold"
-        >
-          Pending invitations
+      <header
+        className="
+          flex flex-wrap items-center
+          justify-between gap-4
+          border-b border-[#eee8de]
+          px-5 py-5 sm:px-7 sm:py-6
+        "
+      >
 
-          {pager && (
-            <span
-              className="
-                ml-2 rounded-full
-                bg-[#edf4ee]
-                px-3 py-1
-                align-middle
-                font-sans text-sm
-              "
+        <div className="flex min-w-0 items-center gap-3">
+
+          <div
+            className="
+              flex h-12 w-12 shrink-0
+              items-center justify-center
+              rounded-xl bg-[#e8eee4]
+              text-[#075037]
+            "
+          >
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
             >
-              {pager.total_items}
-            </span>
-          )}
-        </h2>
+              <rect x="3" y="5" width="18" height="14" rx="2" />
+              <path d="m3 7 9 6 9-6" />
+              <path d="M16 3h5" />
+            </svg>
+          </div>
 
-        {/* Refresh button */}
+          <div className="min-w-0">
+
+            <div className="
+              flex flex-wrap items-center gap-2
+            ">
+              <h2
+                id={`${id}-pending-title`}
+                className="
+                  font-serif text-xl
+                  font-bold tracking-tight
+                  text-[#173e30]
+                  sm:text-2xl
+                "
+              >
+                Pending invitations
+              </h2>
+
+              <span className="
+                rounded-full bg-[#e8eee4]
+                px-3 py-1
+                text-xs font-semibold
+                text-[#075037]
+              ">
+                {pendingCount}
+              </span>
+            </div>
+
+            <p className="
+              mt-1 text-sm leading-relaxed
+              text-[#827d73]
+            ">
+              Track and manage invitations sent to your team.
+            </p>
+
+          </div>
+        </div>
+
+        {/* REFRESH */}
 
         <button
           type="button"
-          className={buttonClass}
           disabled={loading || Boolean(busy)}
           onClick={() => load(request.page)}
+          className={buttonClass}
         >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+            className={loading ? "animate-spin" : ""}
+          >
+            <path d="M20 7v5h-5" />
+            <path d="M4 17v-5h5" />
+            <path d="M5.5 9a7 7 0 0 1 12-2L20 12" />
+            <path d="M18.5 15a7 7 0 0 1-12 2L4 12" />
+          </svg>
+
           Refresh
         </button>
-      </div>
 
-      {/* ==================================================
-          ACTION NOTIFICATIONS
-      ================================================== */}
+      </header>
+
+      {/* ================================================
+          NOTIFICATIONS
+      ================================================ */}
 
       {notice && (
-        <p
-          role={
-            notice.kind === "error"
-              ? "alert"
-              : "status"
-          }
-          className={`
-            mt-4 break-words
-            rounded-xl p-4
-            text-sm
-
-            ${
-              notice.kind === "error"
-                ? "border border-red-200 bg-red-50 text-red-700"
-                : "border border-green-200 bg-green-50 text-[#075037]"
-            }
-          `}
-        >
-          {notice.text}
-        </p>
+        <div className="px-5 pt-5 sm:px-7">
+          <Notice
+            notice={notice}
+            onDismiss={() => setNotice(null)}
+          />
+        </div>
       )}
 
-      {/* ==================================================
+      {/* ================================================
           LOADING STATE
-      ================================================== */}
+      ================================================ */}
 
       {loading && (
         <div
           role="status"
           className="
-            mt-5 flex items-center
-            gap-3 text-sm text-[#69645e]
+            flex min-h-56 flex-col
+            items-center justify-center
+            gap-4 p-6
           "
         >
           <span
             aria-hidden="true"
             className="
-              h-4 w-4 animate-spin
-              rounded-full border-2
-              border-[#304633]
-              border-t-transparent
+              h-9 w-9 animate-spin
+              rounded-full border-[3px]
+              border-[#e8eee4]
+              border-t-[#075037]
+              motion-reduce:animate-none
             "
           />
 
-          Loading invitations…
+          <div className="text-center">
+            <p className="
+              text-sm font-semibold
+              text-[#173e30]
+            ">
+              Loading invitations
+            </p>
+
+            <p className="
+              mt-1 text-xs text-[#827d73]
+            ">
+              Retrieving your team&apos;s invitations...
+            </p>
+          </div>
         </div>
       )}
 
-      {/* ==================================================
-          LIST ERROR STATE
-      ================================================== */}
+      {/* ================================================
+          LIST ERROR
+      ================================================ */}
 
       {error && (
-        <p
-          role="alert"
-          className="
-            mt-5 rounded-xl
-            border border-red-200
-            bg-red-50 px-4 py-3
-            text-sm text-red-700
-          "
-        >
-          {error}
-        </p>
-      )}
+        <div className="p-5 sm:p-7">
 
-      {/* ==================================================
-          EMPTY STATE
-      ================================================== */}
-
-      {data?.items.length === 0 && (
-        <p
-          className="
-            mt-5 rounded-xl
-            bg-[#fcf7f0] p-5
-            text-center text-sm
-            text-[#69645e]
-          "
-        >
-          No pending invitations in this workspace.
-        </p>
-      )}
-
-      {/* ==================================================
-          INVITATIONS LIST
-      ================================================== */}
-
-      <ul className="mt-4 divide-y divide-[#eee4d8]">
-        {data?.items.map((item) => {
-          const current =
-            busy?.id === item.invitation_id
-              ? busy.action
-              : null;
-
-          return (
-            <li
-              key={item.invitation_id}
-              className="
-                grid items-center
-                gap-4 py-5 text-sm
-                lg:grid-cols-[2fr_2fr_auto]
-              "
+          <div
+            role="alert"
+            className="
+              flex items-start gap-3
+              rounded-xl border border-red-200
+              bg-red-50 p-4
+            "
+          >
+            <svg
+              className="mt-0.5 shrink-0 text-red-700"
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
             >
-              {/* Employee information */}
+              <circle cx="12" cy="12" r="10" />
+              <path d="M12 8v4" />
+              <path d="M12 16h.01" />
+            </svg>
 
-              <div className="min-w-0">
-                <p className="break-all font-semibold">
-                  {item.invited_email}
-                </p>
+            <div>
+              <p className="
+                text-sm font-semibold text-red-800
+              ">
+                Unable to load invitations
+              </p>
 
-                {/* Role and status badges */}
+              <p className="
+                mt-1 text-sm text-red-700
+              ">
+                {error}
+              </p>
+            </div>
+          </div>
 
-                <div
-                  className="
-                    mt-2 flex flex-wrap
-                    gap-2 text-xs font-medium
-                  "
-                >
-                  <span
+          <button
+            type="button"
+            className={`${buttonClass} mt-4`}
+            onClick={() => load(request.page)}
+          >
+            Try again
+          </button>
+
+        </div>
+      )}
+
+      {/* ================================================
+          EMPTY STATE
+      ================================================ */}
+
+      {!loading &&
+        !error &&
+        data?.items.length === 0 && (
+          <div className="
+            flex min-h-64 flex-col
+            items-center justify-center
+            px-6 py-12 text-center
+          ">
+
+            <div className="
+              flex h-16 w-16 items-center
+              justify-center rounded-2xl
+              bg-[#e8eee4] text-[#075037]
+            ">
+              <svg
+                width="30"
+                height="30"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <rect x="3" y="5" width="18" height="14" rx="2" />
+                <path d="m3 7 9 6 9-6" />
+                <path d="m9 11 3 2 3-2" />
+              </svg>
+            </div>
+
+            <h3 className="
+              mt-5 font-serif text-xl
+              font-bold text-[#173e30]
+            ">
+              All caught up!
+            </h3>
+
+            <p className="
+              mt-2 max-w-sm text-sm
+              leading-relaxed text-[#827d73]
+            ">
+              There are no pending invitations right now.
+              New employee invitations will appear here.
+            </p>
+
+          </div>
+        )}
+
+      {/* ================================================
+          INVITATION CARDS
+      ================================================ */}
+
+      {!loading &&
+        !error &&
+        data &&
+        data.items.length > 0 && (
+
+          <div className="p-4 sm:p-6">
+
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+              <p className="
+                text-xs font-medium text-[#827d73]
+              ">
+                Manage your outstanding invitations
+              </p>
+
+              <span className="
+                text-xs text-[#a19b91]
+              ">
+                {data.items.length} displayed
+              </span>
+            </div>
+
+            <ul className="space-y-3">
+
+              {data.items.map((item) => {
+
+                const current =
+                  busy?.id === item.invitation_id
+                    ? busy.action
+                    : null;
+
+                const expired =
+                  isInvitationExpired(item);
+
+                const canAct = canManage;
+
+                return (
+                  <li
+                    key={item.invitation_id}
                     className="
-                      rounded-lg bg-[#edf4ee]
-                      px-2.5 py-1
-                      text-[#173e30]
+                      group rounded-2xl
+                      border border-[#eee8de]
+                      bg-white p-4
+                      transition-all duration-200
+                      hover:border-[#d9e2d5]
+                      hover:bg-[#fffefa]
+                      hover:shadow-sm
+                      sm:p-5
                     "
                   >
-                    {INVITATION_ROLE_LABELS[
-                      item.assigned_role
-                    ]}
-                  </span>
 
-                  <span
-                    className="
-                      rounded-full
-                      bg-[#fff3dc]
-                      px-3 py-1
-                      capitalize
-                      text-[#805312]
-                    "
-                  >
-                    {item.status}
-                  </span>
-                </div>
-              </div>
+                    <div className="
+                      grid gap-5
+                      lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_auto]
+                      lg:items-center
+                    ">
 
-              {/* Invitation dates */}
+                      {/* ==================================
+                          RECIPIENT INFORMATION
+                      ================================== */}
 
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <p className="mb-1 text-xs text-[#69645e]">
-                    Created
-                  </p>
+                      <div className="
+                        flex min-w-0 items-start gap-3
+                      ">
 
-                  <time dateTime={item.created_at}>
-                    {dateFormatter.format(
-                      new Date(item.created_at),
+                        {/* EMAIL AVATAR */}
+
+                        <div
+                          aria-hidden="true"
+                          className="
+                            flex h-12 w-12 shrink-0
+                            items-center justify-center
+                            rounded-xl bg-[#e8eee4]
+                            text-[#075037]
+                          "
+                        >
+                          <svg
+                            width="21"
+                            height="21"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="1.7"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <rect x="3" y="5" width="18" height="14" rx="2" />
+                            <path d="m3 7 9 6 9-6" />
+                          </svg>
+                        </div>
+
+                        <div className="min-w-0 flex-1">
+
+                          <p className="
+                            break-all text-sm
+                            font-semibold text-[#173e30]
+                            sm:text-[15px]
+                          ">
+                            {item.invited_email}
+                          </p>
+
+                          <p className="
+                            mt-1 text-xs text-[#a19b91]
+                          ">
+                            Invitation recipient
+                          </p>
+
+                          <div className="
+                            mt-3 flex flex-wrap
+                            items-center gap-2
+                          ">
+                            <InvitationRoleBadge
+                              role={item.assigned_role}
+                            />
+
+                            <InvitationStatusBadge
+                              item={item}
+                            />
+                          </div>
+
+                        </div>
+                      </div>
+
+                      {/* ==================================
+                          INVITATION DATES
+                      ================================== */}
+
+                      <div className="
+                        grid grid-cols-2 gap-3
+                        rounded-xl bg-[#faf8f3]
+                        p-3 sm:p-4
+                      ">
+
+                        <InvitationDate
+                          label="Created"
+                          value={item.created_at}
+                        />
+
+                        <InvitationDate
+                          label={
+                            expired
+                              ? "Expired on"
+                              : "Expires"
+                          }
+                          value={item.expires_at}
+                          expired={expired}
+                        />
+
+                      </div>
+
+                      {/* ==================================
+                          INVITATION ACTIONS
+                      ================================== */}
+
+                      {canAct ? (
+
+                        <div
+                          role="group"
+                          aria-label={`Actions for ${item.invited_email}`}
+                          className="
+                            flex flex-col gap-2
+                            sm:flex-row
+                            lg:flex-col
+                          "
+                        >
+
+                          {/* RESEND */}
+
+                          <button
+                            type="button"
+                            disabled={Boolean(busy)}
+                            aria-busy={current === "resend"}
+                            className="
+                              inline-flex min-h-11
+                              items-center justify-center
+                              gap-2 rounded-xl
+                              border border-[#d4dfd1]
+                              bg-[#e8eee4]
+                              px-4 py-2
+                              text-xs font-semibold
+                              text-[#075037]
+                              transition-all duration-200
+                              hover:border-[#075037]
+                              hover:bg-[#dce8d9]
+                              disabled:cursor-not-allowed
+                              disabled:opacity-50
+                            "
+                            onClick={() =>
+                              handleAction("resend", item)
+                            }
+                          >
+
+                            {current === "resend" ? (
+                              <span
+                                aria-hidden="true"
+                                className="
+                                  h-4 w-4 animate-spin
+                                  rounded-full border-2
+                                  border-[#075037]
+                                  border-t-transparent
+                                "
+                              />
+                            ) : (
+                              <svg
+                                width="16"
+                                height="16"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.8"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                aria-hidden="true"
+                              >
+                                <path d="M20 7v5h-5" />
+                                <path d="M4 17v-5h5" />
+                                <path d="M5.5 9a7 7 0 0 1 12-2L20 12" />
+                                <path d="M18.5 15a7 7 0 0 1-12 2L4 12" />
+                              </svg>
+                            )}
+
+                            {current === "resend"
+                              ? "Sending..."
+                              : "Resend"}
+
+                          </button>
+
+                          {/* REVOKE */}
+
+                          <button
+                            type="button"
+                            disabled={Boolean(busy)}
+                            aria-busy={current === "revoke"}
+                            aria-haspopup="dialog"
+                            className="
+                              inline-flex min-h-11
+                              items-center justify-center
+                              gap-2 rounded-xl
+                              border border-[#efcccc]
+                              bg-white px-4 py-2
+                              text-xs font-semibold
+                              text-[#a43d3d]
+                              transition-all duration-200
+                              hover:border-red-300
+                              hover:bg-red-50
+                              disabled:cursor-not-allowed
+                              disabled:opacity-50
+                            "
+                            onClick={() =>
+                              openRevokeDialog(item)
+                            }
+                          >
+
+                            <svg
+                              width="16"
+                              height="16"
+                              viewBox="0 0 24 24"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="1.8"
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              aria-hidden="true"
+                            >
+                              <path d="M3 6h18" />
+                              <path d="M8 6V4h8v2" />
+                              <path d="m19 6-1 14H6L5 6" />
+                              <path d="M10 11v5M14 11v5" />
+                            </svg>
+
+                            {current === "revoke"
+                              ? "Revoking..."
+                              : "Revoke"}
+
+                          </button>
+
+                        </div>
+
+                      ) : (
+                        <div className="
+                          flex items-center
+                          text-xs text-[#a19b91]
+                        ">
+                          {!canManage
+                              ? "Invitation management unavailable"
+                              : "No actions available"}
+                        </div>
+                      )}
+
+                    </div>
+
+                    {/* EXPIRED INFORMATION */}
+
+                    {expired && (
+                      <div className="
+                        mt-4 flex items-start gap-2
+                        rounded-lg border border-red-100
+                        bg-red-50/70 px-3 py-2.5
+                      ">
+                        <svg
+                          className="
+                            mt-0.5 shrink-0 text-red-600
+                          "
+                          width="15"
+                          height="15"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                          aria-hidden="true"
+                        >
+                          <circle cx="12" cy="12" r="10" />
+                          <path d="M12 8v4" />
+                          <path d="M12 16h.01" />
+                        </svg>
+
+                        <p className="
+                          text-xs leading-relaxed
+                          text-red-700
+                        ">
+                          This invitation has passed its expiration
+                          date. Check the result of any resend
+                          operation before creating another invitation.
+                        </p>
+                      </div>
                     )}
-                  </time>
-                </div>
 
-                <div>
-                  <p className="mb-1 text-xs text-[#69645e]">
-                    Expires
-                  </p>
+                  </li>
+                );
+              })}
 
-                  <time dateTime={item.expires_at}>
-                    {dateFormatter.format(
-                      new Date(item.expires_at),
-                    )}
-                  </time>
-                </div>
-              </div>
+            </ul>
 
-              {/* ==========================================
-                  INVITATION ACTIONS
-              ========================================== */}
+          </div>
+        )}
 
-              {canManage && item.status === "pending" && (
-                <div
-                  role="group"
-                  aria-label={`Actions for ${item.invited_email}`}
-                  className="flex flex-wrap gap-2"
-                >
-                  {/* Resend invitation */}
-
-                  <button
-                    type="button"
-                    disabled={Boolean(busy)}
-                    aria-busy={current === "resend"}
-                    className={`
-                      ${buttonClass}
-                      flex-1
-                      text-[#173e30]
-                    `}
-                    onClick={() =>
-                      handleAction("resend", item)
-                    }
-                  >
-                    {current === "resend"
-                      ? "Sending…"
-                      : "Resend"}
-                  </button>
-
-                  {/* Revoke invitation */}
-
-                  <button
-                    type="button"
-                    disabled={Boolean(busy)}
-                    aria-busy={current === "revoke"}
-                    aria-haspopup="dialog"
-                    className={`
-                      ${buttonClass}
-                      flex-1
-                      border-red-200
-                      text-red-700
-                      hover:bg-red-50
-                    `}
-                    onClick={() =>
-                      openRevokeDialog(item)
-                    }
-                  >
-                    {current === "revoke"
-                      ? "Revoking…"
-                      : "Revoke"}
-                  </button>
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-
-      {/* ==================================================
+      {/* ================================================
           PAGINATION
-      ================================================== */}
+      ================================================ */}
 
       {pager && pager.total_pages > 1 && (
-        <nav
-          aria-label="Invitation pages"
+        <footer
           className="
-            mt-4 flex flex-wrap
-            items-center justify-between
-            gap-3 border-t border-[#eee4d8]
-            pt-5 text-sm
+            flex flex-col gap-4
+            border-t border-[#eee8de]
+            bg-[#fffefd]
+            px-5 py-4
+            sm:flex-row sm:items-center
+            sm:justify-between sm:px-7
           "
         >
-          <button
-            type="button"
-            className={buttonClass}
-            disabled={
-              Boolean(busy) || !pager.has_previous
-            }
-            onClick={() => load(pager.page - 1)}
-          >
-            Previous
-          </button>
 
-          <span className="text-[#69645e]">
-            Page {pager.page} of {pager.total_pages}
-          </span>
+          <p className="
+            text-xs font-medium text-[#827d73]
+          ">
+            Page{" "}
+            <span className="text-[#173e30]">
+              {pager.page}
+            </span>{" "}
+            of{" "}
+            <span className="text-[#173e30]">
+              {pager.total_pages}
+            </span>
+          </p>
 
-          <button
-            type="button"
-            className={buttonClass}
-            disabled={
-              Boolean(busy) || !pager.has_next
-            }
-            onClick={() => load(pager.page + 1)}
+          <nav
+            aria-label="Invitation pages"
+            className="
+              flex flex-wrap items-center gap-2
+            "
           >
-            Next
-          </button>
-        </nav>
+
+            <button
+              type="button"
+              className={buttonClass}
+              disabled={
+                Boolean(busy) || !pager.has_previous
+              }
+              onClick={() =>
+                load(pager.page - 1)
+              }
+            >
+              Previous
+            </button>
+
+            <button
+              type="button"
+              className={buttonClass}
+              disabled={
+                Boolean(busy) || !pager.has_next
+              }
+              onClick={() =>
+                load(pager.page + 1)
+              }
+            >
+              Next
+            </button>
+
+          </nav>
+        </footer>
       )}
 
-      {/* ==================================================
+      {/* ================================================
           REVOKE CONFIRMATION DIALOG
-      ================================================== */}
+      ================================================ */}
 
       <dialog
         ref={dialog}
-        aria-labelledby="revoke-title"
-        aria-describedby="revoke-info"
+        aria-labelledby={revokeTitleId}
+        aria-describedby={revokeDescriptionId}
+        onCancel={(event) => {
+          if (actionLock.current) {
+            event.preventDefault();
+          }
+        }}
+        onClick={(event) => {
+          if (
+            event.target === event.currentTarget &&
+            !actionLock.current
+          ) {
+            closeRevokeDialog();
+          }
+        }}
         onClose={() => setTarget(null)}
         className="
           m-auto
           w-[calc(100%-2rem)]
           max-w-md
+          max-h-[90dvh]
+          overflow-y-auto
           rounded-2xl
-          bg-white p-6
+          border border-[#e8e1d6]
+          bg-white p-0
           text-[#173e30]
-          shadow-xl
-          backdrop:bg-black/40
+          shadow-2xl
+          backdrop:bg-[#10281e]/40
+          backdrop:backdrop-blur-sm
         "
       >
-        {/* Dialog heading */}
 
-        <h3
-          id="revoke-title"
-          className="
-            font-serif text-2xl
-            font-bold text-[#173e30]
-          "
-        >
-          Revoke invitation?
-        </h3>
+        <div className="p-6 sm:p-7">
 
-        {/* Dialog description */}
+          {/* WARNING ICON */}
 
-        <p
-          id="revoke-info"
-          className="
-            mt-3 text-sm
-            leading-6 text-[#69645e]
-          "
-        >
-          <strong className="break-all">
-            {target?.invited_email}
-          </strong>{" "}
-          will no longer be able to join using this link.
-        </p>
+          <div className="
+            flex h-12 w-12
+            items-center justify-center
+            rounded-xl bg-red-50
+            text-red-700
+          ">
+            <svg
+              width="23"
+              height="23"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M3 6h18" />
+              <path d="M8 6V4h8v2" />
+              <path d="m19 6-1 14H6L5 6" />
+              <path d="M10 11v5M14 11v5" />
+            </svg>
+          </div>
 
-        {/* Dialog actions */}
+          {/* DIALOG HEADING */}
 
-        <div
-          className="
-            mt-6 flex flex-wrap
-            justify-end gap-3
-          "
-        >
-          <button
-            type="button"
-            className={buttonClass}
-            onClick={closeRevokeDialog}
-          >
-            Cancel
-          </button>
-
-          <button
-            type="button"
-            disabled={
-              !canManage ||
-              !target ||
-              Boolean(busy)
-            }
+          <h3
+            id={revokeTitleId}
             className="
-              min-h-11 rounded-xl
-              bg-red-700 px-4
-              text-sm font-semibold
-              text-white
-              transition-colors
-              hover:bg-red-800
-              disabled:cursor-not-allowed
-              disabled:opacity-50
+              mt-5 font-serif text-2xl
+              font-bold text-[#173e30]
             "
-            onClick={confirmRevoke}
           >
-            Revoke invitation
-          </button>
+            Revoke invitation?
+          </h3>
+
+          <p
+            id={revokeDescriptionId}
+            className="
+              mt-3 text-sm leading-relaxed
+              text-[#827d73]
+            "
+          >
+            Are you sure you want to revoke the invitation
+            sent to{" "}
+            <strong className="
+              break-all text-[#173e30]
+            ">
+              {target?.invited_email}
+            </strong>
+            ?
+          </p>
+
+          {/* CONSEQUENCE */}
+
+          <div className="
+            mt-5 rounded-xl
+            border border-[#eee8de]
+            bg-[#faf8f3] p-4
+          ">
+            <p className="
+              text-xs font-semibold
+              text-[#173e30]
+            ">
+              What happens next?
+            </p>
+
+            <p className="
+              mt-2 text-xs leading-relaxed
+              text-[#827d73]
+            ">
+              The invitation will be revoked, and the
+              recipient will no longer be able to join
+              your organization using this invitation link.
+            </p>
+          </div>
+
+          {/* DIALOG ACTIONS */}
+
+          <div className="
+            mt-7 flex flex-col-reverse
+            gap-3 sm:flex-row sm:justify-end
+          ">
+
+            <button
+              type="button"
+              className={buttonClass}
+              disabled={Boolean(busy)}
+              onClick={closeRevokeDialog}
+            >
+              Cancel
+            </button>
+
+            <button
+              type="button"
+              disabled={
+                !canManage ||
+                !target ||
+                Boolean(busy)
+              }
+              className="
+                min-h-11 rounded-xl
+                bg-red-700 px-5
+                text-sm font-semibold
+                text-white
+                transition-colors
+                hover:bg-red-800
+                disabled:cursor-not-allowed
+                disabled:opacity-50
+              "
+              onClick={confirmRevoke}
+            >
+              {busy?.action === "revoke"
+                ? "Revoking..."
+                : "Confirm revocation"}
+            </button>
+
+          </div>
+
         </div>
+
       </dialog>
+
     </section>
   );
 }
