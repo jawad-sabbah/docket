@@ -23,6 +23,11 @@ import type {
   RemoveOrganizationMemberResponse,
 } from "../types/membership.types";
 
+import {
+  resolveMembershipError,
+} from "../utils/membershipErrors";
+
+
 // =========================================================
 // PAGINATION CONFIGURATION
 // =========================================================
@@ -46,17 +51,7 @@ interface RequestState<T> {
   error: string | null;
 }
 
-// =========================================================
-// ERROR HANDLING
-// =========================================================
 
-function getErrorMessage(error: unknown): string {
-  if (error instanceof Error) {
-    return error.message;
-  }
-
-  return "Something went wrong. Please try again.";
-}
 
 // =========================================================
 // ORGANIZATION MEMBERS HOOK
@@ -210,10 +205,15 @@ export function useOrganizationMembers(
       } catch (err) {
         if (!isActive) return;
 
+        const failure = resolveMembershipError(
+          err,
+          "list",
+        );
+
         setMembersState({
           key: requestKey,
           data: null,
-          error: getErrorMessage(err),
+          error: failure.message,
         });
       }
     }
@@ -317,11 +317,30 @@ export function useOrganizationMembers(
       } catch (err) {
         if (!isActive) return;
 
+        const failure = resolveMembershipError(
+          err,
+          "details",
+        );
+
         setDetailsState({
           key: detailsRequestKey,
           data: null,
-          error: getErrorMessage(err),
+          error: failure.message,
         });
+
+        // A session or workspace access failure invalidates
+        // the current members snapshot and management controls.
+
+        if (
+          failure.kind === "session" ||
+          failure.kind === "workspace"
+        ) {
+          setMembersState({
+            key: requestKey,
+            data: null,
+            error: failure.message,
+          });
+        }
       }
     }
 
@@ -335,6 +354,7 @@ export function useOrganizationMembers(
     selectedMembershipId,
     snapshot,
     detailsRequestKey,
+    requestKey
   ]);
 
   const selectedMember =
@@ -377,39 +397,45 @@ export function useOrganizationMembers(
   // =======================================================
 
   async function executeMutation<T>(
-    operation: () => Promise<T>,
-    message: string,
-  ): Promise<T | null> {
-    if (mutationLock.current) {
-      return null;
-    }
-
-    mutationLock.current = true;
-
-    setIsMutating(true);
-    setMutationError(null);
-    setSuccessMessage(null);
-
-    try {
-      const result = await operation();
-
-      setSuccessMessage(message);
-
-      return result;
-    } catch (err) {
-      setMutationError(getErrorMessage(err));
-
-      return null;
-    } finally {
-      // Refresh even after a rejected request because the
-      // membership role or status might have changed.
-
-      refreshMembers();
-
-      mutationLock.current = false;
-      setIsMutating(false);
-    }
+  operation: () => Promise<T>,
+  message: string,
+  operationType: "update" | "remove",
+): Promise<T | null> {
+  if (mutationLock.current) {
+    return null;
   }
+
+  mutationLock.current = true;
+
+  setIsMutating(true);
+  setMutationError(null);
+  setSuccessMessage(null);
+
+  try {
+    const result = await operation();
+
+    setSuccessMessage(message);
+
+    return result;
+  } catch (err) {
+    const failure = resolveMembershipError(
+      err,
+      operationType,
+    );
+
+    setMutationError(failure.message);
+
+    return null;
+  } finally {
+    // Retrieve fresh membership information after
+    // either a successful or rejected operation.
+
+    refreshMembers();
+
+    mutationLock.current = false;
+    setIsMutating(false);
+  }
+}
 
   // =======================================================
   // UPDATE MEMBER ROLE — DOC-29
@@ -466,16 +492,17 @@ export function useOrganizationMembers(
     }
 
     return executeMutation(
-      () =>
-        updateMemberRole(
-          organizationId,
-          membershipId,
-          {
-            new_role: newRole,
-          },
-        ),
-      "Member role updated successfully.",
-    );
+  () =>
+    updateMemberRole(
+      organizationId,
+      membershipId,
+      {
+        new_role: newRole,
+      },
+    ),
+  "Member role updated successfully.",
+  "update",
+);
   }
 
   // =======================================================
@@ -522,6 +549,7 @@ export function useOrganizationMembers(
           membershipId,
         ),
       "Member removed successfully.",
+      "remove",
     );
   }
 

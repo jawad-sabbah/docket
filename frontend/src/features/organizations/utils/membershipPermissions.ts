@@ -15,6 +15,23 @@ const ASSIGNABLE_ROLES: readonly AssignableMembershipRole[] = [
   "viewer",
 ];
 
+
+// =========================================================
+// VALIDATE MEMBERSHIP ROLE
+// =========================================================
+
+function isKnownMembershipRole(
+  role: string,
+): role is MembershipRole {
+  return (
+    role === "owner" ||
+    ASSIGNABLE_ROLES.some(
+      (assignableRole) => assignableRole === role,
+    )
+  );
+}
+
+
 // =========================================================
 // VIEW ORGANIZATION MEMBERS
 // =========================================================
@@ -56,6 +73,7 @@ function canModifyOwnerMembership(
   return (
     actorRole === "owner" &&
     activeOwnerCount !== null &&
+    Number.isInteger(activeOwnerCount) &&
     activeOwnerCount > 1
   );
 }
@@ -69,7 +87,10 @@ export function canChangeMemberRole(
   target: OrganizationMemberResponse,
   activeOwnerCount: number | null,
 ): boolean {
-  if (actor.status !== "active") {
+  if (
+    actor.status !== "active" ||
+    !isKnownMembershipRole(actor.role)
+  ) {
     return false;
   }
 
@@ -77,7 +98,10 @@ export function canChangeMemberRole(
     return false;
   }
 
-  if (target.status !== "active") {
+  if (
+    target.status !== "active" ||
+    !isKnownMembershipRole(target.role)
+  ) {
     return false;
   }
 
@@ -120,7 +144,10 @@ export function canRemoveMember(
   target: OrganizationMemberResponse,
   activeOwnerCount: number | null,
 ): boolean {
-  if (actor.status !== "active") {
+  if (
+    actor.status !== "active" ||
+    !isKnownMembershipRole(actor.role)
+  ) {
     return false;
   }
 
@@ -128,7 +155,10 @@ export function canRemoveMember(
     return false;
   }
 
-  if (target.status !== "active") {
+  if (
+    target.status !== "active" ||
+    !isKnownMembershipRole(target.role)
+  ) {
     return false;
   }
 
