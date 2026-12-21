@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState } from "react";
@@ -62,7 +61,7 @@ export default function PasswordInput({
     <div className="space-y-2">
       <label
         htmlFor={id}
-        className="block font-sans text-[14px] font-semibold text-[#263e31]"
+        className="block font-sans text-[14px] font-medium text-[#263e31]"
       >
         {label}
       </label>
@@ -84,7 +83,7 @@ export default function PasswordInput({
           required
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${id}-error` : undefined}
-          className="h-full min-w-0 flex-1 bg-transparent font-sans text-[16px] text-[#292929] outline-none placeholder:text-[#99938c]"
+          className="h-full min-w-0 flex-1 bg-transparent font-sans text-[16px] font-normal text-[#292929] outline-none placeholder:text-[#99938c]"
         />
 
         <button
@@ -102,7 +101,7 @@ export default function PasswordInput({
         <p
           id={`${id}-error`}
           role="alert"
-          className="text-xs text-red-600"
+          className="text-[13px] font-normal leading-5 text-red-600"
         >
           {error}
         </p>
