@@ -64,16 +64,12 @@ export default function InvitationSuccess({
 
       <h1
         className="
-          mt-5 font-serif
-          text-[32px] font-bold
-          leading-tight tracking-tight
-          text-[#003F27]
-          sm:text-[38px]
+          mt-5 font-sans text-[28px] font-bold leading-[1.2] tracking-tight text-[#003F27] sm:text-[32px]
         "
       >
         Invitation{" "}
-        <span className="text-[#E29A12]">
-          Accepted!
+        <span className="text-inherit">
+          accepted!
         </span>
       </h1>
 
@@ -82,8 +78,7 @@ export default function InvitationSuccess({
       <p
         className="
           mt-3 break-words
-          text-[17px] text-[#252525]
-          sm:text-[18px]
+          font-sans text-[16px] font-normal leading-[26px] text-[#252525]
         "
       >
         You’ve successfully joined{" "}
@@ -124,9 +119,7 @@ export default function InvitationSuccess({
           <h2
             className="
               min-w-0 break-words
-              text-xl font-bold
-              text-[#003F27]
-              sm:text-2xl
+              font-sans text-[22px] font-semibold leading-[1.3] text-[#003F27]
             "
           >
             {invitation.organizationName}
@@ -157,9 +150,7 @@ export default function InvitationSuccess({
             className="
               rounded-xl bg-[#B9DFE8]
               px-5 py-1.5
-              text-base font-bold
-              text-[#003F27]
-              sm:text-lg
+              font-sans text-[14px] font-medium text-[#003F27]
             "
           >
             {INVITATION_ROLE_LABELS[invitation.role]}
@@ -177,13 +168,10 @@ export default function InvitationSuccess({
           justify-center gap-4
           rounded-xl bg-[#003F27]
           px-5 py-4
-          text-lg font-bold text-white
-          transition-colors
-          hover:bg-[#075B39]
-          sm:text-xl
+          font-sans text-[15px] font-medium text-white transition-colors hover:bg-[#075B39]
         "
       >
-        Go to Workspace
+        Go to workspace
 
         <svg
           width="24"
