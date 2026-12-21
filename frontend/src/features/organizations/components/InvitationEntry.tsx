@@ -103,16 +103,14 @@ export default function InvitationEntry() {
       >
         <h1
           className="
-            mb-3 font-serif
-            text-3xl font-bold
-            text-[#003F27]
+            mb-3 font-sans text-[28px] font-bold leading-[1.2] text-[#003F27] sm:text-[32px]
           "
         >
-          Docket Invitation
+          Docket invitation
         </h1>
 
         {hasInvitation === false ? (
-          <p role="alert">
+          <p role="alert" className="font-sans text-[13px] font-normal leading-5 text-[#5f6b66]">
             Reopen the original invitation email
             to continue.
           </p>
@@ -120,12 +118,12 @@ export default function InvitationEntry() {
           <button
             type="button"
             onClick={() => void restoreSession()}
-            className="underline"
+            className="font-sans text-[15px] font-medium underline"
           >
             Couldn’t check your session. Try again
           </button>
         ) : (
-          <p role="status">
+          <p role="status" className="font-sans text-[13px] font-normal leading-5 text-[#5f6b66]">
             Checking your session...
           </p>
         )}
