@@ -133,8 +133,7 @@ function InformationCard({
         </div>
 
         <p className="
-          text-xs font-semibold
-          text-[#827d73]
+          font-sans text-[14px] font-medium text-[#827d73]
         ">
           {label}
         </p>
@@ -146,8 +145,7 @@ function InformationCard({
       </div>
 
       <p className="
-        mt-2 text-xs leading-relaxed
-        text-[#a19b91]
+        mt-2 font-sans text-[13px] font-normal leading-5 text-[#5f6b66]
       ">
         {description}
       </p>
@@ -325,19 +323,16 @@ export default function MemberDetails({
 
         <div>
           <p className="
-            text-[10px] font-semibold
-            uppercase tracking-[0.16em]
+            font-sans text-[14px] font-medium normal-case
             text-[#a18b60]
           ">
-            TEAM MEMBER PROFILE
+            Team member profile
           </p>
 
           <h2
             id="member-details-heading"
             className="
-              mt-1 font-serif text-xl
-              font-bold text-[#173e30]
-              sm:text-2xl
+              mt-1 font-sans text-[22px] font-semibold leading-[1.3] text-[#173e30]
             "
           >
             Member details
@@ -405,14 +400,13 @@ export default function MemberDetails({
 
           <div className="text-center">
             <p className="
-              text-sm font-semibold
-              text-[#173e30]
+              font-sans text-[15px] font-medium tabular-nums text-[#173e30]
             ">
               Loading member profile
             </p>
 
             <p className="
-              mt-1 text-xs text-[#827d73]
+              mt-1 font-sans text-[13px] font-normal leading-5 text-[#5f6b66]
             ">
               Retrieving membership information...
             </p>
@@ -454,15 +448,14 @@ export default function MemberDetails({
 
             <div className="min-w-0">
               <p className="
-                text-sm font-semibold
+                font-sans text-[14px] font-medium
                 text-red-800
               ">
                 Unable to load member details
               </p>
 
               <p className="
-                mt-1 text-sm leading-relaxed
-                text-red-700
+                mt-1 font-sans text-[13px] font-normal leading-5 text-red-700
               ">
                 {error}
               </p>
@@ -476,7 +469,7 @@ export default function MemberDetails({
             className="
               mt-4 rounded-xl
               bg-[#075037] px-5 py-2.5
-              text-sm font-semibold text-white
+              font-sans text-[15px] font-medium text-white
               transition-colors
               hover:bg-[#173e30]
               disabled:opacity-50
@@ -498,7 +491,7 @@ export default function MemberDetails({
             role="alert"
             className="
               rounded-xl border border-red-200
-              bg-red-50 p-4 text-sm text-red-700
+              bg-red-50 p-4 font-sans text-[13px] font-normal leading-5 text-red-700
             "
           >
             You do not have permission to view
@@ -566,10 +559,7 @@ export default function MemberDetails({
                   items-center gap-2
                 ">
                   <h3 className="
-                    break-words font-serif
-                    text-xl font-bold
-                    text-[#173e30]
-                    sm:text-2xl
+                    break-words font-sans text-[22px] font-semibold leading-[1.3] text-[#173e30]
                   ">
                     {memberName}
                   </h3>
@@ -579,17 +569,13 @@ export default function MemberDetails({
                       rounded-full
                       bg-[#f5eee3]
                       px-2.5 py-1
-                      text-[10px] font-semibold
-                      text-[#72552c]
-                    ">
-                      YOU
-                    </span>
+                      font-sans text-[14px] font-medium text-[#72552c]
+                    "> You </span>
                   )}
                 </div>
 
                 <p className="
-                  mt-1 break-all text-sm
-                  text-[#827d73]
+                  mt-1 break-all font-sans text-[15px] font-normal text-[#827d73]
                 ">
                   {member.email}
                 </p>
@@ -608,7 +594,7 @@ export default function MemberDetails({
               hidden shrink-0
               rounded-xl bg-[#faf8f3]
               px-4 py-3
-              text-xs font-medium
+              font-sans text-[14px] font-medium
               text-[#827d73]
               sm:block
             ">
@@ -624,15 +610,12 @@ export default function MemberDetails({
           <div>
 
             <div className="mb-4">
-              <h3 className="
-                text-sm font-semibold
-                text-[#173e30]
-              ">
+              <h3 className="font-sans text-[22px] font-semibold leading-[1.3] text-[#173e30]">
                 Membership information
               </h3>
 
               <p className="
-                mt-1 text-xs text-[#827d73]
+                mt-1 font-sans text-[13px] font-normal leading-5 text-[#5f6b66]
               ">
                 Details about this employee&apos;s
                 organization access.
@@ -653,8 +636,7 @@ export default function MemberDetails({
                 icon={<RoleIcon />}
               >
                 <p className="
-                  break-words text-sm
-                  font-semibold text-[#173e30]
+                  break-words font-sans text-[15px] font-normal text-[#173e30]
                 ">
                   {MEMBERSHIP_ROLE_LABELS[member.role]
                     ?? "Unknown role"}
@@ -669,8 +651,7 @@ export default function MemberDetails({
                 icon={<CalendarIcon />}
               >
                 <p className="
-                  text-sm font-semibold
-                  text-[#173e30]
+                  font-sans text-[15px] font-medium tabular-nums text-[#173e30]
                 ">
                   {formatJoinedDate(member.joined_at)}
                 </p>
@@ -714,14 +695,14 @@ export default function MemberDetails({
 
               <div>
                 <p className="
-                  text-sm font-semibold
+                  font-sans text-[14px] font-medium
                   text-[#72552c]
                 ">
                   Primary ownership protection
                 </p>
 
                 <p className="
-                  mt-1 text-xs leading-relaxed
+                  mt-1 font-sans text-[13px] font-normal leading-5
                   text-[#806b49]
                 ">
                   This is the organization&apos;s last active
@@ -746,7 +727,7 @@ export default function MemberDetails({
               <StatusIcon />
 
               <p className="
-                text-sm leading-relaxed
+                font-sans text-[16px] font-normal leading-[26px]
                 text-[#72552c]
               ">
                 Owner information is currently unavailable.
@@ -766,14 +747,14 @@ export default function MemberDetails({
               bg-[#f5eee3] p-4
             ">
               <p className="
-                text-sm font-semibold
+                font-sans text-[14px] font-medium
                 text-[#72552c]
               ">
                 Owner management is restricted
               </p>
 
               <p className="
-                mt-1 text-xs leading-relaxed
+                mt-1 font-sans text-[13px] font-normal leading-5
                 text-[#806b49]
               ">
                 Only an authorized organization owner
@@ -792,15 +773,14 @@ export default function MemberDetails({
               bg-[#f8f6f1] p-4
             ">
               <p className="
-                text-sm font-semibold
+                font-sans text-[14px] font-medium
                 text-[#52644b]
               ">
                 Membership is inactive
               </p>
 
               <p className="
-                mt-1 text-xs leading-relaxed
-                text-[#827d73]
+                mt-1 font-sans text-[13px] font-normal leading-5 text-[#5f6b66]
               ">
                 This employee no longer has active access
                 to the current organization. Management
@@ -820,14 +800,14 @@ export default function MemberDetails({
                 bg-[#e8eee4] p-4
               ">
                 <p className="
-                  text-sm font-semibold
+                  font-sans text-[14px] font-medium
                   text-[#075037]
                 ">
                   Managing your own membership
                 </p>
 
                 <p className="
-                  mt-1 text-xs leading-relaxed
+                  mt-1 font-sans text-[13px] font-normal leading-5
                   text-[#52644b]
                 ">
                   Changes to your own role or membership
@@ -848,15 +828,12 @@ export default function MemberDetails({
             ">
 
               <div className="mb-5">
-                <h3 className="
-                  text-sm font-semibold
-                  text-[#173e30]
-                ">
+                <h3 className="font-sans text-[22px] font-semibold leading-[1.3] text-[#173e30]">
                   Manage membership
                 </h3>
 
                 <p className="
-                  mt-1 text-xs text-[#827d73]
+                  mt-1 font-sans text-[13px] font-normal leading-5 text-[#5f6b66]
                 ">
                   Available actions depend on your
                   organization permissions.
@@ -882,8 +859,7 @@ export default function MemberDetails({
                       items-center justify-center
                       gap-2 rounded-xl
                       bg-[#075037] px-5 py-3
-                      text-sm font-semibold
-                      text-white shadow-sm
+                      font-sans text-[15px] font-medium text-white shadow-sm
                       transition-all duration-200
                       hover:bg-[#173e30]
                       hover:shadow-md
@@ -925,8 +901,7 @@ export default function MemberDetails({
                       gap-2 rounded-xl
                       border border-[#e6caca]
                       bg-white px-5 py-3
-                      text-sm font-semibold
-                      text-[#a43d3d]
+                      font-sans text-[15px] font-medium text-[#a43d3d]
                       transition-all duration-200
                       hover:border-red-300
                       hover:bg-red-50
