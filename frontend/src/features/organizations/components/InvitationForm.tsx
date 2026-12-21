@@ -108,7 +108,7 @@ const fieldClass = `
   h-12 w-full rounded-xl
   border border-[#e5dfd4]
   bg-white px-4
-  text-sm text-[#173e30]
+  font-sans text-[16px] font-normal text-[#173e30]
   placeholder:text-[#a19b91]
   outline-none transition-all duration-200
   hover:border-[#c8bda9]
@@ -683,10 +683,7 @@ export default function InvitationForm({
               <h2
                 id={`${id}-title`}
                 className="
-                  font-serif text-xl
-                  font-bold tracking-tight
-                  text-[#173e30]
-                  sm:text-2xl
+                  font-sans text-[22px] font-semibold leading-[1.3] tracking-tight text-[#173e30]
                 "
               >
                 Invite your team
@@ -696,8 +693,7 @@ export default function InvitationForm({
                 className="
                   rounded-full bg-[#e8eee4]
                   px-2.5 py-1
-                  text-[10px] font-semibold
-                  uppercase tracking-wider
+                  font-sans text-[14px] font-medium normal-case
                   text-[#075037]
                 "
               >
@@ -706,7 +702,7 @@ export default function InvitationForm({
 
             </div>
 
-            <p className="mt-1.5 text-sm leading-relaxed text-[#827d73]">
+            <p className="mt-1.5 font-sans text-[16px] font-normal leading-[26px] text-[#827d73]">
               Give your colleagues access to your Docket workspace.
             </p>
 
@@ -744,8 +740,7 @@ export default function InvitationForm({
             <label
               htmlFor={emailId}
               className="
-                mb-2 block text-sm
-                font-semibold text-[#263e31]
+                mb-2 block font-sans text-[14px] font-medium text-[#263e31]
               "
             >
               Employee email address
@@ -837,7 +832,7 @@ export default function InvitationForm({
 
                 <div className="min-w-0">
 
-                  <p className="text-xs leading-relaxed">
+                  <p className="font-sans text-[13px] font-normal leading-5">
                     {emailError}
                   </p>
 
@@ -846,7 +841,7 @@ export default function InvitationForm({
                       href="/dashboard/members"
                       className="
                         mt-2 inline-flex
-                        text-xs font-semibold
+                        font-sans text-[15px] font-medium
                         underline underline-offset-2
                         hover:opacity-75
                       "
@@ -860,7 +855,7 @@ export default function InvitationForm({
                       href="/dashboard#workspace-management"
                       className="
                         mt-2 inline-flex
-                        text-xs font-semibold
+                        font-sans text-[15px] font-medium
                         underline underline-offset-2
                         hover:opacity-75
                       "
@@ -884,8 +879,7 @@ export default function InvitationForm({
             <label
               htmlFor={roleId}
               className="
-                mb-2 block text-sm
-                font-semibold text-[#263e31]
+                mb-2 block font-sans text-[14px] font-medium text-[#263e31]
               "
             >
               Organization role
@@ -998,11 +992,11 @@ export default function InvitationForm({
                           select-none items-center
                           justify-between gap-2
                           rounded-xl px-3 py-2
-                          text-sm text-[#263e31]
+                          font-sans text-[16px] font-normal text-[#263e31]
                           outline-none
                           data-[highlighted]:bg-[#faf3e7]
                           data-[state=checked]:bg-[#e8eee4]
-                          data-[state=checked]:font-semibold
+                          data-[state=checked]:font-medium
                         "
                       >
 
@@ -1055,7 +1049,7 @@ export default function InvitationForm({
                 </svg>
 
                 <div className="min-w-0">
-                  <p className="text-xs leading-relaxed">
+                  <p className="font-sans text-[13px] font-normal leading-5">
                     {roleError}
                   </p>
                 </div>
@@ -1076,7 +1070,7 @@ export default function InvitationForm({
               flex h-12 w-full
               items-center justify-center gap-2
               rounded-xl bg-[#075037]
-              px-6 text-sm font-semibold
+              px-6 font-sans text-[15px] font-medium
               text-white shadow-sm
               transition-all duration-200
               hover:-translate-y-0.5
@@ -1157,7 +1151,7 @@ export default function InvitationForm({
             <path d="M12 8h.01" />
           </svg>
 
-          <p className="text-xs leading-relaxed text-[#827d73]">
+          <p className="font-sans text-[13px] font-normal leading-5 text-[#5f6b66]">
             Employees will receive an email invitation
             to join this organization with the role
             assigned above.
@@ -1209,7 +1203,7 @@ export default function InvitationForm({
 
               <p
                 className={`
-                  text-sm font-semibold
+                  font-sans text-[14px] font-medium
                   ${noticeStyles[notice.kind].title}
                 `}
               >
@@ -1218,7 +1212,7 @@ export default function InvitationForm({
 
               <p
                 className={`
-                  mt-1 text-xs leading-relaxed
+                  mt-1 font-sans text-[13px] font-normal leading-5
                   ${noticeStyles[notice.kind].message}
                 `}
               >
