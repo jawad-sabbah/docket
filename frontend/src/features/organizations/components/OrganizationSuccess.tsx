@@ -31,7 +31,7 @@ function SuccessIcon() {
       </svg>
 
       <span className="absolute -right-3 -top-2 rotate-12 text-[26px] font-bold text-[#dca343]">
-        ✦
+        âœ¦
       </span>
     </div>
   );
@@ -162,14 +162,14 @@ export default function OrganizationSuccess({
 
         <SuccessIcon />
 
-        <h1 className="mt-5 font-serif text-[32px] font-bold leading-tight tracking-[-0.035em] text-[#075037] sm:text-[40px]">
+        <h1 className="mt-5 font-sans text-[28px] font-bold leading-[1.2] tracking-[-0.035em] text-[#075037] sm:text-[32px]">
           You&apos;re all{" "}
-          <span className="text-[#dca343]">
+          <span className="text-inherit">
             set!
           </span>
         </h1>
 
-        <p className="mt-3 font-sans text-[15px] leading-relaxed text-[#707780] sm:text-[17px]">
+        <p className="mt-3 font-sans text-[16px] font-normal leading-[26px] text-[#707780]">
           Your organization has been created successfully.
         </p>
 
@@ -189,12 +189,12 @@ export default function OrganizationSuccess({
 
           <div className="min-w-0 flex-1">
 
-            <p className="font-sans text-[16px] font-bold text-[#075037]">
+            <p className="font-sans text-[14px] font-medium leading-5 text-[#075037]">
               Organization name
             </p>
 
             <p
-              className="mt-1 break-words font-sans text-[16px] text-[#626a73]"
+              className="mt-1 break-words font-sans text-[16px] font-normal leading-[26px] text-[#626a73]"
               dir="auto"
             >
               {organization.name}
@@ -216,7 +216,7 @@ export default function OrganizationSuccess({
 
             <div className="flex flex-wrap items-center gap-2">
 
-              <p className="font-sans text-[16px] font-bold text-[#075037]">
+              <p className="font-sans text-[14px] font-medium leading-5 text-[#075037]">
                 Workspace identifier (slug)
               </p>
 
@@ -242,14 +242,14 @@ export default function OrganizationSuccess({
 
             <div className="mt-2 flex min-h-[56px] items-center gap-2 rounded-[12px] bg-[#f2f0ed] p-2">
 
-              <code className="min-w-0 flex-1 break-all px-2 font-sans text-[14px] font-semibold text-[#292929] sm:text-[16px]">
+              <code className="min-w-0 flex-1 break-all px-2 font-mono text-[14px] font-normal text-[#292929]">
                 {organization.slug}
               </code>
 
               <button
                 type="button"
                 onClick={handleCopy}
-                className="flex shrink-0 items-center justify-center gap-2 rounded-[9px] border border-[#d8d4ce] bg-white px-3 py-2 font-sans text-[14px] font-semibold text-[#075037] transition-colors hover:bg-[#eaf2eb] focus:outline-none focus:ring-2 focus:ring-[#075037]/20"
+                className="flex shrink-0 items-center justify-center gap-2 rounded-[9px] border border-[#d8d4ce] bg-white px-3 py-2 font-sans text-[15px] font-medium text-[#075037] transition-colors hover:bg-[#eaf2eb] focus:outline-none focus:ring-2 focus:ring-[#075037]/20"
                 aria-label="Copy workspace identifier"
               >
                 <CopyIcon copied={copyStatus === "copied"} />
@@ -266,7 +266,7 @@ export default function OrganizationSuccess({
             <p
               role="status"
               aria-live="polite"
-              className={`mt-2 text-xs ${
+              className={`mt-2 font-sans text-[13px] font-normal leading-5 ${
                 copyStatus === "error"
                   ? "text-red-600"
                   : "text-[#087b45]"
@@ -296,7 +296,7 @@ export default function OrganizationSuccess({
         <button
           type="button"
           onClick={onContinue}
-          className="flex h-[64px] w-full items-center justify-center gap-4 rounded-[13px] bg-[#075037] px-6 font-sans text-[16px] font-semibold text-white shadow-sm transition-all hover:bg-[#06422f] hover:shadow-md active:scale-[0.99]"
+          className="flex h-[64px] w-full items-center justify-center gap-4 rounded-[13px] bg-[#075037] px-6 font-sans text-[15px] font-medium text-white shadow-sm transition-all hover:bg-[#06422f] hover:shadow-md active:scale-[0.99]"
         >
           Continue to Docket
           <ArrowRightIcon />
