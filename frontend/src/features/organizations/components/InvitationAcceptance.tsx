@@ -374,22 +374,18 @@ export default function InvitationAcceptance({
 
               <h1
                 className="
-                  font-serif
-                  text-[26px]
-                  font-bold leading-tight
-                  text-[#003F27]
-                  sm:text-[32px]
+                  font-sans text-[28px] font-bold leading-[1.2] tracking-tight text-[#003F27] sm:text-[32px]
                 "
               >
-                You’re Invited to Join{" "}
-                <span className="text-[#D99110]">
+                You’re invited to join{" "}
+                <span className="text-inherit">
                   Docket
                 </span>
               </h1>
 
               {/* Description */}
 
-              <p className="mt-3 text-[#252525]">
+              <p className="mt-3 font-sans text-[16px] font-normal leading-[26px] text-[#252525]">
                 Use the account that received
                 this invitation.
               </p>
@@ -403,15 +399,13 @@ export default function InvitationAcceptance({
                   p-5
                 "
               >
-                <p className="text-sm text-[#655E55]">
+                <p className="font-sans text-[14px] font-medium text-[#655E55]">
                   Signed in as
                 </p>
 
                 <p
                   className="
-                    mt-1 break-all
-                    font-semibold
-                    text-[#003F27]
+                    mt-1 break-all font-sans text-[16px] font-normal leading-[26px] text-[#003F27]
                   "
                 >
                   {email}
@@ -427,8 +421,7 @@ export default function InvitationAcceptance({
                     mb-4 rounded-xl
                     border border-red-200
                     bg-red-50
-                    p-4 text-sm
-                    text-red-700
+                    p-4 font-sans text-[13px] font-normal leading-5 text-red-700
                   "
                 >
                   {messages[failure]}
@@ -451,9 +444,7 @@ export default function InvitationAcceptance({
                   }
                   className="
                     mb-4 block
-                    font-semibold
-                    text-[#003F27]
-                    underline
+                    font-sans text-[15px] font-medium text-[#003F27] underline
                   "
                 >
                   Request verification email
@@ -466,9 +457,7 @@ export default function InvitationAcceptance({
                 <Link
                   href="/login?from=invitation"
                   className="
-                    font-semibold
-                    text-[#003F27]
-                    underline
+                    font-sans text-[15px] font-medium text-[#003F27] underline
                   "
                 >
                   Sign in again
@@ -491,8 +480,7 @@ export default function InvitationAcceptance({
                     justify-center gap-3
                     rounded-xl
                     bg-[#003F27]
-                    px-5 py-3
-                    text-white
+                    px-5 py-3 font-sans text-[15px] font-medium text-white
                     transition-colors
                     hover:bg-[#075B39]
                     disabled:cursor-not-allowed
@@ -511,12 +499,12 @@ export default function InvitationAcceptance({
                     />
                   )}
 
-                  <strong>
+                  <strong className="font-medium">
                     {busy
                       ? "Accepting invitation..."
                       : failure
                         ? "Try again"
-                        : "Accept Invitation"}
+                        : "Accept invitation"}
                   </strong>
                 </button>
               ) : (
@@ -524,12 +512,10 @@ export default function InvitationAcceptance({
                   href="/dashboard"
                   className="
                     mt-4 block
-                    text-center font-semibold
-                    text-[#003F27]
-                    underline
+                    text-center font-sans text-[15px] font-medium text-[#003F27] underline
                   "
                 >
-                  Go to Dashboard
+                  Go to dashboard
                 </Link>
               )}
             </section>
