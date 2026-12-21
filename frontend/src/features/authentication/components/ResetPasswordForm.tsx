@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 
-import DocketLogo from "./DocketLogo";
+
 
 import {
   resetPassword,
@@ -222,7 +222,7 @@ export default function ResetPasswordForm({
       return;
     }
 
-    // Backend password policy: 15–128 characters.
+    // Backend password policy: 15Ã¢â‚¬â€œ128 characters.
 
     if (password.length < 15 || password.length > 128) {
       setPasswordError(
@@ -289,9 +289,7 @@ export default function ResetPasswordForm({
     return (
       <div className="flex w-full flex-col items-start">
 
-        <div className="mb-8">
-          <DocketLogo variant="dark" size="md" />
-        </div>
+        
 
         <div
           className="w-full text-center"
@@ -302,14 +300,12 @@ export default function ResetPasswordForm({
             <span className="h-7 w-7 animate-spin rounded-full border-2 border-[#304633]/20 border-t-[#304633]" />
           </div>
 
-          <h1 className="mt-6 font-serif text-[30px] font-bold text-[#173e30]">
+          <h1 className="mt-6 font-sans text-[28px] font-bold leading-[1.2] tracking-[-0.035em] text-[#173e30] sm:text-[32px]">
             Verifying your{" "}
-            <span className="text-[#c49a55]">
-              reset link
-            </span>
+            reset link
           </h1>
 
-          <p className="mt-3 font-sans text-[15px] leading-relaxed text-[#69645e]">
+          <p className="mt-3 font-sans text-[16px] font-normal leading-[26px] text-[#69645e]">
             Please wait while we verify that your password
             reset link is valid.
           </p>
@@ -327,27 +323,25 @@ export default function ResetPasswordForm({
     return (
       <div className="flex w-full flex-col items-start">
 
-        <div className="mb-8">
-          <DocketLogo variant="dark" size="md" />
-        </div>
+        
 
         <div className="w-full text-center">
 
           <SuccessIcon />
 
-          <h1 className="mt-6 font-serif text-[32px] font-bold leading-tight tracking-[-0.035em] text-[#173e30] sm:text-[36px]">
+          <h1 className="mt-6 font-sans text-[28px] font-bold leading-[1.2] tracking-[-0.035em] text-[#173e30] sm:text-[32px]">
             Password{" "}
-            <span className="text-[#c49a55]">reset!</span>
+            reset!
           </h1>
 
-          <p className="mt-3 font-sans text-[15px] leading-relaxed text-[#69645e] sm:text-[16px]">
+          <p className="mt-3 font-sans text-[16px] font-normal leading-[26px] text-[#69645e]">
             Your password has been successfully updated.
             You can now sign in using your new password.
           </p>
 
           <Link
             href="/login"
-            className="mt-8 flex h-[52px] w-full items-center justify-center gap-3 rounded-[11px] bg-[#075037] px-6 font-sans text-[16px] font-semibold text-white transition-colors hover:bg-[#06422f]"
+            className="mt-8 flex h-[52px] w-full items-center justify-center gap-3 rounded-[11px] bg-[#075037] px-6 font-sans text-[15px] font-medium text-white transition-colors hover:bg-[#06422f]"
           >
             Back to sign in
             <ArrowRightIcon />
@@ -366,9 +360,7 @@ export default function ResetPasswordForm({
     return (
       <div className="flex w-full flex-col items-start">
 
-        <div className="mb-8">
-          <DocketLogo variant="dark" size="md" />
-        </div>
+        
 
         <div className="w-full text-center">
 
@@ -390,21 +382,19 @@ export default function ResetPasswordForm({
             </svg>
           </div>
 
-          <h1 className="mt-6 font-serif text-[30px] font-bold leading-tight text-[#173e30]">
+          <h1 className="mt-6 font-sans text-[28px] font-bold leading-[1.2] tracking-[-0.035em] text-[#173e30] sm:text-[32px]">
             Reset link{" "}
-            <span className="text-[#c49a55]">
-              unavailable
-            </span>
+            unavailable
           </h1>
 
-          <p className="mt-3 font-sans text-[15px] leading-relaxed text-[#69645e]">
+          <p className="mt-3 font-sans text-[16px] font-normal leading-[26px] text-[#69645e]">
             This password reset link is invalid, expired,
             or has already been used. Please request a new link.
           </p>
 
           <Link
             href="/forgot-password"
-            className="mt-8 flex h-[52px] w-full items-center justify-center gap-3 rounded-[11px] bg-[#075037] px-6 font-sans text-[16px] font-semibold text-white transition-colors hover:bg-[#06422f]"
+            className="mt-8 flex h-[52px] w-full items-center justify-center gap-3 rounded-[11px] bg-[#075037] px-6 font-sans text-[15px] font-medium text-white transition-colors hover:bg-[#06422f]"
           >
             Request a new link
             <ArrowRightIcon />
@@ -412,7 +402,7 @@ export default function ResetPasswordForm({
 
           <Link
             href="/login"
-            className="mt-6 inline-flex items-center gap-2 font-sans text-[14px] font-semibold text-[#173e30] underline underline-offset-4 hover:text-[#c49a55]"
+            className="mt-6 inline-flex items-center gap-2 font-sans text-[15px] font-medium text-[#173e30] underline underline-offset-4 hover:text-[#c49a55]"
           >
             <ArrowLeftIcon />
             Back to sign in
@@ -431,9 +421,7 @@ export default function ResetPasswordForm({
     return (
       <div className="flex w-full flex-col items-start">
 
-        <div className="mb-8">
-          <DocketLogo variant="dark" size="md" />
-        </div>
+        
 
         <div className="w-full text-center">
 
@@ -455,14 +443,12 @@ export default function ResetPasswordForm({
             </svg>
           </div>
 
-          <h1 className="mt-6 font-serif text-[30px] font-bold leading-tight text-[#173e30]">
+          <h1 className="mt-6 font-sans text-[28px] font-bold leading-[1.2] tracking-[-0.035em] text-[#173e30] sm:text-[32px]">
             Unable to verify your{" "}
-            <span className="text-[#c49a55]">
-              reset link
-            </span>
+            reset link
           </h1>
 
-          <p className="mt-3 font-sans text-[15px] leading-relaxed text-[#69645e]">
+          <p className="mt-3 font-sans text-[16px] font-normal leading-[26px] text-[#69645e]">
             We couldn&apos;t verify your link because of a temporary
             problem. Please try again.
           </p>
@@ -473,7 +459,7 @@ export default function ResetPasswordForm({
               setView("loading");
               setValidationAttempt((previous) => previous + 1);
             }}
-            className="mt-8 flex h-[52px] w-full items-center justify-center gap-3 rounded-[11px] bg-[#075037] px-6 font-sans text-[16px] font-semibold text-white transition-colors hover:bg-[#06422f]"
+            className="mt-8 flex h-[52px] w-full items-center justify-center gap-3 rounded-[11px] bg-[#075037] px-6 font-sans text-[15px] font-medium text-white transition-colors hover:bg-[#06422f]"
           >
             Try again
             <ArrowRightIcon />
@@ -481,14 +467,14 @@ export default function ResetPasswordForm({
 
           <Link
             href="/forgot-password"
-            className="mt-6 inline-flex items-center gap-2 font-sans text-[14px] font-semibold text-[#173e30] underline underline-offset-4 hover:text-[#c49a55]"
+            className="mt-6 inline-flex items-center gap-2 font-sans text-[15px] font-medium text-[#173e30] underline underline-offset-4 hover:text-[#c49a55]"
           >
             Request a new link
           </Link>
 
           <Link
             href="/login"
-            className="mt-6 flex items-center justify-center gap-2 font-sans text-[14px] font-semibold text-[#173e30] underline underline-offset-4 hover:text-[#c49a55]"
+            className="mt-6 flex items-center justify-center gap-2 font-sans text-[15px] font-medium text-[#173e30] underline underline-offset-4 hover:text-[#c49a55]"
           >
             <ArrowLeftIcon />
             Back to sign in
@@ -508,22 +494,20 @@ export default function ResetPasswordForm({
 
       {/* Logo */}
 
-      <div className="mb-8">
-        <DocketLogo variant="dark" size="md" />
-      </div>
+      
 
       {/* Heading */}
 
       <header className="w-full">
 
-        <h1 className="font-serif text-[32px] font-bold leading-tight tracking-[-0.035em] text-[#173e30] sm:text-[36px]">
+        <h1 className="font-sans text-[28px] font-bold leading-[1.2] tracking-[-0.035em] text-[#173e30] sm:text-[32px]">
           Reset your{" "}
-          <span className="text-[#c49a55]">password</span>
+          password
         </h1>
 
-        <p className="mt-2 font-sans text-[15px] text-[#69645e]">
+        <p className="mt-2 font-sans text-[16px] font-normal leading-[26px] text-[#69645e]">
           Enter a new password for your{" "}
-          <span className="font-semibold text-[#173e30]">
+          <span className="font-medium text-[#173e30]">
             Docket
           </span>{" "}
           account.
@@ -543,7 +527,7 @@ export default function ResetPasswordForm({
         {formError && (
           <p
             role="alert"
-            className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+            className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 font-sans text-[13px] font-normal leading-5 text-red-700"
           >
             {formError}
           </p>
@@ -555,7 +539,7 @@ export default function ResetPasswordForm({
 
           <label
             htmlFor="reset-password"
-            className="block font-sans text-[14px] font-semibold text-[#173e30]"
+            className="block font-sans text-[14px] font-medium text-[#173e30]"
           >
             New password
           </label>
@@ -576,7 +560,7 @@ export default function ResetPasswordForm({
               maxLength={128}
               required
               aria-invalid={Boolean(passwordError)}
-              className={`h-[48px] w-full rounded-[11px] border bg-white px-4 pr-12 font-sans text-[14px] text-[#292929] outline-none transition-all placeholder:text-[#99938c] focus:border-[#304633] focus:ring-2 focus:ring-[#304633]/10 ${
+              className={`h-[48px] w-full rounded-[11px] border bg-white px-4 pr-12 font-sans text-[16px] font-normal text-[#292929] outline-none transition-all placeholder:text-[#99938c] focus:border-[#304633] focus:ring-2 focus:ring-[#304633]/10 ${
                 passwordError
                   ? "border-red-500"
                   : "border-[#e1ddd6]"
@@ -600,12 +584,12 @@ export default function ResetPasswordForm({
           </div>
 
           {passwordError && (
-            <p role="alert" className="text-xs text-red-600">
+            <p role="alert" className="font-sans text-[13px] font-normal leading-5 text-red-600">
               {passwordError}
             </p>
           )}
 
-          <p className="text-[12px] text-[#827d73]">
+          <p className="font-sans text-[13px] font-normal leading-5 text-[#5f6b66]">
             Use between 15 and 128 characters.
           </p>
 
@@ -617,7 +601,7 @@ export default function ResetPasswordForm({
 
           <label
             htmlFor="confirm-reset-password"
-            className="block font-sans text-[14px] font-semibold text-[#173e30]"
+            className="block font-sans text-[14px] font-medium text-[#173e30]"
           >
             Confirm password
           </label>
@@ -637,7 +621,7 @@ export default function ResetPasswordForm({
               maxLength={128}
               required
               aria-invalid={Boolean(confirmPasswordError)}
-              className={`h-[48px] w-full rounded-[11px] border bg-white px-4 pr-12 font-sans text-[14px] text-[#292929] outline-none transition-all placeholder:text-[#99938c] focus:border-[#304633] focus:ring-2 focus:ring-[#304633]/10 ${
+              className={`h-[48px] w-full rounded-[11px] border bg-white px-4 pr-12 font-sans text-[16px] font-normal text-[#292929] outline-none transition-all placeholder:text-[#99938c] focus:border-[#304633] focus:ring-2 focus:ring-[#304633]/10 ${
                 confirmPasswordError
                   ? "border-red-500"
                   : "border-[#e1ddd6]"
@@ -663,7 +647,7 @@ export default function ResetPasswordForm({
           </div>
 
           {confirmPasswordError && (
-            <p role="alert" className="text-xs text-red-600">
+            <p role="alert" className="font-sans text-[13px] font-normal leading-5 text-red-600">
               {confirmPasswordError}
             </p>
           )}
@@ -675,7 +659,7 @@ export default function ResetPasswordForm({
         <button
           type="submit"
           disabled={isSubmitting}
-          className="mt-1 flex h-[50px] w-full items-center justify-center gap-3 rounded-[11px] bg-[#075037] px-6 font-sans text-[15px] font-semibold text-white transition-colors hover:bg-[#06422f] disabled:cursor-not-allowed disabled:opacity-70"
+          className="mt-1 flex h-[50px] w-full items-center justify-center gap-3 rounded-[11px] bg-[#075037] px-6 font-sans text-[15px] font-medium text-white transition-colors hover:bg-[#06422f] disabled:cursor-not-allowed disabled:opacity-70"
         >
           {isSubmitting ? (
             <>
@@ -696,7 +680,7 @@ export default function ResetPasswordForm({
 
       <Link
         href="/login"
-        className="mt-6 inline-flex items-center gap-2 font-sans text-[14px] font-semibold text-[#173e30] underline underline-offset-4 hover:text-[#c49a55]"
+        className="mt-6 inline-flex items-center gap-2 font-sans text-[15px] font-medium text-[#173e30] underline underline-offset-4 hover:text-[#c49a55]"
       >
         <ArrowLeftIcon />
         Back to sign in
