@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 
-import DocketLogo from "./DocketLogo";
+
 
 import {
   verifyEmail,
@@ -131,10 +131,7 @@ export default function EmailVerificationConfirmation({
   return (
     <div className="mx-auto flex w-full max-w-[540px] flex-col items-center text-center">
 
-      {/* Docket logo */}
-      <div className="mb-7">
-        <DocketLogo variant="dark" size="lg" />
-      </div>
+      
 
       {/* Verifying */}
       {currentStatus === "verifying" && (
