@@ -224,9 +224,9 @@ export default function CreateOrganizationForm({
             </svg>
 
             <span>Required</span>
-            <span>â€¢</span>
-            <span>1â€“150 characters</span>
-            <span>â€¢</span>
+            <span>&bull;</span>
+            <span>1&ndash;150 characters</span>
+            <span>&bull;</span>
             <span>Supports any language</span>
           </div>
 
