@@ -207,15 +207,8 @@ export default function OrganizationMembersPage() {
 
           <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h1
-                className="
-                  font-serif text-3xl
-                  font-bold tracking-tight
-                  text-[#173e30]
-                  sm:text-4xl
-                "
-              >
-                Members & roles
+              <h1 className="font-sans text-[28px] font-bold leading-[1.15] tracking-[-0.025em] text-[#173e30] sm:text-[32px]">
+                Members &amp; roles
               </h1>
 
               <p className="mt-3 max-w-2xl text-sm leading-relaxed text-[#827d73]">
