@@ -143,12 +143,12 @@ export default function EmailVerificationConfirmation({
             <div className="h-11 w-11 animate-spin rounded-full border-[4px] border-[#e5d6bd] border-t-[#304633]" />
           </div>
 
-          <h1 className="mt-7 font-serif text-[34px] font-bold text-[#173e30] sm:text-[42px]">
+          <h1 className="mt-7 font-sans text-[28px] font-bold leading-[1.2] tracking-[-0.035em] text-[#173e30] sm:text-[32px]">
             Verifying your{" "}
-            <span className="text-[#c49a55]">email</span>
+            email
           </h1>
 
-          <p className="mt-3 max-w-[420px] font-sans text-[15px] leading-relaxed text-[#69645e] sm:text-[17px]">
+          <p className="mt-3 max-w-[420px] font-sans text-[16px] font-normal leading-[26px] text-[#69645e]">
             Please wait while we verify your email address and
             activate your Docket account.
           </p>
@@ -174,11 +174,11 @@ export default function EmailVerificationConfirmation({
             </svg>
           </div>
 
-          <h1 className="mt-7 font-serif text-[34px] font-bold tracking-[-0.035em] text-[#173e30] sm:text-[42px]">
-            Email <span className="text-[#c49a55]">verified!</span>
+          <h1 className="mt-7 font-sans text-[28px] font-bold leading-[1.2] tracking-[-0.035em] text-[#173e30] sm:text-[32px]">
+            Email verified!
           </h1>
 
-          <p className="mt-3 max-w-[440px] font-sans text-[15px] leading-relaxed text-[#69645e] sm:text-[17px]">
+          <p className="mt-3 max-w-[440px] font-sans text-[16px] font-normal leading-[26px] text-[#69645e]">
             Your email address has been successfully verified.
             Your Docket account is now ready.
           </p>
@@ -200,7 +200,7 @@ export default function EmailVerificationConfirmation({
                 <path d="m22 7-10 7L2 7" />
               </svg>
 
-              <span className="break-all font-sans text-[15px] font-semibold text-[#263e31]">
+              <span className="break-all font-sans text-[16px] font-normal text-[#263e31]">
                 {email}
               </span>
             </div>
@@ -208,7 +208,7 @@ export default function EmailVerificationConfirmation({
 
           <Link
             href="/login"
-            className="mt-7 flex h-[52px] w-full max-w-[405px] items-center justify-center gap-2 rounded-[12px] bg-[#304633] px-6 font-sans text-[16px] font-semibold text-white transition-colors hover:bg-[#24392a]"
+            className="mt-7 flex h-[52px] w-full max-w-[405px] items-center justify-center gap-2 rounded-[12px] bg-[#304633] px-6 font-sans text-[15px] font-medium text-white transition-colors hover:bg-[#24392a]"
           >
             Continue to sign in
 
@@ -251,12 +251,12 @@ export default function EmailVerificationConfirmation({
             </svg>
           </div>
 
-          <h1 className="mt-7 font-serif text-[32px] font-bold tracking-[-0.035em] text-[#173e30] sm:text-[40px]">
+          <h1 className="mt-7 font-sans text-[28px] font-bold leading-[1.2] tracking-[-0.035em] text-[#173e30] sm:text-[32px]">
             Verification link{" "}
-            <span className="text-[#c49a55]">expired</span>
+            expired
           </h1>
 
-          <p className="mt-3 max-w-[440px] font-sans text-[15px] leading-relaxed text-[#69645e] sm:text-[17px]">
+          <p className="mt-3 max-w-[440px] font-sans text-[16px] font-normal leading-[26px] text-[#69645e]">
             This verification link is invalid, expired, or has
             already been used. You can request a new verification
             email to continue.
@@ -267,7 +267,7 @@ export default function EmailVerificationConfirmation({
               type="button"
               onClick={handleResend}
               disabled={isResending || cooldown > 0}
-              className="mt-7 flex h-[52px] w-full max-w-[405px] items-center justify-center rounded-[12px] bg-[#304633] px-6 font-sans text-[15px] font-semibold text-white transition-colors hover:bg-[#24392a] disabled:cursor-not-allowed disabled:opacity-60"
+              className="mt-7 flex h-[52px] w-full max-w-[405px] items-center justify-center rounded-[12px] bg-[#304633] px-6 font-sans text-[15px] font-medium tabular-nums text-white transition-colors hover:bg-[#24392a] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isResending
                 ? "Sending..."
@@ -278,7 +278,7 @@ export default function EmailVerificationConfirmation({
           ) : (
             <Link
               href="/register"
-              className="mt-7 flex h-[52px] w-full max-w-[405px] items-center justify-center rounded-[12px] bg-[#304633] px-6 font-sans text-[15px] font-semibold text-white hover:bg-[#24392a]"
+              className="mt-7 flex h-[52px] w-full max-w-[405px] items-center justify-center rounded-[12px] bg-[#304633] px-6 font-sans text-[15px] font-medium text-white hover:bg-[#24392a]"
             >
               Return to registration
             </Link>
@@ -288,7 +288,7 @@ export default function EmailVerificationConfirmation({
             <p
               role="status"
               aria-live="polite"
-              className="mt-4 text-sm leading-relaxed text-[#304633]"
+              className="mt-4 font-sans text-[13px] font-normal leading-5 text-[#304633]"
             >
               {resendMessage}
             </p>
@@ -297,7 +297,7 @@ export default function EmailVerificationConfirmation({
           {resendError && (
             <p
               role="alert"
-              className="mt-4 text-sm text-red-600"
+              className="mt-4 font-sans text-[13px] font-normal leading-5 text-red-600"
             >
               {resendError}
             </p>
@@ -326,22 +326,22 @@ export default function EmailVerificationConfirmation({
             </svg>
           </div>
 
-          <h1 className="mt-7 font-serif text-[34px] font-bold text-[#173e30] sm:text-[42px]">
+          <h1 className="mt-7 font-sans text-[28px] font-bold leading-[1.2] tracking-[-0.035em] text-[#173e30] sm:text-[32px]">
             Something went{" "}
-            <span className="text-[#c49a55]">wrong</span>
+            wrong
           </h1>
 
-          <p className="mt-3 max-w-[440px] font-sans text-[15px] leading-relaxed text-[#69645e]">
+          <p className="mt-3 max-w-[440px] font-sans text-[16px] font-normal leading-[26px] text-[#69645e]">
             {errorMessage}
           </p>
 
-          <p className="mt-5 text-sm text-[#827d73]">
+          <p className="mt-5 font-sans text-[13px] font-normal leading-5 text-[#5f6b66]">
             Please try opening your verification link again later.
           </p>
 
           <Link
             href="/register"
-            className="mt-7 flex h-[52px] w-full max-w-[405px] items-center justify-center rounded-[12px] bg-[#304633] px-6 font-sans text-[15px] font-semibold text-white hover:bg-[#24392a]"
+            className="mt-7 flex h-[52px] w-full max-w-[405px] items-center justify-center rounded-[12px] bg-[#304633] px-6 font-sans text-[15px] font-medium text-white hover:bg-[#24392a]"
           >
             Return to registration
           </Link>
