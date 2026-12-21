@@ -235,8 +235,7 @@ export default function RoleChangeDialog({
           <h2
             id={titleId}
             className="
-              font-serif text-2xl font-bold
-              text-[#173e30]
+              font-sans text-[22px] font-semibold leading-[1.3] text-[#173e30]
             "
           >
             Change member role
@@ -245,8 +244,7 @@ export default function RoleChangeDialog({
           <p
             id={descriptionId}
             className="
-              mt-2 text-sm leading-relaxed
-              text-[#827d73]
+              mt-2 font-sans text-[16px] font-normal leading-[26px] text-[#827d73]
             "
           >
             Select a new organization role and confirm
@@ -264,20 +262,19 @@ export default function RoleChangeDialog({
             bg-[#fcf7f0] p-4
           "
         >
-          <p className="text-xs font-medium text-[#827d73]">
+          <p className="font-sans text-[14px] font-medium text-[#827d73]">
             Selected member
           </p>
 
           <p
             className="
-              mt-1 break-words font-semibold
-              text-[#173e30]
+              mt-1 break-words font-sans text-[16px] font-medium text-[#173e30]
             "
           >
             {memberName}
           </p>
 
-          <p className="mt-1 break-all text-sm text-[#827d73]">
+          <p className="mt-1 break-all font-sans text-[15px] font-normal text-[#827d73]">
             {member.email}
           </p>
         </div>
@@ -287,11 +284,11 @@ export default function RoleChangeDialog({
         ============================================== */}
 
         <div className="mt-6">
-          <p className="text-sm font-semibold text-[#173e30]">
+          <p className="font-sans text-[14px] font-medium text-[#173e30]">
             Current role
           </p>
 
-          <p className="mt-2 text-sm text-[#827d73]">
+          <p className="mt-2 font-sans text-[16px] font-normal leading-[26px] text-[#827d73]">
             {MEMBERSHIP_ROLE_LABELS[member.role]
               ?? "Unknown role"}
           </p>
@@ -323,14 +320,14 @@ export default function RoleChangeDialog({
                 bg-[#f5eee3] p-4
               "
             >
-              <p className="text-sm font-semibold text-[#72552c]">
+              <p className="font-sans text-[14px] font-medium text-[#72552c]">
                 Confirm role change
               </p>
 
               <div
                 className="
                   mt-3 flex flex-wrap items-center
-                  gap-2 text-sm
+                  gap-2 font-sans text-[15px] font-normal
                 "
               >
                 <span className="text-[#827d73]">
@@ -345,12 +342,12 @@ export default function RoleChangeDialog({
                   →
                 </span>
 
-                <span className="font-semibold text-[#075037]">
+                <span className="font-medium text-[#075037]">
                   {MEMBERSHIP_ROLE_LABELS[selectedRole]}
                 </span>
               </div>
 
-              <p className="mt-3 text-sm text-[#72552c]">
+              <p className="mt-3 font-sans text-[13px] font-normal leading-5 text-[#72552c]">
                 This change will update the member&apos;s
                 permissions within the current organization.
               </p>
@@ -365,7 +362,7 @@ export default function RoleChangeDialog({
           <p
             className="
               mt-4 rounded-lg bg-[#f5eee3]
-              p-3 text-sm text-[#72552c]
+              p-3 font-sans text-[13px] font-normal leading-5 text-[#72552c]
             "
           >
             You are changing your own organization role.
@@ -382,7 +379,7 @@ export default function RoleChangeDialog({
             role="alert"
             className="
               mt-4 rounded-xl border border-red-200
-              bg-red-50 p-4 text-sm text-red-700
+              bg-red-50 p-4 font-sans text-[13px] font-normal leading-5 text-red-700
             "
           >
             {displayedError}
@@ -405,7 +402,7 @@ export default function RoleChangeDialog({
             onClick={handleClose}
             className="
               rounded-lg border border-[#ded8ce]
-              px-5 py-3 text-sm font-medium
+              px-5 py-3 font-sans text-[15px] font-medium
               text-[#173e30]
               hover:bg-[#fcf7f0]
               disabled:cursor-not-allowed
@@ -421,7 +418,7 @@ export default function RoleChangeDialog({
             onClick={() => void handleConfirm()}
             className="
               rounded-lg bg-[#075037]
-              px-5 py-3 text-sm font-semibold
+              px-5 py-3 font-sans text-[15px] font-medium
               text-white transition-colors
               hover:bg-[#173e30]
               disabled:cursor-not-allowed

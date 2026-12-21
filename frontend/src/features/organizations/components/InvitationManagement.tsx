@@ -158,7 +158,7 @@ export default function InvitationManagement({
             mt-6 rounded-xl
             border border-red-200
             bg-red-50 p-4
-            text-sm text-red-700
+            font-sans text-[13px] font-normal leading-5 text-red-700
           "
         >
           {accessError === "session" &&

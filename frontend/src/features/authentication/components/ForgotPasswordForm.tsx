@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
@@ -213,14 +212,13 @@ export default function ForgotPasswordForm() {
           <DocketLogo variant="dark" size="md" />
         </div>
 
-        <h1 className="font-serif text-[32px] font-bold leading-tight tracking-[-0.035em] text-[#173e30] sm:text-[36px]">
-          Check your{" "}
-          <span className="text-[#c49a55]">email</span>
+        <h1 className="font-sans text-[28px] font-bold leading-[1.2] tracking-[-0.035em] text-[#173e30] sm:text-[32px]">
+          Check your email
         </h1>
 
-        <p className="mt-3 max-w-[420px] font-sans text-[15px] leading-relaxed text-[#69645e] sm:text-[16px]">
+        <p className="mt-3 max-w-[420px] font-sans text-[16px] font-normal leading-[26px] text-[#69645e]">
           If an account exists for{" "}
-          <span className="font-semibold text-[#173e30]">
+          <span className="font-medium text-[#173e30]">
             {submittedEmail}
           </span>
           , we&apos;ll send a password reset link.
@@ -235,20 +233,20 @@ export default function ForgotPasswordForm() {
         {error && (
           <p
             role="alert"
-            className="w-full text-center text-sm text-red-600"
+            className="w-full text-center font-sans text-[13px] font-normal leading-5 text-red-600"
           >
             {error}
           </p>
         )}
 
-        <div className="mt-3 flex w-full flex-wrap items-center justify-center gap-1 font-sans text-[14px] text-[#69645e]">
+        <div className="mt-3 flex w-full flex-wrap items-center justify-center gap-1 font-sans text-[13px] font-normal leading-5 text-[#5f6b66]">
           <span>Didn&apos;t receive the email?</span>
 
           <button
             type="button"
             onClick={handleResend}
             disabled={isSubmitting || cooldown > 0}
-            className="font-semibold text-[#173e30] underline underline-offset-4 hover:text-[#c49a55] disabled:cursor-not-allowed disabled:opacity-50"
+            className="font-sans text-[15px] font-medium tabular-nums text-[#173e30] underline underline-offset-4 hover:text-[#c49a55] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isSubmitting
               ? "Sending..."
@@ -260,7 +258,7 @@ export default function ForgotPasswordForm() {
 
         <Link
           href="/login"
-          className="mt-6 inline-flex items-center gap-2 font-sans text-[14px] font-semibold text-[#173e30] underline underline-offset-4 transition-colors hover:text-[#c49a55]"
+          className="mt-6 inline-flex items-center gap-2 font-sans text-[15px] font-medium text-[#173e30] underline underline-offset-4 transition-colors hover:text-[#c49a55]"
         >
           <ArrowLeftIcon />
           Back to sign in
@@ -284,12 +282,11 @@ export default function ForgotPasswordForm() {
 
       {/* Heading */}
       <header className="w-full">
-        <h1 className="font-serif text-[32px] font-bold leading-tight tracking-[-0.035em] text-[#173e30] sm:text-[36px]">
-          Forgot your{" "}
-          <span className="text-[#c49a55]">password?</span>
+        <h1 className="font-sans text-[28px] font-bold leading-[1.2] tracking-[-0.035em] text-[#173e30] sm:text-[32px]">
+          Forgot your password?
         </h1>
 
-        <p className="mt-3 max-w-[430px] font-sans text-[16px] leading-relaxed text-[#69645e] sm:text-[18px]">
+        <p className="mt-3 max-w-[430px] font-sans text-[16px] font-normal leading-[26px] text-[#69645e]">
           No worries. Enter your email and we&apos;ll send you a link
           to reset your password.
         </p>
@@ -306,7 +303,7 @@ export default function ForgotPasswordForm() {
         {error && (
           <p
             role="alert"
-            className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+            className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 font-sans text-[13px] font-normal leading-5 text-red-700"
           >
             {error}
           </p>
@@ -316,7 +313,7 @@ export default function ForgotPasswordForm() {
         <div className="space-y-2">
           <label
             htmlFor="forgot-email"
-            className="block font-sans text-[14px] font-semibold text-[#173e30] sm:text-[15px]"
+            className="block font-sans text-[14px] font-medium text-[#173e30]"
           >
             Email
           </label>
@@ -333,7 +330,7 @@ export default function ForgotPasswordForm() {
             autoComplete="email"
             maxLength={255}
             required
-            className="h-[54px] w-full rounded-[12px] border border-[#e1ddd6] bg-white px-4 font-sans text-[16px] text-[#292929] outline-none transition-all placeholder:text-[#99938c] focus:border-[#304633] focus:ring-2 focus:ring-[#304633]/10"
+            className="h-[54px] w-full rounded-[12px] border border-[#e1ddd6] bg-white px-4 font-sans text-[16px] font-normal text-[#292929] outline-none transition-all placeholder:text-[#99938c] focus:border-[#304633] focus:ring-2 focus:ring-[#304633]/10"
           />
         </div>
 
@@ -341,7 +338,7 @@ export default function ForgotPasswordForm() {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="flex h-[52px] w-full items-center justify-center gap-3 rounded-[11px] bg-[#075037] px-6 font-sans text-[16px] font-semibold text-white transition-all duration-200 hover:bg-[#06422f] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70"
+          className="flex h-[52px] w-full items-center justify-center gap-3 rounded-[11px] bg-[#075037] px-6 font-sans text-[15px] font-medium text-white transition-all duration-200 hover:bg-[#06422f] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70"
         >
           {isSubmitting ? (
             <>
@@ -361,7 +358,7 @@ export default function ForgotPasswordForm() {
       {/* Back to login */}
       <Link
         href="/login"
-        className="mt-8 inline-flex items-center gap-2 font-sans text-[16px] font-semibold text-[#075037] underline underline-offset-4 transition-colors hover:text-[#c49a55]"
+        className="mt-8 inline-flex items-center gap-2 font-sans text-[15px] font-medium text-[#075037] underline underline-offset-4 transition-colors hover:text-[#c49a55]"
       >
         <ArrowLeftIcon />
         Back to sign in

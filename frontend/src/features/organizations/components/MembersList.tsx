@@ -107,7 +107,7 @@ function MemberRoleBadge({
         inline-flex items-center
         whitespace-nowrap rounded-full
         border px-3 py-1.5
-        text-xs font-semibold
+        font-sans text-[14px] font-medium tabular-nums
         ${roleStyles[role]}
       `}
     >
@@ -214,18 +214,14 @@ export default function MembersList({
             <h2
               id="organization-members-heading"
               className="
-                font-serif text-xl
-                font-bold tracking-tight
-                text-[#173e30]
-                sm:text-2xl
+                font-sans text-[22px] font-semibold leading-[1.3] tracking-tight text-[#173e30]
               "
             >
               Your team
             </h2>
 
             <p className="
-              mt-1 text-sm
-              leading-relaxed text-[#827d73]
+              mt-1 font-sans text-[16px] font-normal leading-[26px] text-[#827d73]
             ">
               Manage the people who belong to your workspace.
             </p>
@@ -241,7 +237,7 @@ export default function MembersList({
             items-center gap-2
             rounded-full bg-[#e8eee4]
             px-3 py-2
-            text-xs font-semibold
+            font-sans text-[14px] font-medium tabular-nums
             text-[#075037]
           "
         >
@@ -282,13 +278,13 @@ export default function MembersList({
 
           <div className="text-center">
             <p className="
-              text-sm font-semibold text-[#173e30]
+              font-sans text-[14px] font-medium text-[#173e30]
             ">
               Loading your team
             </p>
 
             <p className="
-              mt-1 text-xs text-[#827d73]
+              mt-1 font-sans text-[13px] font-normal leading-5 text-[#5f6b66]
             ">
               Retrieving organization members...
             </p>
@@ -330,13 +326,13 @@ export default function MembersList({
 
             <div className="min-w-0">
               <p className="
-                text-sm font-semibold text-red-800
+                font-sans text-[14px] font-medium text-red-800
               ">
                 Unable to load organization members
               </p>
 
               <p className="
-                mt-1 text-sm leading-relaxed text-red-700
+                mt-1 font-sans text-[13px] font-normal leading-5 text-red-700
               ">
                 {error}
               </p>
@@ -352,7 +348,7 @@ export default function MembersList({
               justify-center gap-2
               rounded-xl bg-[#075037]
               px-5 py-2.5
-              text-sm font-semibold text-white
+              font-sans text-[15px] font-medium text-white
               transition-colors
               hover:bg-[#173e30]
               disabled:cursor-not-allowed
@@ -400,15 +396,13 @@ export default function MembersList({
           </div>
 
           <h3 className="
-            mt-5 font-serif text-xl
-            font-bold text-[#173e30]
+            mt-5 font-sans text-[22px] font-semibold leading-[1.3] text-[#173e30]
           ">
             Your team starts here
           </h3>
 
           <p className="
-            mt-2 max-w-sm text-sm
-            leading-relaxed text-[#827d73]
+            mt-2 max-w-sm font-sans text-[16px] font-normal leading-[26px] text-[#827d73]
           ">
             There are currently no organization members
             to display.
@@ -430,8 +424,7 @@ export default function MembersList({
               hidden items-center gap-4
               border-b border-[#eee8de]
               bg-[#faf8f3] px-6 py-3.5
-              text-[11px] font-semibold
-              uppercase tracking-[0.12em]
+              font-sans text-[14px] font-medium normal-case
               text-[#827d73]
               lg:grid
               lg:grid-cols-[minmax(0,2fr)_minmax(0,1.4fr)_minmax(0,0.8fr)_minmax(0,1fr)_auto]
@@ -505,8 +498,7 @@ export default function MembersList({
                         items-center gap-2
                       ">
                         <p className="
-                          break-words text-sm
-                          font-semibold text-[#173e30]
+                          break-words font-sans text-[15px] font-normal text-[#173e30]
                         ">
                           {getMemberName(member)}
                         </p>
@@ -516,8 +508,7 @@ export default function MembersList({
                             rounded-full
                             bg-[#f5eee3]
                             px-2.5 py-1
-                            text-[10px] font-semibold
-                            text-[#72552c]
+                            font-sans text-[14px] font-medium text-[#72552c]
                           ">
                             You
                           </span>
@@ -526,8 +517,7 @@ export default function MembersList({
                       </div>
 
                       <p className="
-                        mt-1 break-all
-                        text-xs text-[#827d73]
+                        mt-1 break-all font-sans text-[15px] font-normal text-[#827d73]
                       ">
                         {member.email}
                       </p>
@@ -542,8 +532,7 @@ export default function MembersList({
                   <div className="min-w-0">
 
                     <p className="
-                      mb-2 text-[11px]
-                      font-medium text-[#a19b91]
+                      mb-2 font-sans text-[14px] font-medium text-[#5f6b66]
                       lg:sr-only
                     ">
                       Organization role
@@ -562,8 +551,7 @@ export default function MembersList({
                   <div>
 
                     <p className="
-                      mb-2 text-[11px]
-                      font-medium text-[#a19b91]
+                      mb-2 font-sans text-[14px] font-medium text-[#5f6b66]
                       lg:sr-only
                     ">
                       Membership status
@@ -582,16 +570,14 @@ export default function MembersList({
                   <div>
 
                     <p className="
-                      mb-2 text-[11px]
-                      font-medium text-[#a19b91]
+                      mb-2 font-sans text-[14px] font-medium text-[#5f6b66]
                       lg:sr-only
                     ">
                       Joined
                     </p>
 
                     <p className="
-                      text-sm font-medium
-                      text-[#52644b]
+                      font-sans text-[15px] font-normal tabular-nums text-[#52644b]
                     ">
                       {formatJoinedDate(member.joined_at)}
                     </p>
@@ -624,8 +610,7 @@ export default function MembersList({
                         gap-2 rounded-xl
                         border border-[#d9e2d5]
                         bg-white px-4 py-2.5
-                        text-sm font-semibold
-                        text-[#075037]
+                        font-sans text-[15px] font-medium text-[#075037]
                         transition-all duration-200
                         hover:border-[#075037]
                         hover:bg-[#e8eee4]
@@ -685,8 +670,7 @@ export default function MembersList({
             <p
               aria-live="polite"
               className="
-                text-xs font-medium
-                text-[#827d73]
+                font-sans text-[13px] font-normal tabular-nums text-[#5f6b66]
               "
             >
               Showing{" "}
@@ -720,8 +704,7 @@ export default function MembersList({
                   rounded-xl border
                   border-[#e5e0d5]
                   bg-white px-4 py-2.5
-                  text-xs font-semibold
-                  text-[#52644b]
+                  font-sans text-[15px] font-medium text-[#52644b]
                   transition-colors
                   hover:bg-[#f8f6f1]
                   disabled:cursor-not-allowed
@@ -733,8 +716,7 @@ export default function MembersList({
 
               <span className="
                 min-w-20 text-center
-                text-xs font-medium
-                text-[#827d73]
+                font-sans text-[13px] font-normal tabular-nums text-[#5f6b66]
               ">
                 Page {page} of {totalPages}
               </span>
@@ -749,8 +731,7 @@ export default function MembersList({
                   rounded-xl border
                   border-[#e5e0d5]
                   bg-white px-4 py-2.5
-                  text-xs font-semibold
-                  text-[#52644b]
+                  font-sans text-[15px] font-medium text-[#52644b]
                   transition-colors
                   hover:bg-[#f8f6f1]
                   disabled:cursor-not-allowed

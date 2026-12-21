@@ -28,7 +28,7 @@ function StepIndicator({
       <div className="flex min-w-[125px] flex-col items-center">
 
         <div
-          className={`flex h-12 w-12 items-center justify-center rounded-full font-sans text-[17px] font-bold transition-all ${
+          className={`flex h-12 w-12 items-center justify-center rounded-full font-sans text-[16px] font-semibold tabular-nums transition-all ${
             currentStep === 1
               ? "bg-[#075037] text-white shadow-md"
               : "bg-[#43a779] text-white"
@@ -54,7 +54,7 @@ function StepIndicator({
         </div>
 
         <p
-          className={`mt-2 text-center font-sans text-[14px] font-semibold ${
+          className={`mt-2 text-center font-sans text-[14px] font-medium ${
             currentStep === 1
               ? "text-[#075037]"
               : "text-[#43a779]"
@@ -80,7 +80,7 @@ function StepIndicator({
       <div className="flex min-w-[125px] flex-col items-center">
 
         <div
-          className={`flex h-12 w-12 items-center justify-center rounded-full font-sans text-[17px] font-bold transition-all ${
+          className={`flex h-12 w-12 items-center justify-center rounded-full font-sans text-[16px] font-semibold tabular-nums transition-all ${
             currentStep === 2
               ? "bg-[#075037] text-white shadow-md"
               : "border-2 border-[#e1ddd6] bg-white/70 text-[#899098]"
@@ -90,7 +90,7 @@ function StepIndicator({
         </div>
 
         <p
-          className={`mt-2 text-center font-sans text-[14px] font-semibold ${
+          className={`mt-2 text-center font-sans text-[14px] font-medium ${
             currentStep === 2
               ? "text-[#075037]"
               : "text-[#899098]"
@@ -524,11 +524,11 @@ function FeatureStrip() {
 
           <div className="min-w-0">
 
-            <h3 className="font-sans text-[17px] font-bold text-[#075037]">
+            <h3 className="font-sans text-[22px] font-semibold leading-[1.3] text-[#075037]">
               {feature.title}
             </h3>
 
-            <p className="mt-1 font-sans text-[13px] leading-relaxed text-[#737a82]">
+            <p className="mt-1 font-sans text-[16px] font-normal leading-[26px] text-[#737a82]">
               {feature.description}
             </p>
 

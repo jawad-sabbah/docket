@@ -75,8 +75,7 @@ const buttonClass = `
   items-center justify-center gap-2
   rounded-xl border border-[#ded9cf]
   bg-white px-4 py-2
-  text-sm font-semibold
-  text-[#52644b]
+  font-sans text-[15px] font-medium text-[#52644b]
   transition-all duration-200
   hover:border-[#c8bda9]
   hover:bg-[#faf6ee]
@@ -159,8 +158,7 @@ function InvitationRoleBadge({
       className="
         inline-flex items-center
         rounded-full border border-[#d4dfd1]
-        bg-[#e8eee4] px-3 py-1
-        text-xs font-semibold
+        bg-[#e8eee4] px-3 py-1 font-sans text-[14px] font-medium tabular-nums
         text-[#075037]
       "
     >
@@ -184,8 +182,7 @@ function InvitationStatusBadge({
     <span
       className={`
         inline-flex items-center gap-2
-        rounded-full border px-3 py-1
-        text-xs font-semibold
+        rounded-full border px-3 py-1 font-sans text-[14px] font-medium tabular-nums
         ${status.className}
       `}
     >
@@ -218,9 +215,7 @@ function InvitationDate({
     <div className="min-w-0">
 
       <p className="
-        text-[11px] font-medium
-        uppercase tracking-wide
-        text-[#a19b91]
+        font-sans text-[14px] font-medium normal-case text-[#5f6b66]
       ">
         {label}
       </p>
@@ -228,8 +223,7 @@ function InvitationDate({
       <time
         dateTime={value}
         className={`
-          mt-1 block text-sm
-          font-semibold
+          mt-1 block font-sans text-[15px] font-normal tabular-nums
           ${
             expired
               ? "text-red-700"
@@ -365,11 +359,11 @@ function Notice({
 
       <div className="min-w-0 flex-1">
 
-        <p className={`text-sm font-semibold ${style.title}`}>
+        <p className={`font-sans text-[14px] font-medium ${style.title}`}>
           {notice.title}
         </p>
 
-        <p className={`mt-1 text-xs leading-relaxed ${style.text}`}>
+        <p className={`mt-1 font-sans text-[13px] font-normal leading-5 ${style.text}`}>
           {notice.text}
         </p>
 
@@ -771,10 +765,7 @@ export default function PendingInvitations({
               <h2
                 id={`${id}-pending-title`}
                 className="
-                  font-serif text-xl
-                  font-bold tracking-tight
-                  text-[#173e30]
-                  sm:text-2xl
+                  font-sans text-[22px] font-semibold leading-[1.3] tracking-tight text-[#173e30]
                 "
               >
                 Pending invitations
@@ -782,8 +773,7 @@ export default function PendingInvitations({
 
               <span className="
                 rounded-full bg-[#e8eee4]
-                px-3 py-1
-                text-xs font-semibold
+                px-3 py-1 font-sans text-[14px] font-medium tabular-nums
                 text-[#075037]
               ">
                 {pendingCount}
@@ -791,8 +781,7 @@ export default function PendingInvitations({
             </div>
 
             <p className="
-              mt-1 text-sm leading-relaxed
-              text-[#827d73]
+              mt-1 font-sans text-[16px] font-normal leading-[26px] text-[#827d73]
             ">
               Track and manage invitations sent to your team.
             </p>
@@ -870,14 +859,14 @@ export default function PendingInvitations({
 
           <div className="text-center">
             <p className="
-              text-sm font-semibold
+              font-sans text-[14px] font-medium
               text-[#173e30]
             ">
               Loading invitations
             </p>
 
             <p className="
-              mt-1 text-xs text-[#827d73]
+              mt-1 font-sans text-[13px] font-normal leading-5 text-[#5f6b66]
             ">
               Retrieving your team&apos;s invitations...
             </p>
@@ -919,13 +908,13 @@ export default function PendingInvitations({
 
             <div>
               <p className="
-                text-sm font-semibold text-red-800
+                font-sans text-[14px] font-medium text-red-800
               ">
                 Unable to load invitations
               </p>
 
               <p className="
-                mt-1 text-sm text-red-700
+                mt-1 font-sans text-[13px] font-normal leading-5 text-red-700
               ">
                 {error}
               </p>
@@ -979,15 +968,13 @@ export default function PendingInvitations({
             </div>
 
             <h3 className="
-              mt-5 font-serif text-xl
-              font-bold text-[#173e30]
+              mt-5 font-sans text-[22px] font-semibold leading-[1.3] text-[#173e30]
             ">
               All caught up!
             </h3>
 
             <p className="
-              mt-2 max-w-sm text-sm
-              leading-relaxed text-[#827d73]
+              mt-2 max-w-sm font-sans text-[16px] font-normal leading-[26px] text-[#827d73]
             ">
               There are no pending invitations right now.
               New employee invitations will appear here.
@@ -1009,13 +996,13 @@ export default function PendingInvitations({
 
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <p className="
-                text-xs font-medium text-[#827d73]
+                font-sans text-[13px] font-normal tabular-nums text-[#5f6b66]
               ">
                 Manage your outstanding invitations
               </p>
 
               <span className="
-                text-xs text-[#a19b91]
+                font-sans text-[13px] font-normal tabular-nums text-[#5f6b66]
               ">
                 {data.items.length} displayed
               </span>
@@ -1093,15 +1080,13 @@ export default function PendingInvitations({
                         <div className="min-w-0 flex-1">
 
                           <p className="
-                            break-all text-sm
-                            font-semibold text-[#173e30]
-                            sm:text-[15px]
+                            break-all font-sans text-[15px] font-normal text-[#173e30]
                           ">
                             {item.invited_email}
                           </p>
 
                           <p className="
-                            mt-1 text-xs text-[#a19b91]
+                            mt-1 font-sans text-[13px] font-normal tabular-nums text-[#5f6b66]
                           ">
                             Invitation recipient
                           </p>
@@ -1178,8 +1163,7 @@ export default function PendingInvitations({
                               border border-[#d4dfd1]
                               bg-[#e8eee4]
                               px-4 py-2
-                              text-xs font-semibold
-                              text-[#075037]
+                              font-sans text-[14px] font-medium text-[#075037]
                               transition-all duration-200
                               hover:border-[#075037]
                               hover:bg-[#dce8d9]
@@ -1238,8 +1222,7 @@ export default function PendingInvitations({
                               items-center justify-center
                               gap-2 rounded-xl
                               border border-[#efcccc]
-                              bg-white px-4 py-2
-                              text-xs font-semibold
+                              bg-white px-4 py-2 font-sans text-[15px] font-medium
                               text-[#a43d3d]
                               transition-all duration-200
                               hover:border-red-300
@@ -1280,7 +1263,7 @@ export default function PendingInvitations({
                       ) : (
                         <div className="
                           flex items-center
-                          text-xs text-[#a19b91]
+                          font-sans text-[13px] font-normal tabular-nums text-[#5f6b66]
                         ">
                           {!canManage
                               ? "Invitation management unavailable"
@@ -1318,7 +1301,7 @@ export default function PendingInvitations({
                         </svg>
 
                         <p className="
-                          text-xs leading-relaxed
+                          font-sans text-[13px] font-normal leading-5
                           text-red-700
                         ">
                           This invitation has passed its expiration
@@ -1354,7 +1337,7 @@ export default function PendingInvitations({
         >
 
           <p className="
-            text-xs font-medium text-[#827d73]
+            font-sans text-[13px] font-normal tabular-nums text-[#5f6b66]
           ">
             Page{" "}
             <span className="text-[#173e30]">
@@ -1474,8 +1457,7 @@ export default function PendingInvitations({
           <h3
             id={revokeTitleId}
             className="
-              mt-5 font-serif text-2xl
-              font-bold text-[#173e30]
+              mt-5 font-sans text-[22px] font-semibold leading-[1.3] text-[#173e30]
             "
           >
             Revoke invitation?
@@ -1484,8 +1466,7 @@ export default function PendingInvitations({
           <p
             id={revokeDescriptionId}
             className="
-              mt-3 text-sm leading-relaxed
-              text-[#827d73]
+              mt-3 font-sans text-[16px] font-normal leading-[26px] text-[#827d73]
             "
           >
             Are you sure you want to revoke the invitation
@@ -1506,15 +1487,14 @@ export default function PendingInvitations({
             bg-[#faf8f3] p-4
           ">
             <p className="
-              text-xs font-semibold
+              font-sans text-[14px] font-medium
               text-[#173e30]
             ">
               What happens next?
             </p>
 
             <p className="
-              mt-2 text-xs leading-relaxed
-              text-[#827d73]
+              mt-2 font-sans text-[13px] font-normal leading-5 text-[#5f6b66]
             ">
               The invitation will be revoked, and the
               recipient will no longer be able to join
@@ -1548,8 +1528,7 @@ export default function PendingInvitations({
               className="
                 min-h-11 rounded-xl
                 bg-red-700 px-5
-                text-sm font-semibold
-                text-white
+                font-sans text-[15px] font-medium text-white
                 transition-colors
                 hover:bg-red-800
                 disabled:cursor-not-allowed

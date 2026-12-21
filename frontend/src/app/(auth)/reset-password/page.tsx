@@ -71,7 +71,7 @@ function ResetPasswordFallback() {
       >
         <div className="h-10 w-10 animate-spin rounded-full border-[3px] border-[#e5d6bd] border-t-[#304633]" />
 
-        <p className="font-sans text-[14px] font-medium text-[#827d73]">
+        <p className="font-sans text-[13px] font-normal leading-5 text-[#5f6b66]">
           Loading password reset...
         </p>
       </div>

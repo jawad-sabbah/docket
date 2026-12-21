@@ -38,7 +38,7 @@ function ConfirmationFallback() {
       <div className="flex flex-col items-center gap-4">
         <div className="h-8 w-8 animate-spin rounded-full border-[3px] border-[#e5d6bd] border-t-[#304633]" />
 
-        <p className="font-sans text-sm text-[#827d73]">
+        <p className="font-sans text-[13px] font-normal leading-5 text-[#5f6b66]">
           Loading verification...
         </p>
       </div>

@@ -1,22 +1,36 @@
-
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import {
+  Outfit,
+  Instrument_Serif,
+  Geist_Mono,
+} from "next/font/google";
 
 import "./globals.css";
 
 import { AuthProvider } from "@/features/authentication/providers/AuthProvider";
-import {
-  OrganizationProvider,
-} from "@/features/organizations/contexts/OrganizationProvider";
+import { OrganizationProvider } from "@/features/organizations/contexts/OrganizationProvider";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+// Main application font
+const outfit = Outfit({
+  variable: "--font-ui",
   subsets: ["latin"],
+  display: "swap",
 });
 
+// Accent font for landing and login pages
+const instrumentSerif = Instrument_Serif({
+  variable: "--font-accent",
+  subsets: ["latin"],
+  weight: "400",
+  style: "italic",
+  display: "swap",
+});
+
+// Monospace font
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -30,12 +44,12 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${outfit.variable} ${instrumentSerif.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         <AuthProvider>
           <OrganizationProvider>
-          {children}
+            {children}
           </OrganizationProvider>
         </AuthProvider>
       </body>

@@ -54,7 +54,7 @@ function TextField({
     <div className="min-w-0 space-y-2">
       <label
         htmlFor={id}
-        className="block font-sans text-[14px] font-semibold text-[#263e31]"
+        className="block font-sans text-[14px] font-medium text-[#263e31]"
       >
         {label}
       </label>
@@ -70,7 +70,7 @@ function TextField({
         required
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${id}-error` : undefined}
-        className={`h-[48px] w-full rounded-[12px] border bg-white px-4 font-sans text-[16px] text-[#292929] outline-none transition-all placeholder:text-[#99938c] focus:border-[#304633] focus:ring-2 focus:ring-[#304633]/10 ${
+        className={`h-[48px] w-full rounded-[12px] border bg-white px-4 font-sans text-[16px] font-normal text-[#292929] outline-none transition-all placeholder:text-[#99938c] focus:border-[#304633] focus:ring-2 focus:ring-[#304633]/10 ${
           error ? "border-red-500" : "border-[#e1ddd6]"
         }`}
       />
@@ -79,7 +79,7 @@ function TextField({
         <p
           id={`${id}-error`}
           role="alert"
-          className="text-xs text-red-600"
+          className="text-[13px] font-normal leading-5 text-red-600"
         >
           {error}
         </p>
@@ -458,16 +458,16 @@ export default function RegisterForm() {
       {/* Heading */}
 
       <header className="mb-7 text-center lg:text-left">
-        <h1 className="font-serif text-[30px] font-bold leading-tight tracking-[-0.035em] text-[#263e31] sm:text-[34px]">
+        <h1 className="font-sans text-[28px] font-bold leading-[1.2] tracking-[-0.035em] text-[#263e31] sm:text-[32px]">
           Create your{" "}
-          <span className="text-[#c49a55]">
+          <span>
             account
           </span>
         </h1>
 
-        <p className="mt-2 font-sans text-[16px] text-[#827d73]">
+        <p className="mt-2 font-sans text-[16px] font-normal leading-[26px] text-[#827d73]">
           Start your{" "}
-          <span className="font-semibold text-[#304633]">
+          <span className="font-medium text-[#304633]">
             Docket
           </span>{" "}
           journey.
@@ -485,7 +485,7 @@ export default function RegisterForm() {
             border border-[#E6DDD1]
             bg-[#F7F0E6]
             px-4 py-3
-            text-sm font-medium
+            text-[16px] font-normal leading-[26px]
             text-[#304633]
           "
         >
@@ -507,7 +507,7 @@ export default function RegisterForm() {
         {formError && (
           <div
             role="alert"
-            className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+            className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-[13px] font-normal leading-5 text-red-700"
           >
             {formError}
           </div>
@@ -518,7 +518,7 @@ export default function RegisterForm() {
         <div className="grid grid-cols-1 gap-[19px] sm:grid-cols-2">
           <TextField
             id="firstName"
-            label="First Name"
+            label="First name"
             placeholder="Enter your first name"
             type="text"
             value={values.firstName}
@@ -531,7 +531,7 @@ export default function RegisterForm() {
 
           <TextField
             id="lastName"
-            label="Last Name"
+            label="Last name"
             placeholder="Enter your last name"
             type="text"
             value={values.lastName}
@@ -575,7 +575,7 @@ export default function RegisterForm() {
 
         <PasswordInput
           id="confirmPassword"
-          label="Confirm Password"
+          label="Confirm password"
           placeholder="Confirm your password"
           value={values.confirmPassword}
           onChange={(value) =>
@@ -590,7 +590,7 @@ export default function RegisterForm() {
           type="submit"
           disabled={isSubmitting}
           aria-busy={isSubmitting}
-          className="mt-1 flex h-[48px] w-full items-center justify-center gap-2 rounded-[11px] bg-[#304633] px-6 font-sans text-[15px] font-semibold text-white transition-all duration-200 hover:bg-[#24392a] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#304633] disabled:cursor-not-allowed disabled:opacity-90 sm:w-fit"
+          className="mt-1 flex h-[48px] w-full items-center justify-center gap-2 rounded-[11px] bg-[#304633] px-6 font-sans text-[15px] font-medium text-white transition-all duration-200 hover:bg-[#24392a] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#304633] disabled:cursor-not-allowed disabled:opacity-90 sm:w-fit"
         >
           {isSubmitting ? (
             isRedirectingToVerification
@@ -612,7 +612,7 @@ export default function RegisterForm() {
             aria-live="polite"
             className="mt-3 space-y-3"
           >
-            <p className="flex items-center justify-center gap-1 font-sans text-[13px] font-semibold text-[#88857e]">
+            <p className="flex items-center justify-center gap-1 font-sans text-[13px] font-normal leading-5 text-[#5f6b66]">
               {isRedirectingToVerification
                 ? "Preparing your verification options..."
                 : "Creating your Docket account"}
@@ -631,7 +631,7 @@ export default function RegisterForm() {
               <div className="docket-loading-bar absolute left-0 top-0 h-full w-[35%] rounded-full bg-gradient-to-r from-[#c49a55] to-[#304633]" />
             </div>
 
-            <p className="text-center font-sans text-[12px] text-[#aaa49a]">
+            <p className="text-center font-sans text-[13px] font-normal leading-5 text-[#5f6b66]">
               Please wait while we process your request.
             </p>
           </div>
@@ -640,7 +640,7 @@ export default function RegisterForm() {
 
       {/* Sign in — preserve invitation navigation */}
 
-      <p className="mt-7 text-center font-sans text-[14px] text-[#827d73]">
+      <p className="mt-7 text-center font-sans text-[16px] font-normal leading-[26px] text-[#827d73]">
         Already have an account?{" "}
 
         <Link
@@ -649,7 +649,7 @@ export default function RegisterForm() {
               ? "/login?from=invitation"
               : "/login"
           }
-          className="font-semibold text-[#304633] hover:text-[#c49a55]"
+          className="text-[15px] font-medium text-[#304633] hover:text-[#c49a55]"
         >
           Sign in
         </Link>

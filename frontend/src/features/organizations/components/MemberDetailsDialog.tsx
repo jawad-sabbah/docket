@@ -97,8 +97,7 @@ export default function MemberDetailsDialog({
         border border-[#e5e5dc]
         bg-white p-0
 
-        text-[#173e30]
-        shadow-2xl
+        font-sans text-[#173e30] shadow-2xl
 
         backdrop:bg-[#10281e]/40
         backdrop:backdrop-blur-sm

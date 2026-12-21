@@ -127,14 +127,14 @@ export default function CreateOrganizationForm({
       {/* Heading */}
 
       <div className="text-center">
-        <h1 className="font-serif text-[30px] font-bold leading-tight tracking-[-0.035em] text-[#075037] sm:text-[38px] lg:text-[44px]">
+        <h1 className="font-sans text-[28px] font-bold leading-[1.2] tracking-[-0.035em] text-[#075037] sm:text-[32px]">
           Create your{" "}
-          <span className="text-[#dca343]">
+          <span className="text-inherit">
             organization
           </span>
         </h1>
 
-        <p className="mx-auto mt-3 max-w-[590px] font-sans text-[15px] leading-relaxed text-[#707780] sm:text-[17px]">
+        <p className="mx-auto mt-3 max-w-[590px] font-sans text-[16px] font-normal leading-[26px] text-[#707780]">
           Set up your workspace to start organizing and extracting
           value from your business documents.
         </p>
@@ -151,7 +151,7 @@ export default function CreateOrganizationForm({
 
           <label
             htmlFor="organization-name"
-            className="block font-sans text-[15px] font-bold text-[#075037]"
+            className="block font-sans text-[14px] font-medium text-[#075037]"
           >
             Organization name{" "}
             <span className="text-red-500">*</span>
@@ -195,7 +195,7 @@ export default function CreateOrganizationForm({
               disabled={isSubmitting}
               aria-invalid={Boolean(error)}
               aria-describedby="organization-name-hint organization-name-error"
-              className={`h-[64px] w-full rounded-[13px] border bg-white pl-14 pr-5 font-sans text-[16px] text-[#292929] outline-none transition-all placeholder:text-[#929292] focus:border-[#075037] focus:ring-2 focus:ring-[#075037]/10 disabled:cursor-not-allowed disabled:opacity-70 ${
+              className={`h-[64px] w-full rounded-[13px] border bg-white pl-14 pr-5 font-sans text-[16px] font-normal text-[#292929] outline-none transition-all placeholder:text-[#929292] focus:border-[#075037] focus:ring-2 focus:ring-[#075037]/10 disabled:cursor-not-allowed disabled:opacity-70 ${
                 error
                   ? "border-red-400"
                   : "border-[#e1ddd6]"
@@ -205,7 +205,7 @@ export default function CreateOrganizationForm({
 
           <div
             id="organization-name-hint"
-            className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-[#747b82]"
+            className="flex flex-wrap items-center gap-x-2 gap-y-1 font-sans text-[13px] font-normal leading-5 text-[#5f6b66]"
           >
             <svg
               width="17"
@@ -224,17 +224,17 @@ export default function CreateOrganizationForm({
             </svg>
 
             <span>Required</span>
-            <span>•</span>
-            <span>1–150 characters</span>
-            <span>•</span>
+            <span>&bull;</span>
+            <span>1&ndash;150 characters</span>
+            <span>&bull;</span>
             <span>Supports any language</span>
           </div>
 
           <p
-            className={`text-right text-xs ${
+            className={`text-right font-sans text-[13px] font-normal leading-5 tabular-nums ${
               characterCount > 150
                 ? "text-red-600"
-                : "text-[#99938c]"
+                : "text-[#5f6b66]"
             }`}
             aria-live="polite"
           >
@@ -245,7 +245,7 @@ export default function CreateOrganizationForm({
             <p
               id="organization-name-error"
               role="alert"
-              className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm leading-relaxed text-red-700"
+              className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 font-sans text-[13px] font-normal leading-5 text-red-700"
             >
               {error}
             </p>
@@ -257,7 +257,7 @@ export default function CreateOrganizationForm({
         <button
           type="submit"
           disabled={isSubmitting}
-          className="mt-2 flex h-[64px] w-full items-center justify-center gap-4 rounded-[13px] bg-[#075037] px-6 font-sans text-[16px] font-semibold text-white shadow-sm transition-all hover:bg-[#06422f] hover:shadow-md active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70"
+          className="mt-2 flex h-[64px] w-full items-center justify-center gap-4 rounded-[13px] bg-[#075037] px-6 font-sans text-[15px] font-medium text-white shadow-sm transition-all hover:bg-[#06422f] hover:shadow-md active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-70"
         >
           {isSubmitting ? (
             <>
