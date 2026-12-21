@@ -35,16 +35,12 @@ export default function MemberRoleSelect({
 }: MemberRoleSelectProps) {
   const selectId = useId();
 
-  // =======================================================
-  // MAIN RENDER
-  // =======================================================
-
   return (
     <div className="space-y-2">
       <label
         htmlFor={selectId}
         className="
-          block text-sm font-semibold
+          block font-sans text-[14px] font-medium
           text-[#173e30]
         "
       >
@@ -72,7 +68,8 @@ export default function MemberRoleSelect({
           w-full rounded-xl
           border border-[#ded8ce]
           bg-[#fcf7f0]
-          px-4 py-3 text-sm
+          px-4 py-3
+          font-sans text-[16px] font-normal
           text-[#173e30]
           outline-none transition-colors
           focus:border-[#075037]
@@ -93,7 +90,7 @@ export default function MemberRoleSelect({
       </select>
 
       {availableRoles.length === 0 && (
-        <p className="text-xs text-[#827d73]">
+        <p className="font-sans text-[13px] font-normal leading-5 text-[#5f6b66]">
           No role changes are currently available.
         </p>
       )}
