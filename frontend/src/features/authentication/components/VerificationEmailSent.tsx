@@ -145,7 +145,7 @@ export default function VerificationEmailSent({
 }: VerificationEmailSentProps) {
 
   // =======================================================
-  // INVITATION CONTEXT — DOC-31
+  // INVITATION CONTEXT â€” DOC-31
   // =======================================================
 
   const searchParams = useSearchParams();
@@ -251,34 +251,28 @@ export default function VerificationEmailSent({
 
       {/* Heading */}
 
-      <h1 className="font-serif text-[34px] font-bold tracking-[-0.035em] text-[#173e30] sm:text-[42px]">
+      <h1 className="font-sans text-[28px] font-bold leading-[1.2] tracking-[-0.035em] text-[#173e30] sm:text-[32px]">
         {isExistingAccount ? (
           <>
             Verify your{" "}
-            <span className="text-[#c49a55]">
-              email
-            </span>
+            email
           </>
         ) : emailSent ? (
           <>
             Check your{" "}
-            <span className="text-[#c49a55]">
-              inbox
-            </span>
+            inbox
           </>
         ) : (
           <>
             Account{" "}
-            <span className="text-[#c49a55]">
-              created
-            </span>
+            created
           </>
         )}
       </h1>
 
       {/* Description */}
 
-      <p className="mt-3 max-w-[470px] font-sans text-[15px] leading-relaxed text-[#69645e] sm:text-[17px]">
+      <p className="mt-3 max-w-[470px] font-sans text-[16px] font-normal leading-[26px] text-[#69645e]">
         {isExistingAccount
           ? "An account already exists with this email address. If you haven't verified it yet, request a new verification link below. If you've already verified it, you can sign in."
           : emailSent
@@ -311,7 +305,7 @@ export default function VerificationEmailSent({
           <path d="m22 7-10 7L2 7" />
         </svg>
 
-        <span className="break-all font-sans text-[15px] font-semibold text-[#263e31]">
+        <span className="break-all font-sans text-[16px] font-normal text-[#263e31]">
           {email}
         </span>
       </div>
@@ -322,7 +316,7 @@ export default function VerificationEmailSent({
         href="https://mail.google.com/"
         target="_blank"
         rel="noopener noreferrer"
-        className="mt-7 flex h-[52px] w-full max-w-[405px] items-center justify-center gap-3 rounded-[12px] bg-[#304633] px-6 font-sans text-[16px] font-semibold text-white transition-colors hover:bg-[#24392a]"
+        className="mt-7 flex h-[52px] w-full max-w-[405px] items-center justify-center gap-3 rounded-[12px] bg-[#304633] px-6 font-sans text-[15px] font-medium text-white transition-colors hover:bg-[#24392a]"
       >
         Open Gmail
 
@@ -345,8 +339,8 @@ export default function VerificationEmailSent({
 
       {/* Resend verification email */}
 
-      <div className="mt-7 flex flex-wrap items-center justify-center gap-2 font-sans text-[14px]">
-        <span className="text-[#827d73]">
+      <div className="mt-7 flex flex-wrap items-center justify-center gap-2 font-sans text-[13px] font-normal leading-5">
+        <span className="text-[#5f6b66]">
           {isExistingAccount
             ? "Need a new verification link?"
             : "Didn't receive it?"}
@@ -357,7 +351,7 @@ export default function VerificationEmailSent({
           onClick={handleResend}
           disabled={isResending || cooldown > 0}
           aria-busy={isResending}
-          className="font-semibold text-[#173e30] underline underline-offset-4 transition-colors hover:text-[#c49a55] disabled:cursor-not-allowed disabled:opacity-50"
+          className="font-sans text-[15px] font-medium tabular-nums text-[#173e30] underline underline-offset-4 transition-colors hover:text-[#c49a55] disabled:cursor-not-allowed disabled:opacity-50"
         >
           {isResending
             ? "Sending..."
@@ -373,7 +367,7 @@ export default function VerificationEmailSent({
         <p
           role="status"
           aria-live="polite"
-          className="mt-3 text-sm leading-relaxed text-[#304633]"
+          className="mt-3 font-sans text-[13px] font-normal leading-5 text-[#304633]"
         >
           {message}
         </p>
@@ -384,34 +378,34 @@ export default function VerificationEmailSent({
       {error && (
         <p
           role="alert"
-          className="mt-3 text-sm text-red-600"
+          className="mt-3 font-sans text-[13px] font-normal leading-5 text-red-600"
         >
           {error}
         </p>
       )}
 
-      {/* Sign in after verification — DOC-31 */}
+      {/* Sign in after verification â€” DOC-31 */}
 
       {(isExistingAccount || fromInvitation) && (
-        <p className="mt-5 max-w-[405px] font-sans text-[14px] text-[#69645e]">
+        <p className="mt-5 max-w-[405px] font-sans text-[13px] font-normal leading-5 text-[#5f6b66]">
           {fromInvitation
             ? "After verifying your email, return to this tab to continue with your invitation."
             : "Already verified?"}{" "}
 
           <Link
             href={loginHref}
-            className="font-semibold text-[#173e30] underline underline-offset-4 hover:text-[#c49a55]"
+            className="font-sans text-[15px] font-medium text-[#173e30] underline underline-offset-4 hover:text-[#c49a55]"
           >
             Sign in
           </Link>
         </p>
       )}
 
-      {/* Use another email — preserve invitation context */}
+      {/* Use another email â€” preserve invitation context */}
 
       <Link
         href={registerHref}
-        className="mt-5 font-sans text-[14px] font-semibold text-[#173e30] underline underline-offset-4 hover:text-[#c49a55]"
+        className="mt-5 font-sans text-[15px] font-medium text-[#173e30] underline underline-offset-4 hover:text-[#c49a55]"
       >
         Use another email
       </Link>
