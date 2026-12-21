@@ -31,7 +31,7 @@ function SuccessIcon() {
       </svg>
 
       <span className="absolute -right-3 -top-2 rotate-12 text-[26px] font-bold text-[#dca343]">
-        âœ¦
+        &#10022;
       </span>
     </div>
   );
