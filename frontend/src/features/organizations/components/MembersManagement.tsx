@@ -312,7 +312,7 @@ export default function MembersManagement({
                         flex h-14 w-14 shrink-0
                         items-center justify-center
                         rounded-2xl bg-[#e8eee4]
-                        text-lg font-bold text-[#075037]
+                        font-sans text-[18px] font-semibold text-[#075037]
                         ring-4 ring-[#f5f7f1]
                       "
                     >
@@ -328,8 +328,7 @@ export default function MembersManagement({
                     <div className="min-w-0">
 
                       <p className="
-                        text-[11px] font-semibold
-                        uppercase tracking-[0.15em]
+                        font-sans text-[14px] font-medium normal-case
                         text-[#a18b60]
                       ">
                         Your membership
@@ -337,17 +336,14 @@ export default function MembersManagement({
 
                       <h2 className="
                         mt-1 break-words
-                        font-serif text-xl font-bold
-                        text-[#173e30]
-                        sm:text-2xl
+                        font-sans text-[22px] font-semibold leading-[1.3] text-[#173e30]
                       ">
                         {membership.currentMember.full_name?.trim()
                           || "Your account"}
                       </h2>
 
                       <p className="
-                        mt-1 break-all text-sm
-                        text-[#827d73]
+                        mt-1 break-all font-sans text-[15px] font-normal text-[#827d73]
                       ">
                         {membership.currentMember.email}
                       </p>
@@ -359,8 +355,7 @@ export default function MembersManagement({
 
                     <span className="
                       rounded-full bg-[#f5eee3]
-                      px-3 py-1.5 text-xs
-                      font-semibold text-[#72552c]
+                      px-3 py-1.5 font-sans text-[14px] font-medium text-[#72552c]
                     ">
                       Your account
                     </span>
@@ -384,20 +379,19 @@ export default function MembersManagement({
                     rounded-xl bg-[#fcf7f0]
                     p-4
                   ">
-                    <p className="text-xs font-medium text-[#827d73]">
+                    <p className="font-sans text-[14px] font-medium text-[#827d73]">
                       Organization role
                     </p>
 
                     <p className="
-                      mt-2 text-sm font-semibold
-                      text-[#173e30]
+                      mt-2 font-sans text-[16px] font-normal tabular-nums text-[#173e30]
                     ">
                       {MEMBERSHIP_ROLE_LABELS[
                         membership.currentMember.role
                       ] ?? "Unknown role"}
                     </p>
 
-                    <p className="mt-1 text-xs text-[#a19b91]">
+                    <p className="mt-1 font-sans text-[13px] font-normal leading-5 text-[#5f6b66]">
                       Your assigned permissions
                     </p>
                   </div>
@@ -406,13 +400,12 @@ export default function MembersManagement({
                     rounded-xl bg-[#fcf7f0]
                     p-4
                   ">
-                    <p className="text-xs font-medium text-[#827d73]">
+                    <p className="font-sans text-[14px] font-medium text-[#827d73]">
                       Member since
                     </p>
 
                     <p className="
-                      mt-2 text-sm font-semibold
-                      text-[#173e30]
+                      mt-2 font-sans text-[16px] font-normal tabular-nums text-[#173e30]
                     ">
                       {new Date(
                         membership.currentMember.joined_at
@@ -424,7 +417,7 @@ export default function MembersManagement({
                       })}
                     </p>
 
-                    <p className="mt-1 text-xs text-[#a19b91]">
+                    <p className="mt-1 font-sans text-[13px] font-normal leading-5 text-[#5f6b66]">
                       Organization membership date
                     </p>
                   </div>
@@ -433,7 +426,7 @@ export default function MembersManagement({
                     rounded-xl bg-[#fcf7f0]
                     p-4
                   ">
-                    <p className="text-xs font-medium text-[#827d73]">
+                    <p className="font-sans text-[14px] font-medium text-[#827d73]">
                       Workspace access
                     </p>
 
@@ -443,7 +436,7 @@ export default function MembersManagement({
                       />
                     </div>
 
-                    <p className="mt-2 text-xs text-[#a19b91]">
+                    <p className="mt-2 font-sans text-[13px] font-normal leading-5 text-[#5f6b66]">
                       Current membership status
                     </p>
                   </div>
@@ -463,7 +456,7 @@ export default function MembersManagement({
           className="
             rounded-xl border border-green-200
             bg-[#e8f3ec] p-4
-            text-sm text-[#075037]
+            font-sans text-[13px] font-normal leading-5 text-[#075037]
           "
         >
           {membership.successMessage}
@@ -479,7 +472,7 @@ export default function MembersManagement({
           role="alert"
           className="
             rounded-xl border border-red-200
-            bg-red-50 p-4 text-sm text-red-700
+            bg-red-50 p-4 font-sans text-[13px] font-normal leading-5 text-red-700
           "
         >
           {membership.mutationError}
