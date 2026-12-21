@@ -1,4 +1,3 @@
-
 import DocketLogo from "./DocketLogo";
 
 export default function LoginBranding() {
@@ -18,21 +17,26 @@ export default function LoginBranding() {
 
         {/* Platform badge */}
         <div className="rounded-full border-[2px] border-[#d8a94f] px-7 py-4">
-          <span className="font-sans text-[15px] font-semibold tracking-[0.24em] text-white sm:text-[17px]">
-            DOCUMENT INTELLIGENCE PLATFORM
+          <span className="font-sans text-[14px] font-medium tracking-[0.02em] text-white">
+            Document intelligence platform
           </span>
         </div>
 
         {/* Main heading */}
-        <h2 className="mt-10 font-serif text-[48px] font-bold leading-[1.18] tracking-[-0.025em] text-[#fffdf8] xl:text-[64px]">
+        <h2 className="mt-10 font-sans text-[36px] font-bold leading-[1.1] tracking-[-0.035em] text-[#fffdf8] sm:text-[64px]">
           Bring clarity to your business{" "}
-          <span className="text-[#e6bd70]">
+          <span
+            className="font-accent font-normal italic tracking-normal"
+            style={{
+              fontFamily: "var(--font-accent)",
+            }}
+          >
             documents.
           </span>
         </h2>
 
         {/* Description */}
-        <p className="mt-12 max-w-[680px] font-sans text-[21px] leading-[1.55] tracking-[0.015em] text-[#f5f3ed] xl:text-[25px]">
+        <p className="mt-12 max-w-[680px] font-sans text-[16px] font-normal leading-[26px] text-[#f5f3ed]">
           One intelligent workspace to organize, extract,
           and turn your business documents into useful
           information.

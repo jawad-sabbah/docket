@@ -73,8 +73,9 @@ export default function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-const fromInvitation =
-  searchParams.get("from") === "invitation";
+  const fromInvitation =
+    searchParams.get("from") === "invitation";
+
   const { establishSession } = useAuth();
 
   const [email, setEmail] = useState("");
@@ -86,8 +87,11 @@ const fromInvitation =
   const [formError, setFormError] = useState("");
 
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isRedirectingToVerification, setIsRedirectingToVerification] =
-    useState(false);
+
+  const [
+    isRedirectingToVerification,
+    setIsRedirectingToVerification,
+  ] = useState(false);
 
   const submissionLock = useRef(false);
 
@@ -127,7 +131,8 @@ const fromInvitation =
 
       // Standard FastAPI validation errors.
       const firstIssue = error.details?.[0];
-      const field = firstIssue?.loc?.[firstIssue.loc.length - 1];
+      const field =
+        firstIssue?.loc?.[firstIssue.loc.length - 1];
 
       if (field === "email") {
         setEmailError(error.message);
@@ -150,7 +155,9 @@ const fromInvitation =
     );
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(
+    event: FormEvent<HTMLFormElement>
+  ) {
     event.preventDefault();
 
     if (submissionLock.current) return;
@@ -167,7 +174,9 @@ const fromInvitation =
     }
 
     if (normalizedEmail.length > 255) {
-      setEmailError("Email must not exceed 255 characters.");
+      setEmailError(
+        "Email must not exceed 255 characters."
+      );
       return;
     }
 
@@ -177,7 +186,9 @@ const fromInvitation =
     }
 
     if (password.length > 128) {
-      setPasswordError("Password must not exceed 128 characters.");
+      setPasswordError(
+        "Password must not exceed 128 characters."
+      );
       return;
     }
 
@@ -203,7 +214,6 @@ const fromInvitation =
       // Establish the session after the loading animation.
       pendingSession = result;
 
-
     } catch (error) {
       // Existing account that has not verified its email.
       if (
@@ -214,14 +224,15 @@ const fromInvitation =
           email: normalizedEmail,
           reason: "existing",
         });
-     
+
         if (fromInvitation) {
-        params.set("from", "invitation");
+          params.set("from", "invitation");
         }
 
         nextPath = `/verify-email?${params.toString()}`;
 
         setIsRedirectingToVerification(true);
+
       } else {
         // Save the error without displaying it immediately.
         pendingError = error;
@@ -277,14 +288,14 @@ const fromInvitation =
 
         {/* Heading */}
         <header className="mb-7">
-          <h1 className="font-serif text-[30px] font-bold leading-tight tracking-[-0.035em] text-[#263e31] sm:text-[34px]">
+          <h1 className="font-sans text-page-title tracking-[-0.035em] text-[#263e31]">
             Welcome{" "}
-            <span className="text-[#c49a55]">back</span>
+            <span>back</span>
           </h1>
 
-          <p className="mt-2 font-sans text-[16px] text-[#827d73]">
+          <p className="mt-2 font-sans text-body text-[#827d73]">
             Sign in to your{" "}
-            <span className="font-semibold text-[#304633]">
+            <span className="font-medium text-[#304633]">
               Docket
             </span>{" "}
             account.
@@ -293,6 +304,7 @@ const fromInvitation =
           <div className="mt-4 h-[2px] w-12 rounded-full bg-[#c49a55]" />
         </header>
 
+        {/* Invitation notice */}
         {fromInvitation && (
           <div
             className="
@@ -302,12 +314,7 @@ const fromInvitation =
               px-4 py-3
             "
           >
-            <p
-              className="
-                text-sm font-medium
-                text-[#304633]
-              "
-            >
+            <p className="text-body text-[#304633]">
               Use the email address that received
               your organization invitation.
             </p>
@@ -325,7 +332,7 @@ const fromInvitation =
           {formError && (
             <div
               role="alert"
-              className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+              className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-[13px] font-normal text-red-700"
             >
               {formError}
             </div>
@@ -335,7 +342,7 @@ const fromInvitation =
           <div className="min-w-0 space-y-2">
             <label
               htmlFor="login-email"
-              className="block font-sans text-[14px] font-semibold text-[#263e31]"
+              className="block font-sans text-label text-[#263e31]"
             >
               Email
             </label>
@@ -355,10 +362,14 @@ const fromInvitation =
               required
               aria-invalid={Boolean(emailError)}
               aria-describedby={
-                emailError ? "login-email-error" : undefined
+                emailError
+                  ? "login-email-error"
+                  : undefined
               }
-              className={`h-[48px] w-full rounded-[12px] border bg-white px-4 font-sans text-[16px] text-[#292929] outline-none transition-all placeholder:text-[#99938c] focus:border-[#304633] focus:ring-2 focus:ring-[#304633]/10 ${
-                emailError ? "border-red-500" : "border-[#e1ddd6]"
+              className={`h-[48px] w-full rounded-[12px] border bg-white px-4 font-sans text-input text-[#292929] outline-none transition-all placeholder:text-[#99938c] focus:border-[#304633] focus:ring-2 focus:ring-[#304633]/10 ${
+                emailError
+                  ? "border-red-500"
+                  : "border-[#e1ddd6]"
               }`}
             />
 
@@ -366,7 +377,7 @@ const fromInvitation =
               <p
                 id="login-email-error"
                 role="alert"
-                className="text-xs text-red-600"
+                className="text-[13px] font-normal leading-5 text-red-600"
               >
                 {emailError}
               </p>
@@ -377,7 +388,7 @@ const fromInvitation =
           <div className="min-w-0 space-y-2">
             <label
               htmlFor="login-password"
-              className="block font-sans text-[14px] font-semibold text-[#263e31]"
+              className="block font-sans text-label text-[#263e31]"
             >
               Password
             </label>
@@ -398,17 +409,27 @@ const fromInvitation =
                 required
                 aria-invalid={Boolean(passwordError)}
                 aria-describedby={
-                  passwordError ? "login-password-error" : undefined
+                  passwordError
+                    ? "login-password-error"
+                    : undefined
                 }
-                className={`h-[48px] w-full rounded-[12px] border bg-white px-4 pr-12 font-sans text-[16px] text-[#292929] outline-none transition-all placeholder:text-[#99938c] focus:border-[#304633] focus:ring-2 focus:ring-[#304633]/10 ${
-                  passwordError ? "border-red-500" : "border-[#e1ddd6]"
+                className={`h-[48px] w-full rounded-[12px] border bg-white px-4 pr-12 font-sans text-input text-[#292929] outline-none transition-all placeholder:text-[#99938c] focus:border-[#304633] focus:ring-2 focus:ring-[#304633]/10 ${
+                  passwordError
+                    ? "border-red-500"
+                    : "border-[#e1ddd6]"
                 }`}
               />
 
               <button
                 type="button"
-                onClick={() => setShowPassword((previous) => !previous)}
-                aria-label={showPassword ? "Hide password" : "Show password"}
+                onClick={() =>
+                  setShowPassword((previous) => !previous)
+                }
+                aria-label={
+                  showPassword
+                    ? "Hide password"
+                    : "Show password"
+                }
                 aria-pressed={showPassword}
                 className="absolute right-4 top-1/2 -translate-y-1/2 text-[#929292] transition-colors hover:text-[#304633]"
               >
@@ -420,7 +441,7 @@ const fromInvitation =
               <p
                 id="login-password-error"
                 role="alert"
-                className="text-xs text-red-600"
+                className="text-[13px] font-normal leading-5 text-red-600"
               >
                 {passwordError}
               </p>
@@ -431,7 +452,7 @@ const fromInvitation =
           <div className="-mt-1 flex justify-end">
             <Link
               href="/forgot-password"
-              className="font-sans text-[14px] font-semibold text-[#304633] underline underline-offset-4 transition-colors hover:text-[#c49a55]"
+              className="font-sans text-navigation text-[#304633] underline underline-offset-4 transition-colors hover:text-[#c49a55]"
             >
               Forgot password?
             </Link>
@@ -442,7 +463,7 @@ const fromInvitation =
             type="submit"
             disabled={isSubmitting}
             aria-busy={isSubmitting}
-            className="mt-1 flex h-[48px] w-full items-center justify-center gap-2 rounded-[11px] bg-[#304633] px-6 font-sans text-[15px] font-semibold text-white transition-all duration-200 hover:bg-[#24392a] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#304633] disabled:cursor-not-allowed disabled:opacity-90"
+            className="mt-1 flex h-[48px] w-full items-center justify-center gap-2 rounded-[11px] bg-[#304633] px-6 font-sans text-button text-white transition-all duration-200 hover:bg-[#24392a] active:scale-[0.99] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#304633] disabled:cursor-not-allowed disabled:opacity-90"
           >
             {isSubmitting ? (
               isRedirectingToVerification
@@ -463,7 +484,7 @@ const fromInvitation =
               aria-live="polite"
               className="mt-3 space-y-3"
             >
-              <p className="flex items-center justify-center gap-1 font-sans text-[13px] font-semibold text-[#88857e]">
+              <p className="flex items-center justify-center gap-1 font-sans text-helper">
                 {isRedirectingToVerification
                   ? "Preparing your verification options..."
                   : "Signing in to your Docket account"}
@@ -482,7 +503,7 @@ const fromInvitation =
                 <div className="docket-loading-bar absolute left-0 top-0 h-full w-[35%] rounded-full bg-gradient-to-r from-[#c49a55] to-[#304633]" />
               </div>
 
-              <p className="text-center font-sans text-[12px] text-[#aaa49a]">
+              <p className="text-center font-sans text-helper">
                 Please wait while we authenticate your account.
               </p>
             </div>
@@ -490,7 +511,7 @@ const fromInvitation =
         </form>
 
         {/* Create account */}
-        <p className="mt-7 text-center font-sans text-[14px] text-[#827d73]">
+        <p className="mt-7 text-center font-sans text-body text-[#827d73]">
           Don&apos;t have an account?{" "}
           <Link
             href={
@@ -498,7 +519,7 @@ const fromInvitation =
                 ? "/register?from=invitation"
                 : "/register"
             }
-            className="font-semibold text-[#304633] hover:text-[#c49a55]"
+            className="text-navigation text-[#304633] hover:text-[#c49a55]"
           >
             Create account
           </Link>
