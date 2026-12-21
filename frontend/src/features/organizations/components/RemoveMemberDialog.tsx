@@ -282,8 +282,7 @@ export default function RemoveMemberDialog({
           <h2
             id={titleId}
             className="
-              font-serif text-2xl font-bold
-              text-[#173e30]
+              font-sans text-[22px] font-semibold leading-[1.3] text-[#173e30]
             "
           >
             Remove organization member
@@ -292,8 +291,7 @@ export default function RemoveMemberDialog({
           <p
             id={descriptionId}
             className="
-              mt-2 text-sm leading-relaxed
-              text-[#827d73]
+              mt-2 font-sans text-[16px] font-normal leading-[26px] text-[#827d73]
             "
           >
             Are you sure you want to remove this member
@@ -312,20 +310,19 @@ export default function RemoveMemberDialog({
             bg-[#fcf7f0] p-4
           "
         >
-          <p className="text-xs font-medium text-[#827d73]">
+          <p className="font-sans text-[14px] font-medium text-[#827d73]">
             Selected member
           </p>
 
           <p
             className="
-              mt-1 break-words font-semibold
-              text-[#173e30]
+              mt-1 break-words font-sans text-[16px] font-medium text-[#173e30]
             "
           >
             {memberName}
           </p>
 
-          <p className="mt-1 break-all text-sm text-[#827d73]">
+          <p className="mt-1 break-all font-sans text-[15px] font-normal text-[#827d73]">
             {member.email}
           </p>
 
@@ -334,11 +331,11 @@ export default function RemoveMemberDialog({
             {/* Current role */}
 
             <div>
-              <dt className="text-xs text-[#827d73]">
+              <dt className="font-sans text-[14px] font-medium text-[#827d73]">
                 Current role
               </dt>
 
-              <dd className="mt-1 text-sm text-[#173e30]">
+              <dd className="mt-1 font-sans text-[15px] font-normal text-[#173e30]">
                 {MEMBERSHIP_ROLE_LABELS[member.role]
                   ?? "Unknown role"}
               </dd>
@@ -347,7 +344,7 @@ export default function RemoveMemberDialog({
             {/* Membership status */}
 
             <div>
-              <dt className="text-xs text-[#827d73]">
+              <dt className="font-sans text-[14px] font-medium text-[#827d73]">
                 Membership status
               </dt>
 
@@ -370,14 +367,14 @@ export default function RemoveMemberDialog({
             bg-red-50 p-4
           "
         >
-          <p className="text-sm font-semibold text-red-700">
+          <p className="font-sans text-[14px] font-medium text-red-700">
             What happens when you remove this member?
           </p>
 
           <ul
             className="
               mt-3 list-disc space-y-2 pl-5
-              text-sm leading-relaxed text-red-700
+              font-sans text-[16px] font-normal leading-[26px] text-red-700
             "
           >
             <li>
@@ -408,11 +405,11 @@ export default function RemoveMemberDialog({
               bg-[#f5eee3] p-4
             "
           >
-            <p className="text-sm font-semibold text-[#72552c]">
+            <p className="font-sans text-[14px] font-medium text-[#72552c]">
               You are removing yourself
             </p>
 
-            <p className="mt-2 text-sm text-[#72552c]">
+            <p className="mt-2 font-sans text-[13px] font-normal leading-5 text-[#72552c]">
               You will lose access to the current
               organization after this operation succeeds.
               Your Docket account will remain active.
@@ -428,7 +425,7 @@ export default function RemoveMemberDialog({
           <p
             className="
               mt-4 rounded-xl bg-[#f5eee3]
-              p-4 text-sm text-[#72552c]
+              p-4 font-sans text-[13px] font-normal leading-5 text-[#72552c]
             "
           >
             {unavailableMessage}
@@ -444,7 +441,7 @@ export default function RemoveMemberDialog({
             role="alert"
             className="
               mt-4 rounded-xl border border-red-200
-              bg-red-50 p-4 text-sm text-red-700
+              bg-red-50 p-4 font-sans text-[13px] font-normal leading-5 text-red-700
             "
           >
             {displayedError}
@@ -467,7 +464,7 @@ export default function RemoveMemberDialog({
             onClick={handleClose}
             className="
               rounded-lg border border-[#ded8ce]
-              px-5 py-3 text-sm font-medium
+              px-5 py-3 font-sans text-[15px] font-medium
               text-[#173e30]
               hover:bg-[#fcf7f0]
               disabled:cursor-not-allowed
@@ -483,7 +480,7 @@ export default function RemoveMemberDialog({
             onClick={() => void handleConfirm()}
             className="
               rounded-lg bg-red-700
-              px-5 py-3 text-sm font-semibold
+              px-5 py-3 font-sans text-[15px] font-medium
               text-white transition-colors
               hover:bg-red-800
               disabled:cursor-not-allowed
