@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 
-import DocketLogo from "./DocketLogo";
+
 import { resendVerificationEmail } from "../services/verification.service";
 import { ApiError } from "@/lib/api/api-client";
 
@@ -145,7 +145,7 @@ export default function VerificationEmailSent({
 }: VerificationEmailSentProps) {
 
   // =======================================================
-  // INVITATION CONTEXT â€” DOC-31
+  // INVITATION CONTEXT Ã¢â‚¬â€ DOC-31
   // =======================================================
 
   const searchParams = useSearchParams();
@@ -237,11 +237,7 @@ export default function VerificationEmailSent({
   return (
     <div className="mx-auto flex w-full max-w-[540px] flex-col items-center text-center">
 
-      {/* Docket logo */}
-
-      <div className="mb-7">
-        <DocketLogo variant="dark" size="lg" />
-      </div>
+      
 
       {/* Envelope illustration */}
 
@@ -384,7 +380,7 @@ export default function VerificationEmailSent({
         </p>
       )}
 
-      {/* Sign in after verification â€” DOC-31 */}
+      {/* Sign in after verification Ã¢â‚¬â€ DOC-31 */}
 
       {(isExistingAccount || fromInvitation) && (
         <p className="mt-5 max-w-[405px] font-sans text-[13px] font-normal leading-5 text-[#5f6b66]">
@@ -401,7 +397,7 @@ export default function VerificationEmailSent({
         </p>
       )}
 
-      {/* Use another email â€” preserve invitation context */}
+      {/* Use another email Ã¢â‚¬â€ preserve invitation context */}
 
       <Link
         href={registerHref}
