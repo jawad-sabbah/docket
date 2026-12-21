@@ -329,7 +329,7 @@ export default function DashboardClient() {
           </p>
         ) : !organization ? (
           <section className="rounded-2xl border border-[#eee4d8] bg-white p-8">
-            <h1 className="font-serif text-3xl font-bold text-[#173e30]">
+            <h1 className="font-sans text-[28px] font-bold leading-[1.15] tracking-[-0.025em] text-[#173e30] sm:text-[32px]">
               Welcome back, {firstName}
             </h1>
 
