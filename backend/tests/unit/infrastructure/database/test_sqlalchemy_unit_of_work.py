@@ -1,4 +1,3 @@
-
 from unittest.mock import MagicMock
 
 import pytest
@@ -10,7 +9,6 @@ from app.infrastructure.database.sqlalchemy_unit_of_work import (
 
 
 class FakeUnitOfWork(SQLAlchemyUnitOfWorkBase):
-
     def _initialize_repositories(self) -> None:
         self.repository_session = self._session
 
@@ -36,10 +34,10 @@ def uow(session_factory):
 # TEST 1: ENTER CREATES SESSION
 # ============================================================
 
+
 def test_enter_creates_session(uow, session_factory, mock_session):
 
     with uow as work:
-
         session_factory.assert_called_once()
         assert work._session is mock_session
 
@@ -48,13 +46,13 @@ def test_enter_creates_session(uow, session_factory, mock_session):
 # TEST 2: REPOSITORY INITIALIZATION USES SHARED SESSION
 # ============================================================
 
+
 def test_initialize_repositories_uses_shared_session(
     uow,
     mock_session,
 ):
 
     with uow as work:
-
         assert work.repository_session is mock_session
         assert work.repository_session is work._session
 
@@ -62,6 +60,7 @@ def test_initialize_repositories_uses_shared_session(
 # ============================================================
 # TEST 3: COMMIT
 # ============================================================
+
 
 def test_commit_calls_session_commit(uow, mock_session):
 
@@ -75,6 +74,7 @@ def test_commit_calls_session_commit(uow, mock_session):
 # TEST 4: ROLLBACK
 # ============================================================
 
+
 def test_rollback_calls_session_rollback(uow, mock_session):
 
     with uow as work:
@@ -86,6 +86,7 @@ def test_rollback_calls_session_rollback(uow, mock_session):
 # ============================================================
 # TEST 5: EXIT ROLLS BACK UNCOMMITTED TRANSACTION
 # ============================================================
+
 
 def test_exit_rolls_back_uncommitted_transaction(
     uow,
@@ -105,6 +106,7 @@ def test_exit_rolls_back_uncommitted_transaction(
 # TEST 6: EXIT CLOSES SESSION
 # ============================================================
 
+
 def test_exit_closes_session(uow, mock_session):
 
     with uow:
@@ -117,6 +119,7 @@ def test_exit_closes_session(uow, mock_session):
 # TEST 7: COMMIT WITHOUT ENTER RAISES ERROR
 # ============================================================
 
+
 def test_commit_without_enter_raises_error(uow):
 
     with pytest.raises(RuntimeError):
@@ -127,6 +130,7 @@ def test_commit_without_enter_raises_error(uow):
 # TEST 8: ROLLBACK WITHOUT ENTER RAISES ERROR
 # ============================================================
 
+
 def test_rollback_without_enter_raises_error(uow):
 
     with pytest.raises(RuntimeError):
@@ -136,6 +140,7 @@ def test_rollback_without_enter_raises_error(uow):
 # ============================================================
 # TEST 9: PREVENT DOUBLE ENTER
 # ============================================================
+
 
 def test_double_enter_raises_error(uow, mock_session):
 
@@ -154,10 +159,10 @@ def test_double_enter_raises_error(uow, mock_session):
 # TEST 10: CLOSE SESSION IF INITIALIZATION FAILS
 # ============================================================
 
+
 def test_initialization_failure_closes_session(mock_session):
 
     class FailingUnitOfWork(SQLAlchemyUnitOfWorkBase):
-
         def _initialize_repositories(self) -> None:
             raise ValueError("Repository initialization failed.")
 

@@ -9,7 +9,6 @@ from app.infrastructure.database.session import SessionLocal
 
 
 class SQLAlchemyUnitOfWorkBase(ABC):
-
     def __init__(
         self,
         session_factory: Callable[[], Session] = SessionLocal,
