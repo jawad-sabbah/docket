@@ -6,7 +6,7 @@ from app.infrastructure.database.connection import engine
 from app.infrastructure.database.base import Base
 
 import app.modules.identity_organization.infrastructure.persistence.models as _models
-
+import app.modules.document_management.infrastructure.persistence.models as _document_models
 
 config = context.config
 
