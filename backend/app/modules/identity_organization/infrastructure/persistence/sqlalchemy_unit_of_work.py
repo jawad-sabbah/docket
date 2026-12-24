@@ -1,10 +1,11 @@
 from collections.abc import Callable
-from types import TracebackType
-from typing import Self
 
 from sqlalchemy.orm import Session
 
 from app.infrastructure.database.session import SessionLocal
+from app.infrastructure.database.sqlalchemy_unit_of_work import (
+    SQLAlchemyUnitOfWorkBase,
+)
 from app.modules.identity_organization.domain.repositories.auth_session_repository import (
     AuthSessionRepository,
 )
@@ -49,13 +50,12 @@ from app.modules.identity_organization.infrastructure.persistence.repositories.s
 )
 
 
-class SQLAlchemyUnitOfWork:
+class SQLAlchemyUnitOfWork(SQLAlchemyUnitOfWorkBase):
     def __init__(
         self,
         session_factory: Callable[[], Session] = SessionLocal,
-    ):
-        self._session_factory = session_factory
-        self._session: Session | None = None
+    ) -> None:
+        super().__init__(session_factory=session_factory)
 
         self.users: UserRepository
         self.email_verification_tokens: EmailVerificationTokenRepository
@@ -65,52 +65,24 @@ class SQLAlchemyUnitOfWork:
         self.memberships: MembershipRepository
         self.invitations: InvitationRepository
 
-    def __enter__(self) -> Self:
+    def _initialize_repositories(self) -> None:
 
-        session = self._session_factory()
-        self._session = session
+        assert self._session is not None
 
         self.users = SQLAlchemyUserRepository(self._session)
+
         self.email_verification_tokens = SQLAlchemyEmailVerificationTokenRepository(
             self._session
         )
+
         self.auth_session = SQLAlchemyAuthSessionRepository(self._session)
+
         self.password_reset_tokens = SQLAlchemyPasswordResetTokenRepository(
             self._session
         )
+
         self.organizations = SQLAlchemyOrganizationRepository(self._session)
+
         self.memberships = SQLAlchemyMembershipRepository(self._session)
+
         self.invitations = SQLAlchemyInvitationRepository(self._session)
-
-        return self
-
-    def __exit__(
-        self,
-        exc_type: type[BaseException] | None,
-        exc_value: BaseException | None,
-        traceback: TracebackType | None,
-    ) -> None:
-
-        try:
-            if self._session is not None:
-                if self._session.in_transaction():
-                    self._session.rollback()
-
-        finally:
-            if self._session is not None:
-                self._session.close()
-                self._session = None
-
-    def commit(self) -> None:
-
-        if self._session is None:
-            raise RuntimeError("UnitOfWork has not been started.")
-
-        self._session.commit()
-
-    def rollback(self) -> None:
-
-        if self._session is None:
-            raise RuntimeError("UnitOfWork has not been started.")
-
-        self._session.rollback()
