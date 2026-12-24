@@ -4,10 +4,10 @@ from app.modules.document_management.infrastructure.persistence.models import (
     DocumentModel,
 )
 
-
 # ============================================================
 # TEST 1: TABLE CONFIGURATION
 # ============================================================
+
 
 def test_document_model_table_name():
 
@@ -17,6 +17,7 @@ def test_document_model_table_name():
 # ============================================================
 # TEST 2: REQUIRED COLUMNS
 # ============================================================
+
 
 def test_document_model_required_columns():
 
@@ -47,6 +48,7 @@ def test_document_model_required_columns():
 # TEST 3: PRIMARY KEY
 # ============================================================
 
+
 def test_document_model_primary_key():
 
     primary_key = DocumentModel.__table__.primary_key
@@ -59,6 +61,7 @@ def test_document_model_primary_key():
 # TEST 4: UUID COLUMN TYPES
 # ============================================================
 
+
 def test_document_model_uuid_columns():
 
     uuid_columns = [
@@ -69,7 +72,6 @@ def test_document_model_uuid_columns():
     ]
 
     for column_name in uuid_columns:
-
         column = DocumentModel.__table__.columns[column_name]
 
         assert isinstance(column.type, Uuid)
@@ -78,6 +80,7 @@ def test_document_model_uuid_columns():
 # ============================================================
 # TEST 5: FILE SIZE TYPE
 # ============================================================
+
 
 def test_document_model_file_size_type():
 
@@ -91,6 +94,7 @@ def test_document_model_file_size_type():
 # TEST 6: DOCUMENT METADATA COLUMN TYPES
 # ============================================================
 
+
 def test_document_model_metadata_types():
 
     string_columns = [
@@ -103,7 +107,6 @@ def test_document_model_metadata_types():
     ]
 
     for column_name in string_columns:
-
         column = DocumentModel.__table__.columns[column_name]
 
         assert isinstance(column.type, String)
@@ -112,6 +115,7 @@ def test_document_model_metadata_types():
 # ============================================================
 # TEST 7: TIMESTAMP TYPES
 # ============================================================
+
 
 def test_document_model_timestamp_types():
 
@@ -123,7 +127,6 @@ def test_document_model_timestamp_types():
     ]
 
     for column_name in timestamp_columns:
-
         column = DocumentModel.__table__.columns[column_name]
 
         assert isinstance(column.type, DateTime)
@@ -133,6 +136,7 @@ def test_document_model_timestamp_types():
 # ============================================================
 # TEST 8: REQUIRED COLUMNS ARE NOT NULL
 # ============================================================
+
 
 def test_document_model_required_fields():
 
@@ -152,7 +156,6 @@ def test_document_model_required_fields():
     ]
 
     for column_name in required_columns:
-
         column = DocumentModel.__table__.columns[column_name]
 
         assert column.nullable is False
@@ -161,6 +164,7 @@ def test_document_model_required_fields():
 # ============================================================
 # TEST 9: OPTIONAL ARCHIVAL AND DELETION FIELDS
 # ============================================================
+
 
 def test_document_model_optional_fields():
 
@@ -171,7 +175,6 @@ def test_document_model_optional_fields():
     ]
 
     for column_name in optional_columns:
-
         column = DocumentModel.__table__.columns[column_name]
 
         assert column.nullable is True
@@ -180,6 +183,7 @@ def test_document_model_optional_fields():
 # ============================================================
 # TEST 10: DOCUMENT STATUS DEFAULT
 # ============================================================
+
 
 def test_document_model_status_default():
 
@@ -193,11 +197,11 @@ def test_document_model_status_default():
 # TEST 11: DATABASE CHECK CONSTRAINTS
 # ============================================================
 
+
 def test_document_model_check_constraints():
 
     constraints = {
-        constraint.name
-        for constraint in DocumentModel.__table__.constraints
+        constraint.name for constraint in DocumentModel.__table__.constraints
     }
 
     expected_constraints = {
@@ -215,6 +219,7 @@ def test_document_model_check_constraints():
 # TEST 12: ORGANIZATION FOREIGN KEY
 # ============================================================
 
+
 def test_document_model_organization_foreign_key():
 
     foreign_keys = {
@@ -228,6 +233,7 @@ def test_document_model_organization_foreign_key():
 # ============================================================
 # TEST 13: MEMBERSHIP FOREIGN KEYS
 # ============================================================
+
 
 def test_document_model_membership_foreign_keys():
 
@@ -244,13 +250,13 @@ def test_document_model_membership_foreign_keys():
 # TEST 14: UNIQUE STORAGE KEY
 # ============================================================
 
+
 def test_document_model_storage_key_unique():
 
     constraints = DocumentModel.__table__.constraints
 
     assert any(
-        constraint.name == "uq_documents_storage_key"
-        for constraint in constraints
+        constraint.name == "uq_documents_storage_key" for constraint in constraints
     )
 
 
@@ -258,12 +264,10 @@ def test_document_model_storage_key_unique():
 # TEST 15: DATABASE INDEXES
 # ============================================================
 
+
 def test_document_model_indexes():
 
-    indexes = {
-        index.name
-        for index in DocumentModel.__table__.indexes
-    }
+    indexes = {index.name for index in DocumentModel.__table__.indexes}
 
     expected_indexes = {
         "ix_documents_organization_id",
@@ -278,6 +282,7 @@ def test_document_model_indexes():
 # ============================================================
 # TEST 16: ORM RELATIONSHIPS
 # ============================================================
+
 
 def test_document_model_relationships():
 
