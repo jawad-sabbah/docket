@@ -5,6 +5,7 @@ from app.modules.document_management.domain.entities.document import (
     Document,
 )
 
+
 @runtime_checkable
 class DocumentRepository(Protocol):
     def add(self, document: Document) -> None: ...
