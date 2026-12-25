@@ -20,3 +20,7 @@ class StorageIntegrityError(StorageError):
 
 class StorageConfigurationError(StorageError):
     """Raised when storage configuration is invalid."""
+
+
+class StorageOutcomeUnknownError(StorageError):
+    """Raised when a storage write may have succeeded but confirmation was lost."""

@@ -1,11 +1,19 @@
 import asyncio
 from collections.abc import AsyncIterable, AsyncIterator
 from tempfile import SpooledTemporaryFile
-from uuid import UUID
+from uuid import UUID, uuid4
 
 from aiobotocore.config import AioConfig
 from aiobotocore.session import get_session
-from botocore.exceptions import BotoCoreError, ClientError
+from botocore.exceptions import (
+    BotoCoreError,
+    ClientError,
+    ConnectionClosedError,
+    ConnectTimeoutError,
+    EndpointConnectionError,
+    IncompleteReadError,
+    ReadTimeoutError,
+)
 
 from app.modules.document_management.domain.storage.document_storage import (
     DocumentStorage,
@@ -14,6 +22,7 @@ from app.modules.document_management.domain.storage.exceptions import (
     StorageConnectionError,
     StorageError,
     StorageObjectNotFoundError,
+    StorageOutcomeUnknownError,
     StoragePermissionError,
 )
 from app.modules.document_management.infrastructure.storage.config import (
@@ -27,6 +36,14 @@ from app.modules.document_management.infrastructure.storage.storage_key_generato
 class R2DocumentStorage(DocumentStorage):
     """
     Asynchronous Cloudflare R2 document storage adapter.
+
+    Features:
+    - Organization-scoped object references.
+    - Conditional writes to prevent overwrites.
+    - Bounded temporary spooling.
+    - Asynchronous document retrieval.
+    - Upload outcome reconciliation.
+    - Safe network failure handling.
     """
 
     SPOOL_MEMORY_LIMIT = 8 * 1024 * 1024
@@ -75,11 +92,19 @@ class R2DocumentStorage(DocumentStorage):
             ),
         }
 
+    # ============================================================
+    # CLIENT
+    # ============================================================
+
     def _create_client(self):
         return self._session.create_client(
             "s3",
             **self._client_options,
         )
+
+    # ============================================================
+    # ORGANIZATION SCOPE VALIDATION
+    # ============================================================
 
     @staticmethod
     def _validate_key(
@@ -92,6 +117,10 @@ class R2DocumentStorage(DocumentStorage):
             storage_key,
         ):
             raise StoragePermissionError("Invalid document storage reference.")
+
+    # ============================================================
+    # ERROR MAPPING
+    # ============================================================
 
     @staticmethod
     def _is_not_found(error: ClientError) -> bool:
@@ -128,10 +157,69 @@ class R2DocumentStorage(DocumentStorage):
         }:
             return StoragePermissionError("Access to R2 storage was denied.")
 
-        if status == 412 or code == "PreconditionFailed":
+        if status == 412 or code in {
+            "PreconditionFailed",
+            "ConditionalRequestConflict",
+        }:
             return StorageError("A document already exists at this storage reference.")
 
         return StorageConnectionError(f"Unable to {operation} document in R2 storage.")
+
+    # ============================================================
+    # UPLOAD RECONCILIATION
+    # ============================================================
+
+    async def _reconcile_upload(
+        self,
+        *,
+        client,
+        storage_key: str,
+        write_id: str,
+    ) -> bool | None:
+        """
+        Determine whether an uncertain upload was committed.
+
+        Returns:
+            True:
+                The stored object belongs to this upload attempt.
+
+            False:
+                An object exists but belongs to another upload.
+
+            None:
+                The upload outcome cannot be confirmed.
+        """
+
+        try:
+            response = await client.head_object(
+                Bucket=self._bucket_name,
+                Key=storage_key,
+            )
+
+        except ClientError as exc:
+            if self._is_not_found(exc):
+                return None
+
+            # We cannot safely determine the outcome.
+            return None
+
+        except (
+            BotoCoreError,
+            OSError,
+            asyncio.TimeoutError,
+        ):
+            return None
+
+        stored_write_id = response.get("Metadata", {}).get("docket-write-id")
+
+        if stored_write_id == write_id:
+            return True
+
+        return False
+
+    # ============================================================
+    # STORE DOCUMENT
+    # ============================================================
 
     async def store(
         self,
@@ -147,6 +235,8 @@ class R2DocumentStorage(DocumentStorage):
             storage_key,
         )
 
+        write_id = str(uuid4())
+
         try:
             with SpooledTemporaryFile(
                 max_size=self.SPOOL_MEMORY_LIMIT,
@@ -154,6 +244,7 @@ class R2DocumentStorage(DocumentStorage):
             ) as temporary_file:
                 size = 0
 
+                # Prepare the complete document before sending it to R2.
                 async for chunk in content:
                     if not isinstance(chunk, bytes):
                         raise StorageError("Document content must contain bytes.")
@@ -172,25 +263,119 @@ class R2DocumentStorage(DocumentStorage):
                 )
 
                 async with self._create_client() as client:
-                    await client.put_object(
-                        Bucket=self._bucket_name,
-                        Key=storage_key,
-                        Body=temporary_file,
-                        ContentLength=size,
-                        ContentType=(content_type or "application/octet-stream"),
-                        IfNoneMatch="*",
-                    )
+                    try:
+                        await client.put_object(
+                            Bucket=self._bucket_name,
+                            Key=storage_key,
+                            Body=temporary_file,
+                            ContentLength=size,
+                            ContentType=(content_type or "application/octet-stream"),
+                            IfNoneMatch="*",
+                            Metadata={
+                                "docket-write-id": write_id,
+                            },
+                        )
 
-        except ClientError as exc:
-            raise self._map_client_error(
-                exc,
-                "store",
-            ) from exc
+                        return
 
-        except (BotoCoreError, OSError, asyncio.TimeoutError) as exc:
+                    except ClientError as exc:
+                        code = str(exc.response.get("Error", {}).get("Code", ""))
+
+                        status = exc.response.get("ResponseMetadata", {}).get(
+                            "HTTPStatusCode"
+                        )
+
+                        # A conditional-write conflict is a known failure.
+                        if status == 412 or code in {
+                            "PreconditionFailed",
+                            "ConditionalRequestConflict",
+                            "412",
+                        }:
+                            raise StorageError(
+                                "A document already exists at this storage reference."
+                            ) from exc
+
+                        # A server-side error may have an ambiguous outcome.
+                        if status is not None and status >= 500:
+                            outcome = await self._reconcile_upload(
+                                client=client,
+                                storage_key=storage_key,
+                                write_id=write_id,
+                            )
+
+                            if outcome is True:
+                                return
+
+                            if outcome is False:
+                                raise StorageError(
+                                    "Another upload owns this storage reference."
+                                ) from exc
+
+                            raise StorageOutcomeUnknownError(
+                                "The document may have been stored, "
+                                "but the upload outcome could not be confirmed."
+                            ) from exc
+
+                        raise self._map_client_error(
+                            exc,
+                            "store",
+                        ) from exc
+
+                    except (
+                        EndpointConnectionError,
+                        ConnectTimeoutError,
+                    ) as exc:
+                        # The connection could not be established.
+                        raise StorageConnectionError(
+                            "Unable to connect to Cloudflare R2."
+                        ) from exc
+
+                    except (
+                        ReadTimeoutError,
+                        ConnectionClosedError,
+                        IncompleteReadError,
+                        asyncio.TimeoutError,
+                    ) as exc:
+                        # The request may have reached R2.
+                        outcome = await self._reconcile_upload(
+                            client=client,
+                            storage_key=storage_key,
+                            write_id=write_id,
+                        )
+
+                        if outcome is True:
+                            return
+
+                        if outcome is False:
+                            raise StorageError(
+                                "Another upload owns this storage reference."
+                            ) from exc
+
+                        raise StorageOutcomeUnknownError(
+                            "The document may have been stored, "
+                            "but the upload outcome could not be confirmed."
+                        ) from exc
+
+                    except BotoCoreError as exc:
+                        raise StorageConnectionError(
+                            "Unable to communicate with Cloudflare R2."
+                        ) from exc
+
+        except (
+            StorageError,
+            StorageConnectionError,
+            StorageOutcomeUnknownError,
+        ):
+            raise
+
+        except (OSError, asyncio.TimeoutError) as exc:
             raise StorageConnectionError(
-                "Unable to store the document in R2 storage."
+                "Unable to prepare the document for R2 storage."
             ) from exc
+
+    # ============================================================
+    # RETRIEVE DOCUMENT
+    # ============================================================
 
     def retrieve(
         self,
@@ -206,8 +391,8 @@ class R2DocumentStorage(DocumentStorage):
 
         async def stream() -> AsyncIterator[bytes]:
 
-            try:
-                async with self._create_client() as client:
+            async with self._create_client() as client:
+                try:
                     response = await client.get_object(
                         Bucket=self._bucket_name,
                         Key=storage_key,
@@ -222,22 +407,26 @@ class R2DocumentStorage(DocumentStorage):
 
                             yield chunk
 
-            except ClientError as exc:
-                raise self._map_client_error(
-                    exc,
-                    "retrieve",
-                ) from exc
+                except ClientError as exc:
+                    raise self._map_client_error(
+                        exc,
+                        "retrieve",
+                    ) from exc
 
-            except (
-                BotoCoreError,
-                OSError,
-                asyncio.TimeoutError,
-            ) as exc:
-                raise StorageConnectionError(
-                    "Unable to retrieve the document from R2."
-                ) from exc
+                except (
+                    BotoCoreError,
+                    OSError,
+                    asyncio.TimeoutError,
+                ) as exc:
+                    raise StorageConnectionError(
+                        "Unable to retrieve the document from R2."
+                    ) from exc
 
         return stream()
+
+    # ============================================================
+    # CHECK DOCUMENT EXISTENCE
+    # ============================================================
 
     async def exists(
         self,
@@ -251,8 +440,8 @@ class R2DocumentStorage(DocumentStorage):
             storage_key,
         )
 
-        try:
-            async with self._create_client() as client:
+        async with self._create_client() as client:
+            try:
                 await client.head_object(
                     Bucket=self._bucket_name,
                     Key=storage_key,
@@ -260,23 +449,27 @@ class R2DocumentStorage(DocumentStorage):
 
                 return True
 
-        except ClientError as exc:
-            if self._is_not_found(exc):
-                return False
+            except ClientError as exc:
+                if self._is_not_found(exc):
+                    return False
 
-            raise self._map_client_error(
-                exc,
-                "check",
-            ) from exc
+                raise self._map_client_error(
+                    exc,
+                    "check",
+                ) from exc
 
-        except (
-            BotoCoreError,
-            OSError,
-            asyncio.TimeoutError,
-        ) as exc:
-            raise StorageConnectionError(
-                "Unable to check document existence in R2."
-            ) from exc
+            except (
+                BotoCoreError,
+                OSError,
+                asyncio.TimeoutError,
+            ) as exc:
+                raise StorageConnectionError(
+                    "Unable to check document existence in R2."
+                ) from exc
+
+    # ============================================================
+    # DELETE DOCUMENT
+    # ============================================================
 
     async def delete(
         self,
@@ -290,27 +483,27 @@ class R2DocumentStorage(DocumentStorage):
             storage_key,
         )
 
-        try:
-            async with self._create_client() as client:
+        async with self._create_client() as client:
+            try:
                 await client.delete_object(
                     Bucket=self._bucket_name,
                     Key=storage_key,
                 )
 
-        except ClientError as exc:
-            if self._is_not_found(exc):
-                return
+            except ClientError as exc:
+                if self._is_not_found(exc):
+                    return
 
-            raise self._map_client_error(
-                exc,
-                "delete",
-            ) from exc
+                raise self._map_client_error(
+                    exc,
+                    "delete",
+                ) from exc
 
-        except (
-            BotoCoreError,
-            OSError,
-            asyncio.TimeoutError,
-        ) as exc:
-            raise StorageConnectionError(
-                "Unable to delete the document from R2."
-            ) from exc
+            except (
+                BotoCoreError,
+                OSError,
+                asyncio.TimeoutError,
+            ) as exc:
+                raise StorageConnectionError(
+                    "Unable to delete the document from R2."
+                ) from exc

@@ -18,4 +18,5 @@ __all__ = [
     "StoragePermissionError",
     "StorageIntegrityError",
     "StorageConfigurationError",
+    "StorageOutcomeUnknownError"
 ]
